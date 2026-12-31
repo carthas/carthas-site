@@ -1,8 +1,7 @@
 // AC-app-107/125: the control plane belongs only to the local test entrypoint.
 import { Chat, Outside, route, type Env } from "../../worker/store.ts";
-import { recover } from "../../worker/recovery.ts";
 import { eligible, Store } from "../../worker/rules.ts";
-import { day, expire, fingerprint } from "../../worker/keys.ts";
+import { day, expire, fingerprint, random } from "../../worker/keys.ts";
 import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
 
 // AC-app-114: capture at the log sink, not at the caller of the operation.
@@ -32,8 +31,10 @@ export class TestOutside extends Outside {
     return super.lookup(key);
   }
 }
+// Kept outside the object, as Cloudflare's copies are, so it outlives a restart.
+let image: [string, unknown][] = [];
 export class TestChat extends Chat {
-  private image?: [string, unknown][];
+  private stuck = false;
   private paused = false;
   private entered = false;
   private announce?: () => void;
@@ -58,7 +59,9 @@ export class TestChat extends Chat {
     await super.alarm();
   }
   snapshot() {
-    this.image = [...this.ctx.storage.kv.list()];
+    // A store younger than a minute has no moment to go back to.
+    this.ctx.storage.kv.put("started", Date.now() - day);
+    image = [...this.ctx.storage.kv.list()];
   }
   diagnostics() {
     return errors;
@@ -75,19 +78,21 @@ export class TestChat extends Chat {
     const kv = this.ctx.storage.kv;
     while ((expire(kv, Date.now() + 61 * day) ?? Infinity) <= Date.now() + 61 * day) continue;
   }
-  async rollBack() {
-    const storage = this.ctx.storage,
-      outside = this.env.OUTSIDE.getByName("outside");
-    const image = this.image!;
-    const target = await outside.rotate();
-    storage.transactionSync(() => {
-      for (const [key] of [...storage.kv.list()]) storage.kv.delete(key);
-      for (const [key, value] of image) storage.kv.put(key, value);
-    });
-    await recover(storage, outside, Date.now());
-    this.restartSockets();
-    delete this.image;
-    return target.history;
+  // AC-app-104: the service's own restore runs, restart included. Only the
+  // copy that comes back is this earlier image, not one Cloudflare kept.
+  protected async rewind() {
+    const { kv } = this.ctx.storage;
+    return async () => {
+      if (this.stuck) return;
+      this.ctx.storage.transactionSync(() => {
+        for (const [key] of [...kv.list()]) kv.delete(key);
+        for (const [key, value] of image) kv.put(key, value);
+      });
+      await this.ctx.storage.sync();
+    };
+  }
+  stick() {
+    this.stuck = true;
   }
   summarize(id: string, value: Summary) {
     const store = new Store(this.ctx.storage.kv, Date.now(), crypto.randomUUID());
@@ -129,6 +134,14 @@ interface TestEnv extends Env {
   TEST_CHAT: DurableObjectNamespace<TestChat>;
   TEST_OUTSIDE: DurableObjectNamespace<TestOutside>;
 }
+async function rollBack(env: TestEnv) {
+  const history = random();
+  await env.TEST_CHAT.getByName("chat")
+    .restore(Date.now(), history)
+    .catch(() => undefined);
+  const result = await env.TEST_CHAT.getByName("chat").restoration();
+  return result?.history === history && result.outcome?.went ? history : undefined;
+}
 export default {
   async fetch(req: Request, env: TestEnv) {
     const path = new URL(req.url).pathname;
@@ -144,8 +157,11 @@ export default {
       case "/snapshot":
         await chat.snapshot();
         break;
+      case "/stick":
+        await chat.stick();
+        break;
       case "/rollback":
-        return Response.json(await chat.rollBack());
+        return Response.json(await rollBack(env));
       case "/link":
         return Response.json(await chat.issueLink());
       case "/summary": {
@@ -190,7 +206,7 @@ export default {
         const [first, second, history] = await Promise.all([
           outside.reserve(attempt),
           outside.reserve({ ...attempt, chat: "other" }),
-          chat.rollBack(),
+          rollBack(env),
         ]);
         return Response.json({
           first,

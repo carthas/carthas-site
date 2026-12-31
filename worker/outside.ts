@@ -1,8 +1,11 @@
 import type { Env } from "./store.ts";
 import { DurableObject } from "cloudflare:workers";
 import { type Attempt, Ledger, type Subject } from "./budget.ts";
-import { Inventory, type Head, type Pending } from "./inventory.ts";
+import { Inventory, type Head, type Pending, type Restoration } from "./inventory.ts";
 import { alarmTime, current, expire, random } from "./keys.ts";
+import { challenge, holds, open } from "./pairing.ts";
+
+type CopyKey = { key: string; since: number };
 
 // No public fetch handler: these capabilities exist only on the private binding.
 export class Outside extends DurableObject<Env> {
@@ -15,8 +18,38 @@ export class Outside extends DurableObject<Env> {
   start(bootstrap: boolean) {
     return this.inventory.start(bootstrap ? random() : undefined);
   }
-  rotate() {
-    return this.inventory.rotate(random());
+  rotate(restoration: Restoration) {
+    return this.inventory.rotate(restoration);
+  }
+  restoration() {
+    return this.inventory.restoration();
+  }
+  restored(outcome: Restoration["outcome"]) {
+    this.inventory.restored(outcome);
+  }
+  async challenge() {
+    const token = challenge(this.ctx.storage.kv, Date.now());
+    await this.alarm();
+    return token;
+  }
+  open(token: string, signature: string) {
+    return open(this.ctx.storage.kv, Date.now(), this.env.OWNER_KEY!, token, signature);
+  }
+  holds(pass: string) {
+    return holds(this.ctx.storage.kv, Date.now(), this.env.OWNER_KEY!, pass);
+  }
+  unpaired() {
+    return this.inventory.unpaired(Date.now());
+  }
+  // The key grants nothing by itself. The copy job brings its own read-only calls.
+  copies() {
+    const kv = this.ctx.storage.kv;
+    return { key: kv.get<CopyKey>("copy-key"), last: kv.get<{ at: number; count: number }>("copied") };
+  }
+  allowCopies(key: string) {
+    const kv = this.ctx.storage.kv;
+    if (kv.get<CopyKey>("copy-key")?.key !== key) kv.put<CopyKey>("copy-key", { key, since: Date.now() });
+    return this.copies();
   }
   lookup(key: string) {
     return this.inventory.lookup(key, Date.now());

@@ -24,7 +24,7 @@ function decode(text: string, size: number) {
   const raw = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
-function publicKey(value: string) {
+export function publicKey(value: string) {
   return crypto.subtle.importKey("raw", decode(value, 65), { name: "ECDSA", namedCurve: "P-256" }, false, [
     "verify",
   ]);
@@ -46,6 +46,22 @@ export function challenge(kv: KV, now: number) {
   expiring(kv, `proof/${token}`, true, now + ten);
   return token;
 }
+// The outside list keeps challenges and passes: a restore of the chat store
+// would otherwise bring back a pass, or end the run that asked for the restore.
+export async function open(kv: KV, now: number, owner: string, token: string, signature: string) {
+  const key = `proof/${token}`;
+  const fresh = current<boolean>(kv, key, now);
+  // Used up before the first await, so two answers cannot share a challenge.
+  kv.delete(key);
+  if (!fresh || !(await validProof(owner, signature, [token, site, "computer"]))) return;
+  const pass = random();
+  expiring(kv, `pass/${await fingerprint(pass)}`, owner, now + ten);
+  return pass;
+}
+// A new owner key ends the passes of the old one with the deployment that sets it.
+export async function holds(kv: KV, now: number, owner: string, pass: string) {
+  return current<string>(kv, `pass/${await fingerprint(pass)}`, now) === owner;
+}
 const count = (kv: KV) => [...kv.list({ prefix: "phone/", limit: 5 })].length;
 export async function issue(kv: KV, now: number) {
   if (count(kv) >= 5) return { error: "full" } as const;
@@ -54,7 +70,7 @@ export async function issue(kv: KV, now: number) {
   expiring(kv, "pair-link", { hash: await fingerprint(code), expires }, expires);
   return { code, expires };
 }
-const text = (s: unknown, max: number) =>
+export const text = (s: unknown, max: number) =>
   typeof s === "string" && s.trim() && s.length <= max && !s.includes("\0");
 
 export async function pair(

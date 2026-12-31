@@ -10,7 +10,7 @@ Numbers marked "measured" come from a local trial on December 29, 2026. Cloudfla
 | --- | --- | --- |
 | Front program | Answers `/api/*`: checks the address the page came from, counts, runs the form, passes chat connections on. Everything else is a plain file and never reaches it | Nothing |
 | Chat store (a Durable Object named `chat`) | Holds every connection, conversation and summary; asks the AI agent; sends alerts and mails; runs the clocks | Conversations, summaries, paired phones, references to reservations |
-| Outside list (a second Durable Object named `outside`) | Says which conversations were deleted and which phones were unpaired | Current inventory of surviving conversations and summaries, with last ownership transition outside recovery; deletion and revocation ids and times for 60 days; separately, non-content budget counters outside chat recovery (see below) |
+| Outside list (a second Durable Object named `outside`) | Says which conversations were deleted and which phones were unpaired | Current inventory of surviving conversations and summaries, with last ownership transition outside recovery; deletion and revocation ids and times, with the name of an unpaired phone, for 60 days; challenges and passes of the owner's Mac for 10 minutes; separately, non-content budget counters outside chat recovery (see below) |
 | Copy job on home storage | Fetches what is new each night, and removes what was deleted | A folder with one file for each conversation |
 | Command on the owner's Mac | Pairs and unpairs phones, reads and deletes chats, takes the chat offline, restores | No chats. One key in the Mac's security chip |
 
@@ -134,6 +134,8 @@ Resolve a retried `delete` before opening a replacement chat. Register the `hell
 - Cloudflare can bring the chat store back to any moment of the last 30 days. The command does it and says what is lost: everything after that moment.
 - The outside list has its own storage, so that recovery does not reach it.
 - Not tried: the local runtime cannot do such a recovery. The order rules were checked with a model of it, and `AC-app-104` tries it on Cloudflare before the chat opens.
+- The store cannot go back to before its first start: that image has no history to compare, and the store would refuse to serve from then on. The outside list also keeps the outcome of the last restore, so that a run that lost the answer can read it.
+- The owner's switch for new chats stays as it was just before the restore.
 - An unpaired phone is on the outside list too. Otherwise a restore would let it in again. Do not serve restored chats before reconciling ownership, revocations, deletion and spend.
 
 ## The copy on home storage

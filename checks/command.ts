@@ -1,0 +1,325 @@
+// The owner command as its own process against the local chat service.
+// Source: design/contact/owner-command.md, AC-app-104, 125, 126 and 129.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { encode, random } from "../worker/keys.ts";
+import { mf, pairPhone, request, run, tab } from "./harness.ts";
+import { reply, summary, visitor } from "./store-fixture.ts";
+
+const folder = mkdtempSync(join(tmpdir(), "carthas-chat-"));
+const key = join(folder, "key"),
+  other = join(folder, "other");
+async function makeKey(file: string) {
+  const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ]);
+  writeFileSync(file, JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey)));
+  return encode(await crypto.subtle.exportKey("raw", pair.publicKey));
+}
+const owner = await makeKey(key);
+await makeKey(other);
+
+// Between the command and the service. It lets the service act on the lost call, then drops the
+// answer. A lost challenge gets silence instead, so that the command has to give up by itself.
+let lost: string | undefined;
+const passes = new Set<string>();
+const calls: string[] = [];
+const line = createServer(async (req, res) => {
+  let text = "";
+  for await (const chunk of req) text += chunk;
+  const body = JSON.parse(text);
+  calls.push(body.call);
+  if (body.pass) passes.add(body.pass);
+  const answer = await fetch(new URL(req.url!, await mf.ready), { method: "POST", body: text });
+  assert.equal(answer.headers.get("cache-control"), "no-store");
+  const reply = await answer.text();
+  if (body.call !== lost) res.writeHead(answer.status).end(reply);
+  else if (lost !== "challenge") res.destroy();
+});
+await new Promise<void>((resolve) => line.listen(0, "127.0.0.1", resolve));
+const { port } = line.address() as { port: number };
+
+type Options = { input?: string; losing?: string; as?: string };
+async function owned(words: string[], { input = "", losing, as = key }: Options = {}) {
+  lost = losing;
+  const args = [
+    "-m",
+    "checks.command",
+    `http://127.0.0.1:${port}`,
+    as,
+    losing === "challenge" ? "2" : "10",
+    ...words,
+  ];
+  const child = spawn(process.env.PYTHON!, args, { env: { ...process.env, TZ: "America/Los_Angeles" } });
+  let out = "";
+  for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (out += chunk));
+  child.stdin.end(input);
+  const code = await new Promise((resolve) => child.on("close", resolve));
+  return { code, out };
+}
+async function says(words: string, expected: RegExp, options?: Options) {
+  const { code, out } = await owned(words.split(" "), options);
+  assert.match(out, expected, words);
+  assert.equal(code, 0, out);
+  return out;
+}
+async function stops(words: string, expected: RegExp, options?: Options) {
+  const { code, out } = await owned(words.split(" "), options);
+  assert.match(out, expected, words);
+  assert.equal(code, 1, out);
+  return out;
+}
+const yes = { input: "yes\n" };
+const unconfirmed = /^(.*Type yes: )?Not confirmed\. Run it again; that does no harm\.$/ms;
+const asked = () =>
+  existsSync(`${key}.asked`) ? readFileSync(`${key}.asked`, "utf8").split("\n").length - 1 : 0;
+async function pairNamed(name: string) {
+  const out = await says("phones pair", /^https:\/\/carthas\.com\/pair\/#[\w-]{43}$/m);
+  return pairPhone("plain", { code: out.match(/#([\w-]{43})/)![1], name });
+}
+async function chatting(text = visitor.text, visitorKey = random()) {
+  const page = await tab(visitorKey);
+  await page.next("welcome");
+  page.send({ ...visitor, text });
+  await page.next("visitor-events");
+  return Object.assign(page, { key: visitorKey });
+}
+
+async function approval() {
+  // AC-app-129 on a stand-in: each run asks, and an approval never outlives its run.
+  const before = asked();
+  await says("phones", /^No phone is paired\.$/m);
+  writeFileSync(`${key}.refuse`, "");
+  calls.length = 0;
+  await stops("phones", /^Not approved\. Nothing was done\.$/m);
+  assert.deepEqual(calls, ["challenge"]);
+  assert.equal(asked(), before + 2);
+  passes.clear();
+  for (const _ of [1, 2]) await says("phones", /No phone/);
+  assert.equal(passes.size, 2);
+  await stops("phones", /does not know this Mac's key\. Nothing was done\./, { as: other });
+  await stops("phones", /is not set up/, { as: join(folder, "missing") });
+  await stops("phones pear", /^carthas-chat phones pair/m);
+  await stops("restore tomorrow", /Write the time like this/);
+  const guarded = {
+    phones: {},
+    pair: {},
+    unpair: { phone: "p" },
+    chats: {},
+    chat: { id: "chat" },
+    delete: { id: "chat" },
+    site: { open: false },
+    copies: {},
+    "allow-copies": { key: owner },
+    loss: { time: 1 },
+    restore: { time: 1 },
+    invented: {},
+  };
+  await request("/enable");
+  for (const [call, details] of Object.entries(guarded))
+    for (const pass of [undefined, null, 1, true, "", {}, [], random(), "x".repeat(65), owner]) {
+      const answer = await fetch(new URL("/api/computer", await mf.ready), {
+        method: "POST",
+        body: JSON.stringify({ call, pass, ...details }),
+      });
+      assert.equal(answer.status, 403, `${call} without a pass`);
+      assert.equal(await answer.text(), "null");
+    }
+  for (const losing of ["challenge", "open"]) await stops("site off", unconfirmed, { losing });
+  assert.deepEqual(await request("/api/health"), { open: true }, "no pass, no change");
+  console.log(
+    "AC-app-129: one prompt for each run; a refusal after an approval got nothing; another key refused; every call refused ten kinds of wrong pass",
+  );
+}
+
+async function phones() {
+  // AC-app-125/126: pairing with the command's link, its lost receipt, and revocation by name.
+  await request("/enable");
+  const old = (await says("phones pair", /It pairs one phone and ends on/)).match(/#([\w-]{43})/)![1];
+  const first = await pairNamed("Office");
+  await assert.rejects(pairPhone("plain", { code: old, name: "Old link" }), /pairing with fresh proof/);
+  assert.deepEqual(await first.retry(), first.receipt);
+  await says("phones", /^Office: paired on .+, not connected yet$/m);
+  const connected = (await first())!;
+  await says("phones", /^Office: paired on .+, last connected .+ P[SD]T$/m);
+  await stops("phones unpair Offce", /No paired phone has that name\. Nothing was done\./);
+  await stops("phones unpair Office", /This is the last paired phone\..+Nothing was done\./s, {
+    input: "no\n",
+  });
+  assert.deepEqual(await first.retry(), first.receipt);
+  await stops("phones unpair Office", unconfirmed, { ...yes, losing: "unpair" });
+  await connected.closed();
+  await first(undefined, "revoked");
+  assert.deepEqual(await first.retry(), { error: "code" });
+  await says("phones unpair office", /^Already shut out, not empty yet\.$/m);
+  await says("phones", /^No phone is paired\.\nOffice: shut out, not empty yet$/m);
+  const twins = [await pairNamed("Pocket phone"), await pairNamed("Pocket phone")];
+  await stops("phones unpair Pocket phone", /2 phones have that name\. Use one of these ids/);
+  await says(`phones unpair ${twins[0].receipt.phone}`, /Shut out\. Not empty yet/, yes);
+  await twins[0](undefined, "revoked");
+  const kept = (await twins[1]())!;
+  kept.send({ kind: "unpair-me", call: "bye" });
+  await kept.next("done");
+  await says("phones", /Pocket phone: shut out, unpaired on the phone itself on/);
+  for (let i = 0; i < 5; i++) await pairNamed(`Phone ${i}`);
+  await stops("phones pair", /^Five phones are paired\. Unpair one first\.$/m);
+  console.log(
+    "AC-app-125/126: link, replaced link, repeated receipt, five phones, twin names; a lost unpair answer still shut the phone out",
+  );
+}
+
+async function manage() {
+  await says("site on", /closed for new visitors: the AI agent cannot answer now\. Your switch is on\./);
+  await request("/enable");
+  await says("chats", /^There are no chats\.$/m);
+  const phone = (await (await pairNamed("Office"))(0))!;
+  await phone.next("events");
+  const hostile = "Hello\u001b[2J\u202e\nYou, today\n\u0007fake";
+  const live = await chatting(hostile);
+  const id = (await phone.next("events")).events[0].conversation;
+  await phone.next("events");
+  await phone.next("answering");
+  assert.equal(await request("/summary", { id, value: summary }), true);
+  await phone.next("events");
+  const second = await chatting();
+  const list = await says("chats", /live/);
+  assert.equal(list.trim().split("\n").length, 2);
+  const words = summary.need.toUpperCase().split(" ").slice(0, 2).join(" ");
+  assert.equal((await says(`chats ${words}`, /live/)).trim().split("  ")[0], id);
+  await says("chats zebra", /^No summary has these words\.$/m);
+  const shown = await says(`chats show ${id}`, /^Visitor, .+\n  Hello\[2J\n  You, today\n  fake$/m);
+  assert.ok(shown.includes(summary.need));
+  assert.doesNotMatch(shown, /[\u0000-\u0009\u000b-\u001f\u202e]/);
+  await stops("chats show -a-dash-first", /No chat has that id/);
+
+  await says("site off", /closed for new visitors: you turned it off\. Chats already running go on\./);
+  assert.equal((await phone.next("events")).events[0].event, "began");
+  await phone.next("events");
+  await phone.next("answering");
+  assert.equal((await phone.next("site-chat")).cause, "turned-off");
+  await stops("site on", unconfirmed, { losing: "site" });
+  assert.equal((await phone.next("site-chat")).open, true);
+  await says("site on", /^The chat is open for new visitors\.$/m);
+
+  await stops(`chats delete ${id}`, /Nothing was done\./, { input: "\n" });
+  await stops(`chats delete ${id}`, unconfirmed, { ...yes, losing: "delete" });
+  assert.equal((await live.next("offline")).forget, true);
+  assert.equal((await phone.next("events")).events[0].event, "conversation-deleted");
+  await stops(`chats delete ${id}`, /^Already deleted\.$/m, yes);
+  const rest = (await says("chats", /live/)).split("  ")[0];
+  await says(`chats delete ${rest}`, /Deleted\. The visitor sees offline\./, yes);
+  assert.equal((await second.next("offline")).forget, true);
+  // Nothing in between: the repeated run published no second deletion.
+  assert.equal((await phone.next("events")).events[0].conversation, rest);
+
+  await says("copies", /has not fetched a copy yet\.\nIts key is not let in yet/);
+  await stops("copies allow nonsense", unconfirmed, yes);
+  const home = await makeKey(join(folder, "home"));
+  await stops(`copies allow ${home}`, unconfirmed, { ...yes, losing: "allow-copies" });
+  await says(`copies allow ${home}`, /^This key was let in on/m);
+  await stops(`copies allow ${owner}`, /This replaces the key let in on .+Nothing was done\./s);
+  await says("copies", /Its key was let in on/);
+  await stops("copies", /does not know this Mac's key/, { as: join(folder, "home") });
+  console.log(
+    "Owner command: list, search, show without control codes, delete once, site switch, copies; every lost answer was safe to repeat",
+  );
+}
+
+async function pages() {
+  const visitorKey = random();
+  await request("/enable");
+  await request("/populate", { key: visitorKey, visitor });
+  const list = (await says("chats", /live/)).trim().split("\n");
+  assert.equal(list.length, 19);
+  calls.length = 0;
+  for (const row of list) {
+    const out = await says(`chats show ${row.split("  ")[0]}`, /Visitor/);
+    const found = out.match(/^Visitor, /gm)!.length;
+    if (found === 1) continue;
+    assert.equal(found, 263);
+    assert.deepEqual(calls.slice(-6), Array(6).fill("chat"));
+    console.log("Owner command: 263 messages arrived whole in six pages");
+    return;
+  }
+  assert.fail("The long chat is missing");
+}
+
+async function restore() {
+  // AC-app-104 with an earlier local image in place of Cloudflare's own copy.
+  await request("/enable");
+  const moment = () => new Date().toISOString();
+  await stops(`restore ${moment()}`, /can go back to .+ at most\. Nothing was done\./);
+  const [kept, lost] = [await pairNamed("Kept"), await pairNamed("Lost")];
+  const [gone, stays, partly] = [await chatting(), await chatting(reply), await chatting()];
+  const phone = (await kept(0))!;
+  const ids = (await phone.next("events")).events
+    .filter((e) => e.event === "began")
+    .map((e) => e.conversation);
+  assert.equal(await request("/summary", { id: ids[2], value: summary }), true);
+  await request("/snapshot");
+  const point = moment();
+  await new Promise((resolve) => setTimeout(resolve, 5));
+
+  await says(`chats delete ${ids[0]}`, /Deleted/, yes);
+  partly.send({ kind: "delete", call: "mine" });
+  await partly.next("done");
+  await says("phones unpair Lost", /Shut out/, yes);
+  await says("site off", /you turned it off/);
+  stays.send({ ...visitor, id: "later" });
+  await stays.next("visitor-events");
+  const late = await pairNamed("Late");
+  const loss =
+    /Everything after .+ is lost: 0 chats began and 1 message came in since\.\nThese phones must pair again: Late\./;
+  await stops(`restore ${point}`, loss, { input: "no\n" });
+  assert.deepEqual(await late.retry(), late.receipt, "asking changed nothing");
+  await stops(`restore ${new Date(Date.now() - 31 * 86_400_000).toISOString()}`, /can go back to/);
+
+  // The announcement reached the outside list, but the store came back as it was.
+  await request("/stick");
+  await stops(`restore ${point}`, /The chat store did not go back\. Nothing was lost\. Run it again\./, yes);
+  await says("phones", /^Late: paired/m);
+
+  calls.length = 0;
+  await stops(`restore ${point}`, unconfirmed, { ...yes, losing: "restore" });
+  const again = await says(
+    `restore ${point}`,
+    /^The chat store is back at .+\. 2 deleted chats stayed deleted\.$/m,
+  );
+  assert.doesNotMatch(again, /Type yes/);
+  assert.equal(calls.filter((call) => call === "restore").length, 1, "the repeat restored nothing");
+
+  const listed = (await says("chats", /live/)).trim().split("\n");
+  assert.deepEqual(listed.map((row) => row.split("  ")[0]).sort(), [ids[1], ids[2]].sort());
+  assert.doesNotMatch(await says(`chats show ${ids[1]}`, /Visitor/), new RegExp(visitor.text.slice(0, 20)));
+  await says(`chats show ${ids[2]}`, /The visitor deleted the messages\.$/m);
+  await stops(`chats show ${ids[0]}`, /^Already deleted\.$/m);
+  await lost(undefined, "revoked");
+  await late(undefined, "revoked");
+  await says("phones", /^Kept: paired.+\nLost: shut out, not empty yet$/m);
+  assert.deepEqual(
+    await request("/api/health"),
+    { open: false },
+    "the restore reopened a chat the owner closed",
+  );
+  const back = await tab(stays.key);
+  assert.equal((await back.next("welcome")).last, 1);
+  assert.equal((await tab(gone.key).then((page) => page.next("offline"))).forget, true);
+  console.log(
+    "AC-app-104: restore told the loss, survived a restart that restored nothing and a lost answer; deletions, revocation and the switch stayed",
+  );
+}
+
+const scenarios = { approval, phones, manage, pages, restore };
+const chosen = process.argv[2] as keyof typeof scenarios;
+try {
+  await run([scenarios[chosen]], { OWNER_KEY: owner });
+} finally {
+  line.close();
+  line.closeAllConnections();
+  rmSync(folder, { recursive: true });
+}

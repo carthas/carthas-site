@@ -39,15 +39,17 @@ export function initial() {
 export function commit(store: Store, inventory: Inventory) {
   if (store.pending) store.finish(inventory.apply(store.pending));
 }
-export async function restart(kv: Memory, outside: Memory, now: number) {
+export async function restart(kv: Memory, outside: Memory, now: number, calling = () => {}) {
   const inventory = new Inventory(outside);
   await recover(
     { kv, transactionSync: (fn) => fn() },
     {
-      start: async () => inventory.head(),
-      apply: async (p: Pending) => inventory.apply(p),
-      decisions: async (ids) => inventory.decisions(ids),
-      revoked: async (phone) => current(outside, `revoked/${phone}`, now) !== undefined,
+      start: async () => (calling(), inventory.head()),
+      apply: async (p: Pending) => (calling(), inventory.apply(p)),
+      decisions: async (ids) => (calling(), inventory.decisions(ids)),
+      revoked: async (phone) => (calling(), current(outside, `revoked/${phone}`, now) !== undefined),
+      restoration: async () => (calling(), inventory.restoration()),
+      restored: async (outcome) => (calling(), inventory.restored(outcome)),
     },
     now,
   );

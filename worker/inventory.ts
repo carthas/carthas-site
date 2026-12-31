@@ -15,8 +15,17 @@ export type Change =
   | { action: "register"; id: string; key: string }
   | { action: "ownership"; id: string; ownership: Ownership }
   | { action: "erase"; deletion: Deletion }
-  | { action: "revoke"; phone: string; at: number; proof?: string };
+  | { action: "revoke"; phone: string; name: string; at: number; proof?: string };
+type Revocation = { name: string; at: number; proof?: string; empty?: number };
 export type Head = { history: string; revision: number; operation: string };
+// The outcome of the latest restore. It has none until the chat store has reconciled.
+export type Restoration = {
+  history: string;
+  time: number;
+  at: number;
+  open?: boolean;
+  outcome?: { went: boolean; kept: number };
+};
 export type Pending = { base: Head; operation: string; change: Change };
 export type Decision = { id: string; survivor: Survivor | null };
 export type Report = { head: Head; rows: Decision[] };
@@ -65,10 +74,18 @@ export class Inventory {
     if (history && !this.kv.get("head")) this.kv.put("head", { history, revision: 0, operation: history });
     return this.head();
   }
-  rotate(history: string) {
+  rotate(restoration: Restoration) {
+    const { history } = restoration;
     const head = { history, revision: this.head().revision + 1, operation: history };
     this.kv.put("head", head);
+    this.kv.put("restoration", restoration);
     return head;
+  }
+  restoration() {
+    return this.kv.get<Restoration>("restoration");
+  }
+  restored(outcome: Restoration["outcome"]) {
+    this.kv.put("restoration", { ...this.restoration()!, outcome });
   }
   decisions(ids: string[]): Report {
     if (ids.length > 100) throw Error("Oversized decision page");
@@ -114,10 +131,23 @@ export class Inventory {
   }
   emptied(phone: string, proof: string, now: number) {
     const key = `revoked/${phone}`;
-    const entry = current<{ at: number; proof?: string; empty?: number }>(this.kv, key, now);
+    const entry = current<Revocation>(this.kv, key, now);
     if (!entry?.proof || entry.proof !== proof) return false;
     if (!entry.empty) expiring(this.kv, key, { ...entry, empty: now }, entry.at + 60 * day);
     return true;
+  }
+  // A phone that unpaired itself was sent no receipt, so nobody can say it is empty.
+  unpaired(now: number) {
+    return [...this.kv.list<{ value: Revocation; until: number }>({ prefix: "revoked/" })]
+      .filter(([, row]) => now < row.until)
+      .map(([key, { value }]) => ({
+        id: key.slice("revoked/".length),
+        name: value.name,
+        at: value.at,
+        empty: value.empty,
+        itself: !value.proof,
+      }))
+      .sort((a, b) => b.at - a.at);
   }
   apply({ base, operation, change }: Pending) {
     const h = this.head();
@@ -155,7 +185,12 @@ export class Inventory {
         break;
       }
       case "revoke":
-        expiring(kv, `revoked/${change.phone}`, { at: change.at, proof: change.proof }, change.at + 60 * day);
+        expiring(
+          kv,
+          `revoked/${change.phone}`,
+          { name: change.name, at: change.at, proof: change.proof } satisfies Revocation,
+          change.at + 60 * day,
+        );
         break;
       default:
         change satisfies never;
