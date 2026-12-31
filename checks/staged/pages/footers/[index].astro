@@ -1,6 +1,6 @@
 ---
 import PageFooter from "../../../../site/components/PageFooter.astro";
-import site from "../../../../design/mockups/fixtures/site.json" with { type: "json" };
+import profile from "../../../../site/data/generated/profile.json" with { type: "json" };
 import { input } from "../../input.ts";
 
 export const partial = true;
@@ -9,4 +9,4 @@ export function getStaticPaths() {
 }
 const { screen, apps } = Astro.props;
 ---
-<PageFooter screen={screen} email={site.email} apps={apps} />
+<PageFooter screen={screen} email={profile.email} apps={apps} />

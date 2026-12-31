@@ -1,4 +1,10 @@
 ---
+import PageHeading from "../components/PageHeading.astro";
 import Page from "../layouts/Page.astro";
+import { words } from "../words.ts";
 ---
-<Page screen="privacy" />
+<Page screen="privacy">
+  <div class="page-top">
+    <PageHeading screen="privacy">{words("privacy.title")}</PageHeading>
+  </div>
+</Page>

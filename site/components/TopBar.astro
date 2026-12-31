@@ -5,10 +5,11 @@ import ThemeSwitch from "./ThemeSwitch.astro";
 
 interface Props {
   screen: string;
+  class?: string;
 }
-const { screen } = Astro.props;
+const { screen, class: className } = Astro.props;
 const menu = ["work", "services", "about", "contact"] as const;
 ---
-<header class="top-bar"><BrandLink screen={screen} /><nav><ul role="list">{
+<header class:list={["top-bar", className]}><BrandLink screen={screen} /><nav><ul role="list">{
   menu.map(name => <li><MenuLink screen={screen} name={name} /></li>)
 }</ul></nav><ThemeSwitch screen={screen} /></header>

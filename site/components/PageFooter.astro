@@ -6,11 +6,12 @@ import TextLink from "./TextLink.astro";
 interface Props {
   screen: string;
   email: string;
+  class?: string;
   apps?: readonly { listed: boolean }[];
 }
-const { screen, email, apps = [] } = Astro.props;
+const { screen, email, apps = [], class: className } = Astro.props;
 ---
-<footer class="page-footer"><span data-element={`${screen}.copyright`}>{words("common.copyright")}</span><div>
+<footer class:list={["page-footer", className]}><span data-element={`${screen}.copyright`}>{words("common.copyright")}</span><div>
   <TextLink id={`${screen}.footer-privacy`} variant="bar" href="/privacy/">{words("common.footer-privacy")}</TextLink>
   {apps.some(app => app.listed) &&
     <TextLink id={`${screen}.footer-apps`} variant="bar" href="/apps/">{words("common.footer-apps")}</TextLink>}

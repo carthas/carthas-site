@@ -1,6 +1,6 @@
 # Carthas site
 
-This is the [design hand-off](design/README.md), local scaffold, shared page components and shared chat format. The page slots have a working theme switch but no other content. A separate local Worker implements the chat store. [Hosting and recovery](hosting/README.md) are gated separately. The production API is inactive, and the package has no live domain binding.
+This is the [design hand-off](design/README.md), local scaffold, shared page components, page frame and shared chat format. Every page has its header, title, heading and footer; the content between them comes with each page's own build step. A separate local Worker implements the chat store. [Hosting and recovery](hosting/README.md) are gated separately. The production API is inactive, and the package has no live domain binding.
 
 ## Build and preview
 
@@ -37,13 +37,15 @@ Install the Playwright browsers once and again when their pin changes. The check
 
 ## Shared page components
 
-Use the Astro components in `site/components/`. The frame and individual pages are separate build steps; the examples under `checks/` never enter `dist/`.
+Use the Astro components in `site/components/`. The examples under `checks/` never enter `dist/`.
+
+- **Frame.** `site/layouts/Page.astro` gives each page its head, Skip link, top bar, `main` and footer. Pass the `screen` id, and `names` where the deck's title has an open part, such as a project's title. Put the page's own `PageHeading` in the slot, because Skip leads to it, inside `<div class="page-top">` on every page except Home and Contact. The frame's styles are in the site part of `design/components/components.css`, which the prototype shares. It has no script beyond the theme switch: links, Back and Forward are the browser's own.
 
 - **Navigation.** `SkipLink`, `BrandLink`, `MenuLink`, `TopBar`, `EmailLink` and `PageFooter`. Put Skip first and use the same screen id for `PageHeading` so its fragment targets the heading. The bar marks Work on project pages and Contact on form outcomes as the current section (`aria-current="true"`). Only an exact page match gets `aria-current="page"`. Pass the app records to `PageFooter`; the default empty list leaves Apps out.
 - **Text and links.** `PageHeading`, `SectionHeading`, `TextBlock`, `TextLink`, `ProjectLink` and `StatementLink`. Give each its `elements.csv` id and put its content in the slot. Wrap large links in their level-two headings where the screen calls for them. Keep paragraph widths and bar gutters in the page layout. Use `StatementLink`’s muted state only for the less prominent line during motion, not the still.
 - **Buttons.** `ThemeSwitch`, `PauseButton`, `PrimaryLink`, `SendButton` and `QuietButton`. The generated Home sheet styles the Pause control inside the picture. The Contact sheet styles hints and chat and form controls. Keep `contact.clear-chat.stays` on the description beside Delete this chat. Pending actions keep focus with `aria-disabled`; event handlers must also ignore them. The chat Send button has no loading state.
 
-Run `uv run --locked pytest -q checks/test_shared.py` after the build. `checks/staged/` is a second Astro configuration that draws the real components with the approved cell examples into `.tools/staged/`. `checks/components.py` measures them with the generated styles and font, in both themes and at both text sizes: no word is cut off, each control is at least 44 by 44, and each color pair is one that `design/tokens/contrast.csv` lists. The look is compared [by eye with the guide drawings](design/acceptance.md#visual-comparisons), once for each build; no test compares pictures.
+Run `uv run --locked pytest -q checks/test_shared.py checks/test_frame.py` after the build. The frame test opens all 14 layouts in the three browsers: order, names, keyboard, history, contrast themes, and fit at every width and with large or widely spaced text. `checks/staged/` is a second Astro configuration that draws the real components with the approved cell examples into `.tools/staged/`. `checks/components.py` measures them with the generated styles and font, in both themes and at both text sizes: no word is cut off, each control is at least 44 by 44, and each color pair is one that `design/tokens/contrast.csv` lists. The look is compared [by eye with the guide drawings](design/acceptance.md#visual-comparisons), once for each build; no test compares pictures.
 
 ## Shared chat format
 
@@ -78,7 +80,7 @@ Change the sources in `design/`. Use `copy/en.csv` for fixed words and `content/
 uv run --locked python -m checks.inputs --write
 ```
 
-Review and commit both sides. Remove obsolete outputs explicitly. The design export copies declared artwork, font and tokens and writes `site/data/generated/en.json` with plural forms intact. Its `en-rules.json` maps shared element names to their owning keys and gives the character limits for substituted text. Browser code in `site/assets/scripts/` imports `./generated/tokens.ts`. Do not edit generated files by hand.
+Review and commit both sides. Remove obsolete outputs explicitly. The design export copies declared artwork, font and tokens, writes the public address and profile links of `design/copy/profile.toml` to `site/data/generated/profile.json`, and writes `site/data/generated/en.json` with plural forms intact. Its `en-rules.json` maps shared element names to their owning keys and gives the character limits for substituted text. Browser code in `site/assets/scripts/` imports `./generated/tokens.ts`. Do not edit generated files by hand.
 
 - Use `words(key, values)` from `site/words.ts` for plain English, including mail. Pass exactly the named fields as strings, except `count`, a nonnegative safe integer. Only 1 takes the singular. Templates call it directly, including for spoken labels: `<a href={link("/work/")}>{words("home.menu-work")}</a>` uses the shared Work label. Leave fixed words out of templates.
 - `checks/test_words.py` exercises the English examples, aliases and boundaries against the TypeScript reader. The gate also checks the voice rules and scans the deck, project records, templates, text assets and built pages for the retired wording in `design/acceptance.md`. A human still needs to read for paraphrases and inspect pictures before release.

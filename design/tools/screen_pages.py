@@ -115,7 +115,8 @@ class Page:
         return self.item(k, label, cls, "a", f'href="{esc(href)}" ' + attrs)
 
     def mail(self, k="email-address", cls="text-link sentence"):
-        addr = SITE["support_email" if self.p.startswith("app-") and k == "email-address" else "email"]
+        support = self.p.startswith("app-") and k == "email-address"
+        addr = SITE["support_email"] if support else PROFILE["email"]
         return self.link(
             k,
             "mailto:" + addr,

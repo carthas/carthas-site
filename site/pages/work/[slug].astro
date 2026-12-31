@@ -1,11 +1,17 @@
 ---
 import type { GetStaticPaths } from "astro";
+import PageHeading from "../../components/PageHeading.astro";
 import Page from "../../layouts/Page.astro";
 import { projects } from "../../projects.ts";
+import { words } from "../../words.ts";
 
-export const getStaticPaths = (() => projects.map(({ slug, screen }) => ({
-  params: { slug }, props: { screen },
+export const getStaticPaths = (() => projects.map(({ slug, screen, title }) => ({
+  params: { slug }, props: { screen, title },
 }))) satisfies GetStaticPaths;
-const { screen } = Astro.props;
+const { screen, title } = Astro.props;
 ---
-<Page screen={screen} />
+<Page screen={screen} names={{ title }}>
+  <div class="page-top">
+    <PageHeading screen={screen}>{words(`${screen}.title`, { title })}</PageHeading>
+  </div>
+</Page>
