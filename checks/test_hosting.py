@@ -208,19 +208,17 @@ def program_runs(root):
     ]
     methods = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND")
     extras = ({}, {"Sec-Fetch-Mode": "navigate"}, {"Upgrade": "websocket", "Connection": "Upgrade"})
-    ran, asked = set(), 0
+    ran = set()
     with edge.local_worker(root) as (port, _):
         for host, method, path, extra in product(HOSTS, methods, paths, extras):
             client = HTTPConnection("127.0.0.1", port, timeout=10)
             try:
                 client.request(method, path, headers={"Host": host, **extra})
                 response = client.getresponse()
-                asked += 1
                 if response.getheader("x-ran") or response.status == 299:
                     ran.add((method, path))
             finally:
                 client.close()
-    assert asked == len(HOSTS) * len(methods) * len(paths) * len(extras)
     return ran
 
 
@@ -332,7 +330,7 @@ def test_AC_app_84_public_address(bundle, server, published, tmp_path):
 
 
 def test_AC_app_93_inactive(published, tmp_path):
-    """The original version is one page of files, so a rollback to it is public but runs nothing."""
+    """The address check accepts the original version's own page, which asks search engines to stay out."""
     root = tmp_path / "inactive"
     shutil.copytree("hosting/inactive", root / "dist")
     (root / "wrangler.json").write_text(

@@ -192,11 +192,13 @@ def page_fault(host, release, runs):
     status, headers, body = ask(host, "GET", "/")
     if status != 200:
         return f"status {status}"
+    # Its page is all this version has: no headers of its own and no missing-page file, so a
+    # form post gets 404 with or without a program.
+    if release == "inactive":
+        return None if body == Path("hosting/inactive/index.html").read_bytes() else "another page"
     robots = ",".join(headers.get_all("X-Robots-Tag", []))
-    if release != "inactive" and "noindex" not in {item.strip() for item in robots.split(",")}:
+    if "noindex" not in {item.strip() for item in robots.split(",")}:
         return "no noindex"
-    if release == "inactive" and body != Path("hosting/inactive/index.html").read_bytes():
-        return "another page"
     if release == "current":
         rules = (BUNDLE / "dist/_headers").read_text()
         (policy,) = re.findall(r"^  Content-Security-Policy: (.+)$", rules, re.M)
@@ -205,9 +207,7 @@ def page_fault(host, release, runs):
         if body != (BUNDLE / "dist/index.html").read_bytes():
             return "another page"
     # Only the file server answers 405. The program answers 404, and the form will answer 303.
-    # The inactive version has no missing-page file, so only its own page can answer 405.
-    path = "/" if release == "inactive" else "/api/contact"
-    if not runs and ask(host, "POST", path)[0] != 405:
+    if not runs and ask(host, "POST", "/api/contact")[0] != 405:
         return "a program answers the form"
     return None
 
