@@ -27,6 +27,7 @@ mac-framework-sha256 = "1e6862848fc47c7aeb2057ade0255cb310282029927a477b69516519
 testpaths = ["checks", "design/tools"]
 pythonpath = ["."]
 
+# Formatting is checked by hand before review; the gate does not run it.
 [tool.black]
 line-length = 110
 
