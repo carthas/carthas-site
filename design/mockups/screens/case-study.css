@@ -1,0 +1,4 @@
+.numbers+.text-note {margin-top:var(--space-4)}
+.diagram+.pair-list,.pictures+.pair-list {margin-top:var(--space-8)}
+.diagram+.pictures {margin-block:var(--space-8)}
+.art-study {color:var(--color-text-secondary)}

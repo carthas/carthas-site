@@ -1,0 +1,61 @@
+{
+  "name": "LessWrong Reader",
+  "slug": "lesswrong-reader",
+  "order": 1,
+  "status": "working",
+  "title": "Keep reading when the signal drops",
+  "description": "How we built a reading app that works without signal: downloads arrive whole, updates never lose the old copy, and mistakes can be undone.",
+  "ownership": "Our own project. LessWrong did not make this app or ask for it.",
+  "availability": "It is not in an app store.",
+  "problem": "Long essays, read where the signal comes and goes.",
+  "problem_text": "LessWrong publishes long essays, many of them in series, with long discussions under them. Reading one can outlast the signal on a train or a plane. A web page that needs the network stops there, and so does the reader.",
+  "limits": "The app reads a public website that we do not run, so a download asks for one essay at a time. It had to work alike on iPhone and Android. It also had to stay readable at the largest text size of a phone.",
+  "diagram": "diagram.svg",
+  "diagram_text": "Essays and comments arrive one at a time from the website. The app holds them aside until every essay is there. Then they become one complete copy on the phone, which opens without signal. If the signal drops first, the parts are let go and the older copy stays.",
+  "measured_on": "2026-12-29",
+  "measured_note": "in the app’s own checks and source code, on simulated phones",
+  "result": "Before, a reader without signal had an error page. Now a downloaded series opens in full, with its comments, and needs no network. In every mix that we tried, a download on the phone was whole or said what was missing. The app has not been released, so this page claims no results from readers.",
+  "meaning": "Crews on the road, in basements and on remote sites lose signal too. The same rules fit a work order, a checklist or a manual. A team can open its last complete copy anywhere. An update cannot leave it with half of one, and a wrong tap can be undone.",
+  "stack": [
+    "Kotlin",
+    "Compose Multiplatform",
+    "Swift",
+    "SQLite",
+    "GraphQL"
+  ],
+  "numbers": [
+    {
+      "value": "9,290",
+      "label": "mixes of downloads, stops and failures, tried on every change",
+      "how": "The cases of the mixed downloads test on a simulated Android phone: every order of up to three steps, with the phone refusing to save at chosen moments. A simulated iPhone runs 3,851 of them."
+    },
+    {
+      "value": "432",
+      "label": "checks that a change must pass before we accept it",
+      "how": "Written promises about the app, each proved by a check that runs on every change. 112 more wait: 15 for a release, 97 for parts that are not built."
+    },
+    {
+      "value": "83%",
+      "label": "of the code is written once for iPhone and Android",
+      "how": "12,738 of 15,298 lines kept by hand. Blank lines, comments, generated files and tests are left out."
+    }
+  ],
+  "decisions": [
+    {
+      "heading": "Whole or not at all",
+      "reason": "The app keeps a series only when every essay in it has arrived. If the signal drops halfway, the app says so and keeps no part of it."
+    },
+    {
+      "heading": "An update never costs the old copy",
+      "reason": "The new version is collected beside the old one. It takes over in one step, and only when it is complete."
+    },
+    {
+      "heading": "Undo instead of “Are you sure?”",
+      "reason": "Removing something takes one tap, and Undo brings it back. People tap through a question that they see every time."
+    },
+    {
+      "heading": "The order a screen reader speaks",
+      "reason": "A screen reader reads the page aloud for people who cannot see it. On a simulated iPhone, it reached a comment below the screen first. Now it reads the list in the order drawn, and a check keeps it so."
+    }
+  ]
+}

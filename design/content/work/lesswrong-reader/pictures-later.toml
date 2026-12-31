@@ -1,0 +1,22 @@
+# Words for the three pictures of the app, for the day they may be shown.
+# They are whole screens of the app with made-up essays, writers and scores.
+# On that day: export these tables to the pictures array of index.json,
+# and add the six picture files beside it. Until then the page has no picture of the app.
+
+[[pictures]]
+file = "offline.webp"
+file_dark = "offline-dark.webp"
+alt = "The app’s essay page on a phone. Below the title and the writers, a line reads: Offline. Showing the saved copy. Beside it is Try again."
+caption = "No signal: the saved essay stays open."
+
+[[pictures]]
+file = "update-stopped.webp"
+file_dark = "update-stopped-dark.webp"
+alt = "The app’s series page on a phone. One line reads: Available offline. The next reads: The update stopped. You’re offline. Your download is as it was. Beside it is Try again."
+caption = "An update stops halfway: the old copy is untouched."
+
+[[pictures]]
+file = "undo.webp"
+file_dark = "undo-dark.webp"
+alt = "The app’s list of bookmarks on a phone: three saved essays. A notice near the bottom reads: Bookmark removed. Beside it is Undo."
+caption = "A wrong tap: Undo stays until you move on."

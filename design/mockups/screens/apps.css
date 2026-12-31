@@ -1,0 +1,2 @@
+.store {gap:var(--space-5);padding-block:var(--space-8);border-top:var(--border-line) solid var(--color-line-divider)}
+.store a {justify-self:start}

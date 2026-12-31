@@ -1,0 +1,453 @@
+component,variant,state,happens,looks,behaves,min_size
+skip-link,page,default,no,Hidden with size.hidden until the keyboard reaches it; a screen reader finds it at any time,,
+skip-link,page,hover,no,Only the keyboard shows it,,
+skip-link,page,pressed,no,Enter leaves for the heading at once,,
+skip-link,page,focused,yes,"color.background.page behind type.menu, underlined, space.4 from the corner; focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",The first press of Tab shows it. Enter moves the focus to the page's heading. It lies over the top bar and moves nothing. Long words wrap.,size.target high
+skip-link,page,disabled,no,A link always leads somewhere; a link without an address is left out,,
+skip-link,page,loading,no,Arrives with the page,,
+skip-link,page,error,no,The heading is on the same page,,
+top-bar,page,default,yes,"brand-link at the start, four menu links and the theme switch at the end; space.5 above and under, space.7 between","Stays at the top of the page and does not follow the scroll. Up to breakpoint.phone, and when large words need the room, the menu goes to a second line of its own and wraps there.",size.target high
+top-bar,page,hover,no,The parts inside answer the pointer,,
+top-bar,page,pressed,no,The parts inside take the press,,
+top-bar,page,focused,no,The parts inside take the focus,,
+top-bar,page,disabled,no,"A frame, not a control",,
+top-bar,page,loading,no,Arrives with the page,,
+top-bar,page,error,no,Nothing here can fail,,
+brand-link,bar,default,yes,"logo.mark in size.mark and logo.name in size.name; color.logo.mark, with the diamond in color.logo.diamond","Leads to Home. On Home it leads to the top. A drawing: large words do not change it, zoom does.",size.target high
+brand-link,bar,hover,no,The logo keeps its colors; the pointer becomes a hand,,
+brand-link,bar,pressed,no,The logo keeps its colors,,
+brand-link,bar,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target high
+brand-link,bar,disabled,no,A link always leads somewhere; a link without an address is left out,,
+brand-link,bar,loading,no,The browser shows that a page is on its way,,
+brand-link,bar,error,no,"A missing page is a page of its own, not-found",,
+menu-link,bar,default,yes,"type.menu in color.text.primary, space.4 at each side",Leads to its page. The word never breaks; the menu wraps between words.,size.target by size.target
+menu-link,bar,hover,yes,color.accent.rest and an underline of size.underline; the change takes motion.tint on motion.curve.out,Same as at rest.,size.target by size.target
+menu-link,bar,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target by size.target
+menu-link,bar,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target by size.target
+menu-link,bar,selected,yes,color.accent.rest with an underline space.3 lower; aria-current page on the page itself or true for its section,"Work on case studies and project previews, Contact on either form result. The selected link still opens its destination.",size.target by size.target
+menu-link,bar,disabled,no,A link always leads somewhere; a link without an address is left out,,
+menu-link,bar,loading,no,The browser shows that a page is on its way,,
+menu-link,bar,error,no,"A missing page is a page of its own, not-found",,
+round-button,theme,default,yes,"A circle of size.round: color.background.surface, border.line of color.line.control, and the moon or the sun in color.text.primary, size.icon","A press changes the theme of the page and keeps the choice in this browser. Spoken as Dark theme, on or off. A sign, not words: it keeps its size.",size.target by size.target
+round-button,theme,hover,yes,"The circle takes color.background.hover, in motion.tint",Same as at rest.,size.target by size.target
+round-button,theme,pressed,yes,The circle takes color.background.pressed and its outline the color of the sign,Changes on release.,size.target by size.target
+round-button,theme,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Space and Enter press it.,size.target by size.target
+round-button,theme,selected,yes,"The moon by night, the sun by day; aria-pressed true by night",The sign shows the theme in use.,size.target by size.target
+round-button,theme,disabled,no,"Hidden when scripts are off, because it could do nothing",,
+round-button,theme,loading,no,Answers at once,,
+round-button,theme,error,no,"Cannot fail; when the browser keeps no choice, the page still changes",,
+round-button,pause,default,yes,A circle of size.round-small and the pause sign in color.text.secondary,"Stops the picture on Home where it is. Comes after the opening, and stays. A sign, not words: it keeps its size.",size.target by size.target
+round-button,pause,hover,yes,"The circle takes color.background.hover and the sign color.text.primary, in motion.tint",Same as at rest.,size.target by size.target
+round-button,pause,pressed,yes,The circle takes color.background.pressed and its outline the color of the sign,Changes on release.,size.target by size.target
+round-button,pause,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Space and Enter press it.,size.target by size.target
+round-button,pause,selected,yes,The play sign in color.text.secondary,The picture stands still. A press lets it go on from there. Spoken as Play the animation.,size.target by size.target
+round-button,pause,disabled,no,"Absent when nothing moves: with less motion asked for, without scripts, or when the moving drawing did not arrive",,
+round-button,pause,loading,no,Answers at once,,
+round-button,pause,error,no,Absent when the moving drawing did not arrive,,
+page-heading,display,default,yes,"type.display in color.text.primary, centered","The one first-level heading of Home. Wraps into even lines. With large words on a phone, the longest word still fits.",type.display
+page-heading,display,hover,no,"Nothing changes, so nobody takes the words for a link",,
+page-heading,display,pressed,no,"Words, not a control",,
+page-heading,display,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer","Takes the focus only from skip-link, or when a page's own link leads here. It is not a stop for Tab.",type.display
+page-heading,display,disabled,no,"Words, not a control",,
+page-heading,display,loading,no,Arrives with the page,,
+page-heading,display,error,no,Nothing here can fail,,
+page-heading,title,default,yes,"type.title in color.text.primary, centered","The one first-level heading of a page. Wraps into even lines. With large words on a phone, the longest word still fits.",type.title
+page-heading,title,hover,no,"Nothing changes, so nobody takes the words for a link",,
+page-heading,title,pressed,no,"Words, not a control",,
+page-heading,title,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer","Takes the focus only from skip-link, or when a page's own link leads here. It is not a stop for Tab.",type.title
+page-heading,title,disabled,no,"Words, not a control",,
+page-heading,title,loading,no,Arrives with the page,,
+page-heading,title,error,no,Nothing here can fail,,
+page-heading,small,default,yes,"type.title-small in color.text.primary, at the start of the line","The heading of Contact, small so the chat stays in view. Wraps.",type.title-small
+page-heading,small,hover,no,"Nothing changes, so nobody takes the words for a link",,
+page-heading,small,pressed,no,"Words, not a control",,
+page-heading,small,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer","Takes the focus only from skip-link, or when a page's own link leads here. It is not a stop for Tab.",type.title-small
+page-heading,small,disabled,no,"Words, not a control",,
+page-heading,small,loading,no,Arrives with the page,,
+page-heading,small,error,no,Nothing here can fail,,
+section-heading,quiet,default,yes,type.section in color.text.secondary,A second-level heading that names a part and leaves the weight to what follows. Wraps into even lines.,type.section
+section-heading,quiet,hover,no,"Nothing changes, so nobody takes the words for a link",,
+section-heading,quiet,pressed,no,"Words, not a control",,
+section-heading,quiet,focused,no,Never takes the focus,,
+section-heading,quiet,disabled,no,"Words, not a control",,
+section-heading,quiet,loading,no,Arrives with the page,,
+section-heading,quiet,error,no,Nothing here can fail,,
+section-heading,reading,default,yes,type.subheading in color.text.primary; space.9 above it inside reading-text,"A second-level heading inside long text, such as Privacy. Wraps into even lines.",type.subheading
+section-heading,reading,hover,no,"Nothing changes, so nobody takes the words for a link",,
+section-heading,reading,pressed,no,"Words, not a control",,
+section-heading,reading,focused,no,Never takes the focus,,
+section-heading,reading,disabled,no,"Words, not a control",,
+section-heading,reading,loading,no,Arrives with the page,,
+section-heading,reading,error,no,Nothing here can fail,,
+section-heading,statement,default,yes,type.statement in color.text.primary,"A second-level heading that is a sentence, such as One reference. on Services and the closing question. Wraps into even lines.",type.statement
+section-heading,statement,hover,no,"Nothing changes, so nobody takes the words for a link",,
+section-heading,statement,pressed,no,"Words, not a control",,
+section-heading,statement,focused,no,Never takes the focus,,
+section-heading,statement,disabled,no,"Words, not a control",,
+section-heading,statement,loading,no,Arrives with the page,,
+section-heading,statement,error,no,Nothing here can fail,,
+text-block,intro,default,yes,"type.intro in color.text.secondary, up to size.column.intro wide",The sentence under a title. Wraps; a long word or address breaks rather than widen the page.,type.intro
+text-block,intro,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,intro,pressed,no,"Words, not a control",,
+text-block,intro,focused,no,Never takes the focus,,
+text-block,intro,disabled,no,"Words, not a control",,
+text-block,intro,loading,no,Arrives with the page,,
+text-block,intro,error,no,Nothing here can fail,,
+text-block,paragraph,default,yes,"type.paragraph in color.text.primary, up to size.column.text wide","The problem, the result and what it means for a customer. Wraps; a long word or address breaks rather than widen the page.",type.paragraph
+text-block,paragraph,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,paragraph,pressed,no,"Words, not a control",,
+text-block,paragraph,focused,no,Never takes the focus,,
+text-block,paragraph,disabled,no,"Words, not a control",,
+text-block,paragraph,loading,no,Arrives with the page,,
+text-block,paragraph,error,no,Nothing here can fail,,
+text-block,body,default,yes,"type.body in color.text.primary, up to size.column.text wide",Every other paragraph. Wraps; a long word or address breaks rather than widen the page.,type.body
+text-block,body,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,body,pressed,no,"Words, not a control",,
+text-block,body,focused,no,Never takes the focus,,
+text-block,body,disabled,no,"Words, not a control",,
+text-block,body,loading,no,Arrives with the page,,
+text-block,body,error,no,Nothing here can fail,,
+text-block,quiet,default,yes,type.body in color.text.secondary,"A second thought beside a stronger line, such as whose project it is. Wraps; a long word or address breaks rather than widen the page.",type.body
+text-block,quiet,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,quiet,pressed,no,"Words, not a control",,
+text-block,quiet,focused,no,Never takes the focus,,
+text-block,quiet,disabled,no,"Words, not a control",,
+text-block,quiet,loading,no,Arrives with the page,,
+text-block,quiet,error,no,Nothing here can fail,,
+text-block,name,default,yes,type.name in color.text.primary,"The name of a project or a person, above their heading or beside their photo. Wraps; a long word or address breaks rather than widen the page.",type.name
+text-block,name,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,name,pressed,no,"Words, not a control",,
+text-block,name,focused,no,Never takes the focus,,
+text-block,name,disabled,no,"Words, not a control",,
+text-block,name,loading,no,Arrives with the page,,
+text-block,name,error,no,Nothing here can fail,,
+text-block,note,default,yes,type.note in color.text.secondary,"How and when a number was measured, and dates. Wraps; a long word or address breaks rather than widen the page.",type.note
+text-block,note,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,note,pressed,no,"Words, not a control",,
+text-block,note,focused,no,Never takes the focus,,
+text-block,note,disabled,no,"Words, not a control",,
+text-block,note,loading,no,Arrives with the page,,
+text-block,note,error,no,Nothing here can fail,,
+text-block,hint,default,yes,type.hint in color.text.secondary,"A line that prepares the visitor, such as who answers in the chat. Wraps; a long word or address breaks rather than widen the page.",type.hint
+text-block,hint,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,hint,pressed,no,"Words, not a control",,
+text-block,hint,focused,no,Never takes the focus,,
+text-block,hint,disabled,no,"Words, not a control",,
+text-block,hint,loading,no,Arrives with the page,,
+text-block,hint,error,no,Nothing here can fail,,
+text-block,small,default,yes,type.small in color.text.secondary,The footer's own words. Wraps; a long word or address breaks rather than widen the page.,type.small
+text-block,small,hover,no,"Nothing changes, so nobody takes the words for a link",,
+text-block,small,pressed,no,"Words, not a control",,
+text-block,small,focused,no,Never takes the focus,,
+text-block,small,disabled,no,"Words, not a control",,
+text-block,small,loading,no,Arrives with the page,,
+text-block,small,error,no,Nothing here can fail,,
+primary-button,link,default,yes,"color.accent.rest behind type.button in color.text.on-accent; space.3 above and under, space.7 at each side",Leads to its page. At most one in view. Long words wrap and the button grows.,size.target high
+primary-button,link,hover,yes,"color.accent.hover, and the words underlined; motion.tint",Same as at rest.,size.target high
+primary-button,link,pressed,yes,color.accent.pressed,Acts on release.,size.target high
+primary-button,link,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target high
+primary-button,link,disabled,no,A link always leads somewhere; a link without an address is left out,,
+primary-button,link,loading,no,The browser shows that a page is on its way,,
+primary-button,link,error,no,"A missing page is a page of its own, not-found",,
+primary-button,send,default,yes,"As the link, size.field high, so it stands level with the field beside it","Sends the message. In the chat it never waits: more messages can go while the AI agent writes. Empty or over 4,000 characters, it sends nothing and the focus goes to the box. Long words wrap and the button grows.",size.field high
+primary-button,send,hover,yes,"color.accent.hover, and the words underlined; motion.tint",Same as at rest.,size.field high
+primary-button,send,pressed,yes,color.accent.pressed,Acts on release.,size.field high
+primary-button,send,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Space and Enter press it.,size.field high
+primary-button,send,disabled,no,"Never out of use: a press always answers, by sending or by moving the focus to what is missing",,
+primary-button,send,loading,yes,"The same colors through color.disabled.background and color.disabled.text, so the word stays readable; no hover; aria-disabled true","Only on the form, until the answer or motion.wait.send. It keeps the focus and a press does nothing. The fields keep their words.",size.field high
+primary-button,send,error,no,"The line beside it says what went wrong, notice-line send-problem; the button is ready again",,
+large-link,statement,default,yes,"type.statement in color.text.primary, no line at rest","Leads to its part of Services. The size and place say that it leads somewhere; the owner chose plain words. Wraps, and the whole link stays one press area.",size.target high
+large-link,statement,hover,yes,"color.accent.rest and an underline of size.underline, in motion.tint",Same as at rest.,size.target high
+large-link,statement,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target high
+large-link,statement,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target high
+large-link,statement,selected,yes,The statement that fits the picture has color.text.primary and the other color.text.secondary; motion.tint,"The picture on Home lights them in turn. When it stands still, both have color.text.primary. It is still a link and nothing is spoken.",size.target high
+large-link,statement,disabled,no,A link always leads somewhere; a link without an address is left out,,
+large-link,statement,loading,no,The browser shows that a page is on its way,,
+large-link,statement,error,no,"A missing page is a page of its own, not-found",,
+large-link,project,default,yes,"type.statement in color.text.primary, no line at rest","Leads to its case study. Wraps, and the whole link stays one press area.",size.target high
+large-link,project,hover,yes,"color.accent.rest and an underline of size.underline, in motion.tint",Same as at rest.,size.target high
+large-link,project,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target high
+large-link,project,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target high
+large-link,project,disabled,no,A link always leads somewhere; a link without an address is left out,,
+large-link,project,loading,no,The browser shows that a page is on its way,,
+large-link,project,error,no,"A missing page is a page of its own, not-found",,
+text-link,sentence,default,yes,"The words around it, underlined with size.underline, size.underline-offset lower","A link inside a sentence, such as the mail link. The line at rest tells it from the words around it. Breaks between lines with its sentence. A long address breaks too.",size.target high; its width is its words
+text-link,sentence,hover,yes,"color.accent.rest and an underline of size.underline, in motion.tint",Same as at rest.,size.target high; its width is its words
+text-link,sentence,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target high; its width is its words
+text-link,sentence,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target high; its width is its words
+text-link,sentence,disabled,no,A link always leads somewhere; a link without an address is left out,,
+text-link,sentence,loading,no,The browser shows that a page is on its way,,
+text-link,sentence,error,no,"A missing page is a page of its own, not-found",,
+text-link,action,default,yes,"type.link in color.accent.rest, underlined","The second way on, beside or under the button. Wraps.",size.target by size.target
+text-link,action,hover,yes,"color.accent.hover, and the underline takes border.strong",Same as at rest.,size.target by size.target
+text-link,action,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target by size.target
+text-link,action,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target by size.target
+text-link,action,disabled,no,A link always leads somewhere; a link without an address is left out,,
+text-link,action,loading,no,The browser shows that a page is on its way,,
+text-link,action,error,no,"A missing page is a page of its own, not-found",,
+text-link,bar,default,yes,"The words of the footer in color.text.secondary, no line",A link that stands alone in a row of links. Wraps; the mail address may break.,size.target by size.target
+text-link,bar,hover,yes,"color.accent.rest and an underline of size.underline, in motion.tint",Same as at rest.,size.target by size.target
+text-link,bar,pressed,yes,color.accent.pressed and the underline,Follows on release.,size.target by size.target
+text-link,bar,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Enter follows it.,size.target by size.target
+text-link,bar,disabled,no,A link always leads somewhere; a link without an address is left out,,
+text-link,bar,loading,no,The browser shows that a page is on its way,,
+text-link,bar,error,no,"A missing page is a page of its own, not-found",,
+hall-picture,moving,default,yes,"Loose silk in color.hall.silk draws together into the logo, lightning, a beam and one finished record; times in motion.hall",Moves by itself after a short opening and lights the statement that fits. A pause button stands at its lower corner. Holds no words. In a contrast theme it keeps its own colors on its own ground.,shape 1040 by 300; 900 by 450 up to breakpoint.hall-narrow; 900 by 465 up to breakpoint.hall-small
+hall-picture,moving,hover,no,"A picture, not a control",,
+hall-picture,moving,pressed,no,"A picture, not a control",,
+hall-picture,moving,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Takes the focus only when the pause button goes away while it has the focus. It is not a stop for Tab.,shape 1040 by 300; 900 by 450 up to breakpoint.hall-narrow; 900 by 465 up to breakpoint.hall-small
+hall-picture,moving,disabled,no,"A picture, not a control",,
+hall-picture,moving,loading,yes,"The still drawing, with the record at hall.opening-strength and hall.opening-size, and no check mark","The still is in the page, so it is there with the first words. After motion.wait.motion-file it stops waiting and stays still.",shape 1040 by 300; 900 by 450 up to breakpoint.hall-narrow; 900 by 465 up to breakpoint.hall-small
+hall-picture,moving,error,yes,"The still drawing, finished; the record settles in motion.hall.settle","The moving drawing did not arrive, or the visitor asks for less motion. Nothing is said, because nothing is missing. No pause button.",shape 1040 by 300; 900 by 450 up to breakpoint.hall-narrow; 900 by 465 up to breakpoint.hall-small
+project-row,number,default,yes,"border.line of color.line.divider above; the name as large-link project, the problem as text-block quiet, the measured number as number compact in size.project-column",One of the owner's finished projects on Work. Only the name is a link. Up to breakpoint.phone the number goes under the words.,large-link project is size.target high
+project-row,number,hover,no,The parts inside answer the pointer,,
+project-row,number,pressed,no,The parts inside take the press,,
+project-row,number,focused,no,The parts inside take the focus,,
+project-row,number,disabled,no,"A frame, not a control",,
+project-row,number,loading,no,Arrives with the page,,
+project-row,number,error,no,Nothing here can fail,,
+project-row,planning,default,yes,"As number, with status-label row in the number's place","A project that is planned. It shows no number, because nothing was measured. Up to breakpoint.phone the label goes under the words.",large-link project is size.target high
+project-row,planning,hover,no,The parts inside answer the pointer,,
+project-row,planning,pressed,no,The parts inside take the press,,
+project-row,planning,focused,no,The parts inside take the focus,,
+project-row,planning,disabled,no,"A frame, not a control",,
+project-row,planning,loading,no,Arrives with the page,,
+project-row,planning,error,no,Nothing here can fail,,
+number,large,default,yes,"The number in type.number, color.accent.rest; under it what it counts in type.body, centered","Always with its words, never alone. The line on how it was measured follows the group. Two or three stand beside each other and wrap when a column falls under size.number-column.",type.number
+number,large,hover,no,"Nothing changes, so nobody takes the words for a link",,
+number,large,pressed,no,"Words, not a control",,
+number,large,focused,no,Never takes the focus,,
+number,large,disabled,no,"Words, not a control",,
+number,large,loading,no,Arrives with the page,,
+number,large,error,no,Nothing here can fail,,
+number,compact,default,yes,"The number in type.statement, color.accent.rest; under it type.note in color.text.secondary",The one number of a project on Work. Wraps under the number.,type.statement
+number,compact,hover,no,"Nothing changes, so nobody takes the words for a link",,
+number,compact,pressed,no,"Words, not a control",,
+number,compact,focused,no,Never takes the focus,,
+number,compact,disabled,no,"Words, not a control",,
+number,compact,loading,no,Arrives with the page,,
+number,compact,error,no,Nothing here can fail,,
+status-label,page,default,yes,type.name in color.accent.rest,"Says In planning above the heading of a planned project. Words, so the color is never the only sign. Wraps.",type.name
+status-label,page,hover,no,"Nothing changes, so nobody takes the words for a link",,
+status-label,page,pressed,no,"Words, not a control",,
+status-label,page,focused,no,Never takes the focus,,
+status-label,page,disabled,no,"Words, not a control",,
+status-label,page,loading,no,Arrives with the page,,
+status-label,page,error,no,Nothing here can fail,,
+status-label,row,default,yes,type.name in color.text.primary,Says In planning in a row on Work. Wraps.,type.name
+status-label,row,hover,no,"Nothing changes, so nobody takes the words for a link",,
+status-label,row,pressed,no,"Words, not a control",,
+status-label,row,focused,no,Never takes the focus,,
+status-label,row,disabled,no,"Words, not a control",,
+status-label,row,loading,no,Arrives with the page,,
+status-label,row,error,no,Nothing here can fail,,
+diagram,wide,default,yes,"Boxes in color.background.surface with color.line.divider, the finished one with color.accent.rest; loose work in color.drawing.pink; words in color.text.primary and color.text.secondary","How the project works, above breakpoint.drawing. Its spoken description says the same in sentences. Its words grow with zoom. With larger text the tall form takes over sooner.",words of 13 pixels or more
+diagram,wide,hover,no,"A picture, not a control",,
+diagram,wide,pressed,no,"A picture, not a control",,
+diagram,wide,focused,no,Never takes the focus,,
+diagram,wide,disabled,no,"A picture, not a control",,
+diagram,wide,loading,no,Part of the page itself,,
+diagram,wide,error,no,"Part of the page itself, so it cannot fail to arrive",,
+diagram,tall,default,yes,"The same parts from top to bottom, up to size.diagram-tall wide, centered",Up to breakpoint.drawing. Grows with the text size up to the width of the page.,words of 13 pixels or more
+diagram,tall,hover,no,"A picture, not a control",,
+diagram,tall,pressed,no,"A picture, not a control",,
+diagram,tall,focused,no,Never takes the focus,,
+diagram,tall,disabled,no,"A picture, not a control",,
+diagram,tall,loading,no,Part of the page itself,,
+diagram,tall,error,no,"Part of the page itself, so it cannot fail to arrive",,
+picture-box,photo,default,yes,The photo fills the frame,"The person behind Carthas, on About. The frame keeps its shape. Up to the width of the page.","4 by 5, size.photo wide"
+picture-box,photo,hover,no,"A picture, not a control",,
+picture-box,photo,pressed,no,"A picture, not a control",,
+picture-box,photo,focused,no,Never takes the focus,,
+picture-box,photo,disabled,no,"A picture, not a control",,
+picture-box,photo,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives.,"4 by 5, size.photo wide"
+picture-box,photo,error,yes,"As loading, and it stays",The picture's words say what it would have shown. The page is complete without it.,"4 by 5, size.photo wide"
+picture-box,app-screen,default,yes,"One whole screen of an app fills the frame; its caption under it in type.note, color.text.secondary","Three beside each other, one under the other up to breakpoint.phone. With no picture listed, the whole part is left out, its heading too: this is how the site opens. The caption wraps.",9 by 19.5
+picture-box,app-screen,hover,no,"A picture, not a control",,
+picture-box,app-screen,pressed,no,"A picture, not a control",,
+picture-box,app-screen,focused,no,Never takes the focus,,
+picture-box,app-screen,disabled,no,"A picture, not a control",,
+picture-box,app-screen,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives.,9 by 19.5
+picture-box,app-screen,error,yes,"As loading, and it stays",The picture's words say what it would have shown. The page is complete without it.,9 by 19.5
+plain-list,marked,default,yes,"type.list in color.text.primary; a diamond of size.bullet in color.accent.rest before each point, space.7 away",What a planned project will do. Points wrap; the diamond stays with the first line.,type.list
+plain-list,marked,hover,no,"Nothing changes, so nobody takes the words for a link",,
+plain-list,marked,pressed,no,"Words, not a control",,
+plain-list,marked,focused,no,Never takes the focus,,
+plain-list,marked,disabled,no,"Words, not a control",,
+plain-list,marked,loading,no,Arrives with the page,,
+plain-list,marked,error,no,Nothing here can fail,,
+pair-list,decisions,default,yes,"border.line of color.line.divider above each; the decision in type.subheading, the reason in color.text.secondary, up to size.column.decisions wide","A decision and why, read as a pair. Up to breakpoint.phone the reason goes under the decision.",type.subheading and type.body
+pair-list,decisions,hover,no,"Nothing changes, so nobody takes the words for a link",,
+pair-list,decisions,pressed,no,"Words, not a control",,
+pair-list,decisions,focused,no,Never takes the focus,,
+pair-list,decisions,disabled,no,"Words, not a control",,
+pair-list,decisions,loading,no,Arrives with the page,,
+pair-list,decisions,error,no,Nothing here can fail,,
+pair-list,questions,default,yes,As decisions,A question and its answer. Up to breakpoint.phone the answer goes under the question.,type.subheading and type.body
+pair-list,questions,hover,no,"Nothing changes, so nobody takes the words for a link",,
+pair-list,questions,pressed,no,"Words, not a control",,
+pair-list,questions,focused,no,Never takes the focus,,
+pair-list,questions,disabled,no,"Words, not a control",,
+pair-list,questions,loading,no,Arrives with the page,,
+pair-list,questions,error,no,Nothing here can fail,,
+step,row,default,yes,"Its number in color.accent.rest, a third-level heading in type.subheading, words in color.text.secondary","One item of a numbered list. The browser writes the number, and a screen reader counts the list itself. Three beside each other, one under the other up to breakpoint.phone.",type.subheading and type.body
+step,row,hover,no,"Nothing changes, so nobody takes the words for a link",,
+step,row,pressed,no,"Words, not a control",,
+step,row,focused,no,Never takes the focus,,
+step,row,disabled,no,"Words, not a control",,
+step,row,loading,no,Arrives with the page,,
+step,row,error,no,Nothing here can fail,,
+contact-panel,chat,default,yes,"The line on who answers, the messages, then the box and Send; up to size.column.contact wide","Chat and form share one place of one height, so changing between them moves nothing. Fills the window from size.chat-around under the top; the messages scroll inside it. When large words leave less than size.field-chat-min beside Send, Send goes under the box.",size.chat-min high
+contact-panel,chat,hover,no,The parts inside answer the pointer,,
+contact-panel,chat,pressed,no,The parts inside take the press,,
+contact-panel,chat,focused,no,The parts inside take the focus,,
+contact-panel,chat,disabled,no,"A frame, not a control",,
+contact-panel,chat,loading,no,"Without a chat it starts as the form, so there is never an empty frame",,
+contact-panel,chat,error,no,It changes to the form in motion.look and notice-line says why,,
+contact-panel,form,default,yes,"The line that the chat is offline, when it is; three fields, Send and the reply promise",Takes over what the visitor wrote in the chat's box. Grows with its words; the page scrolls.,size.chat-min high
+contact-panel,form,hover,no,The parts inside answer the pointer,,
+contact-panel,form,pressed,no,The parts inside take the press,,
+contact-panel,form,focused,no,The parts inside take the focus,,
+contact-panel,form,disabled,no,"A frame, not a control",,
+contact-panel,form,loading,no,Arrives with the page,,
+contact-panel,form,error,no,field-problem and send-problem say what is wrong,,
+message-list,chat,default,yes,"space.6 between messages, space.5 above and under; no fade at its edges",Scrolls by itself. A new message scrolls into view only when the visitor is at the end. Messages wrap.,110 pixels high in the smallest window
+message-list,chat,hover,no,"A list, not a control",,
+message-list,chat,pressed,no,"A list, not a control",,
+message-list,chat,focused,yes,"focus.width of color.focus.mark, focus.offset away, around the frame, so the scroll never cuts it","A stop for Tab, so the keyboard can scroll it.",110 pixels high in the smallest window
+message-list,chat,disabled,no,"A list, not a control",,
+message-list,chat,loading,no,writing-dots shows that an answer is on its way,,
+message-list,chat,error,no,contact-panel changes to the form,,
+message,agent,default,yes,"AI agent and the time in type.small, color.text.secondary; the words in type.message, no ground",Appears in motion.message on motion.curve.out. Its words are shown as plain text. Wraps; a long word or address breaks.,up to 86% of the list
+message,agent,hover,no,Nothing changes,,
+message,agent,pressed,no,"Words, not a control",,
+message,agent,focused,no,The list around it takes the focus,,
+message,agent,disabled,no,"Words, not a control",,
+message,agent,loading,no,writing-dots stands in its place,,
+message,agent,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
+message,visitor,default,yes,"At the end of the line on color.background.message, space.4 and space.5 inside; the time in type.small, color.text.secondary; You is spoken, not shown","Shows at once when sent. The place and the ground tell it apart, and the spoken You. Wraps; line breaks stay.",up to 86% of the list
+message,visitor,hover,no,Nothing changes,,
+message,visitor,pressed,no,"Words, not a control",,
+message,visitor,focused,no,The list around it takes the focus,,
+message,visitor,disabled,no,"Words, not a control",,
+message,visitor,loading,no,"Shows at once, also while connecting; no mark says that it waits",,
+message,visitor,error,no,"When the chat goes offline, words that were not sent move into the form's message field",,
+message,person,default,yes,"As agent, with the person's name and the time",A person's answer. Not at the opening. Wraps.,up to 86% of the list
+message,person,hover,no,Nothing changes,,
+message,person,pressed,no,"Words, not a control",,
+message,person,focused,no,The list around it takes the focus,,
+message,person,disabled,no,"Words, not a control",,
+message,person,loading,no,writing-dots stands in its place,,
+message,person,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
+message,event,default,yes,"type.hint in color.text.secondary, centered",Says that a person has joined or left. Not at the opening. Wraps.,type.hint
+message,event,hover,no,Nothing changes,,
+message,event,pressed,no,"Words, not a control",,
+message,event,focused,no,The list around it takes the focus,,
+message,event,disabled,no,"Words, not a control",,
+message,event,loading,no,writing-dots stands in its place,,
+message,event,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
+writing-dots,agent,default,yes,"Three dots of size.dot in color.text.primary, one after the other; motion.dots, motion.dots-step, motion.curve.soft; at rest they stand still","Shows that the AI agent writes. The words for a screen reader come after motion.wait.writing-said, once, and again after motion.wait.writing-said-again. Dots, not words.",size.dot each
+writing-dots,agent,hover,no,"Nothing changes, so nobody takes the words for a link",,
+writing-dots,agent,pressed,no,"Words, not a control",,
+writing-dots,agent,focused,no,Never takes the focus,,
+writing-dots,agent,disabled,no,"Words, not a control",,
+writing-dots,agent,loading,no,It is itself the sign of waiting,,
+writing-dots,agent,error,no,Goes away; contact-panel or send-problem says what happened,,
+text-field,line,default,yes,"color.background.surface, border.line of color.line.control, type.message in color.text.primary; its label above in type.label","Name, or how to reach the visitor. Keeps its words until they are sent. Grows with the text size. A long word scrolls inside the field.",size.field high
+text-field,line,hover,no,The pointer becomes a text cursor,,
+text-field,line,pressed,no,A press gives it the focus,,
+text-field,line,focused,yes,"focus.width of color.focus.mark, focus.offset away","Shown for a pointer too, because the visitor writes here.",size.field high
+text-field,line,disabled,no,"Fields stay open while a message is on its way, and keep their words",,
+text-field,line,loading,no,Nothing to load,,
+text-field,line,error,yes,border.strong of color.error.line in place of border.line; field-problem beside the label,"Checked on Send, not while writing. The first wrong field takes the focus. It turns back as soon as it is right.",size.field high
+text-field,area,default,yes,"color.background.surface, border.line of color.line.control, type.message in color.text.primary; its label above in type.label",The message of the form. Keeps its height and scrolls inside.,size.field-area high
+text-field,area,hover,no,The pointer becomes a text cursor,,
+text-field,area,pressed,no,A press gives it the focus,,
+text-field,area,focused,yes,"focus.width of color.focus.mark, focus.offset away",Enter starts a new line.,size.field-area high
+text-field,area,disabled,no,"Fields stay open while a message is on its way, and keep their words",,
+text-field,area,loading,no,Nothing to load,,
+text-field,area,error,yes,border.strong of color.error.line in place of border.line; field-problem beside the label,"Checked on Send, not while writing. The first wrong field takes the focus. It turns back as soon as it is right.",size.field-area high
+text-field,chat,default,yes,"color.background.surface, border.line of color.line.control, type.message in color.text.primary; its label above in type.label; the label is spoken, and gray words in color.text.secondary show in the empty box","Enter sends, Shift and Enter start a new line. Grows to size.field-chat-max, then scrolls.",size.field high
+text-field,chat,hover,no,The pointer becomes a text cursor,,
+text-field,chat,pressed,no,A press gives it the focus,,
+text-field,chat,focused,yes,"focus.width of color.focus.mark, focus.offset away",Shown for a pointer too.,size.field high
+text-field,chat,disabled,no,"Fields stay open while a message is on its way, and keep their words",,
+text-field,chat,loading,no,Nothing to load,,
+text-field,chat,error,no,Too many characters are counted in chat-length; Send then says so and sends nothing,,
+field-problem,beside,default,no,Absent while the field is right,,
+field-problem,beside,hover,no,"Nothing changes, so nobody takes the words for a link",,
+field-problem,beside,pressed,no,"Words, not a control",,
+field-problem,beside,focused,no,Never takes the focus,,
+field-problem,beside,disabled,no,"Words, not a control",,
+field-problem,beside,loading,no,Arrives with the page,,
+field-problem,beside,error,yes,"type.problem in color.error.text, beside the label; under it when there is no room","Says what to write. Linked to its field, so a screen reader says both.",type.problem
+notice-line,offline,default,yes,"type.notice in color.warning.text, above the form",The chat is offline and the form is open instead. Wraps.,type.notice
+notice-line,offline,hover,no,"Nothing changes, so nobody takes the words for a link",,
+notice-line,offline,pressed,no,"Words, not a control",,
+notice-line,offline,focused,yes,"focus.width of color.focus.mark, focus.offset away",Takes the focus only when the box that had it went away.,type.notice
+notice-line,offline,disabled,no,"Words, not a control",,
+notice-line,offline,loading,no,Arrives with the page,,
+notice-line,offline,error,no,Nothing here can fail,,
+notice-line,send-problem,default,no,Absent until sending fails,,
+notice-line,send-problem,hover,no,"Nothing changes, so nobody takes the words for a link",,
+notice-line,send-problem,pressed,no,"Words, not a control",,
+notice-line,send-problem,focused,no,Never takes the focus,,
+notice-line,send-problem,disabled,no,"Words, not a control",,
+notice-line,send-problem,loading,no,Arrives with the page,,
+notice-line,send-problem,error,yes,"type.problem in color.error.text, under Send","Says that sending failed, that the words are still here, and the mail address. Said once. Goes away with the next try.",type.problem
+chat-length,left,default,yes,"type.small in color.text.secondary, under the box","Comes near the end of the allowed length and counts down. Spoken only at a rest in writing, motion.wait.typing-rest. Wraps.",type.small
+chat-length,left,hover,no,"Nothing changes, so nobody takes the words for a link",,
+chat-length,left,pressed,no,"Words, not a control",,
+chat-length,left,focused,no,Never takes the focus,,
+chat-length,left,disabled,no,"Words, not a control",,
+chat-length,left,loading,no,Arrives with the page,,
+chat-length,left,error,no,Nothing here can fail,,
+chat-length,over,default,no,Absent while the message fits,,
+chat-length,over,hover,no,"Nothing changes, so nobody takes the words for a link",,
+chat-length,over,pressed,no,"Words, not a control",,
+chat-length,over,focused,no,Never takes the focus,,
+chat-length,over,disabled,no,"Words, not a control",,
+chat-length,over,loading,no,Arrives with the page,,
+chat-length,over,error,yes,"type.problem in color.error.text, under the box","Counts what is too many. Nothing is cut off, and Send waits for shorter words.",type.problem
+quiet-button,chat,default,yes,"type.label in color.text.primary, underlined with size.underline","Delete this chat, Delete and Keep. Quiet, because few need them. Wraps.",size.target by size.target
+quiet-button,chat,hover,yes,"color.accent.rest and an underline of size.underline, in motion.tint",Same as at rest.,size.target by size.target
+quiet-button,chat,pressed,yes,color.accent.pressed and the underline,Acts on release.,size.target by size.target
+quiet-button,chat,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Space and Enter press it.,size.target by size.target
+quiet-button,chat,disabled,no,Absent when there is nothing to delete,,
+quiet-button,chat,loading,yes,"As at rest, without the hover; aria-disabled true","Delete and Keep both rest until the service confirms, at most motion.wait.delete. The messages stay in view.",size.target by size.target
+quiet-button,chat,error,no,"Without a confirmation contact-panel changes to the form, and the wish is carried out at the next connection",,
+delete-question,closed,default,yes,"The line on what stays in type.small, color.text.secondary, then quiet-button","Under the chat, once there is a message. Up to breakpoint.phone the button goes under the line.",quiet-button is size.target high
+delete-question,closed,hover,no,The parts inside answer the pointer,,
+delete-question,closed,pressed,no,The parts inside take the press,,
+delete-question,closed,focused,no,The parts inside take the focus,,
+delete-question,closed,disabled,no,"A frame, not a control",,
+delete-question,closed,loading,no,Arrives with the page,,
+delete-question,closed,error,no,Nothing here can fail,,
+delete-question,open,default,yes,"The question in the same place and style, then Delete and Keep, space.6 apart",Asks before anything is lost. The focus goes to Keep. Escape means Keep. Up to breakpoint.phone the two buttons go under the question.,each quiet-button is size.target high
+delete-question,open,hover,no,The parts inside answer the pointer,,
+delete-question,open,pressed,no,The parts inside take the press,,
+delete-question,open,focused,no,The parts inside take the focus,,
+delete-question,open,disabled,no,"A frame, not a control",,
+delete-question,open,loading,no,"Delete and Keep rest, see quiet-button",,
+delete-question,open,error,no,contact-panel changes to the form,,
+page-footer,page,default,yes,"type.small in color.text.secondary; the name at the start, the links at the end, space.7 apart; space.13 above",The same on every page. The links wrap under each other.,text-link bar is size.target high
+page-footer,page,hover,no,The parts inside answer the pointer,,
+page-footer,page,pressed,no,The parts inside take the press,,
+page-footer,page,focused,no,The parts inside take the focus,,
+page-footer,page,disabled,no,"A frame, not a control",,
+page-footer,page,loading,no,Arrives with the page,,
+page-footer,page,error,no,Nothing here can fail,,
+unseen-field,form,default,yes,"Nothing: size.hidden, out of sight and out of the order of Tab, hidden from screen readers",A trap for programs that fill every field. A message with it filled is dropped.,size.hidden
+unseen-field,form,hover,no,Nothing to see,,
+unseen-field,form,pressed,no,Nothing to press,,
+unseen-field,form,focused,no,Out of the order of Tab,,
+unseen-field,form,disabled,no,Always there,,
+unseen-field,form,loading,no,Nothing to load,,
+unseen-field,form,error,no,A person never meets it,,
+spoken-line,polite,default,yes,"Nothing: size.hidden, read by screen readers","Says news once, without moving the focus. The words stay motion.wait.spoken-stays, then go.",size.hidden
+spoken-line,polite,hover,no,Nothing to see,,
+spoken-line,polite,pressed,no,Nothing to press,,
+spoken-line,polite,focused,no,Never takes the focus,,
+spoken-line,polite,disabled,no,Always there,,
+spoken-line,polite,loading,no,Nothing to load,,
+spoken-line,polite,error,no,It is what says that something failed,,

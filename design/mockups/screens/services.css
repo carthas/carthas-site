@@ -1,0 +1,4 @@
+.services {gap:var(--space-11)}
+.services h2 {scroll-margin-block-start:var(--space-8)}
+.service-detail {gap:var(--space-6)}
+.services+.wide-part {gap:var(--space-9)}

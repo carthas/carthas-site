@@ -1,0 +1,9 @@
+{
+  "screen": "app-privacy",
+  "state": "long-data",
+  "app": "app",
+  "stores": [
+    "app-store",
+    "google-play"
+  ]
+}

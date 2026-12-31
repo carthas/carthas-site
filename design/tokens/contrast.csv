@@ -1,0 +1,31 @@
+text_or_shape,background,used_for,needed_ratio
+color.text.primary,color.background.page,words and headings,4.5
+color.text.primary,color.background.surface,words in a field and in a drawing,4.5
+color.text.primary,color.background.message,the visitor's own messages,4.5
+color.text.primary,color.background.hover,the sign on a round button under a pointer,3
+color.text.primary,color.background.pressed,the sign on a round button held down,3
+color.text.secondary,color.background.page,"quiet words, and the quieter statement on Home",4.5
+color.text.secondary,color.background.surface,"the gray words in an empty field, and the words in a waiting picture",4.5
+color.text.secondary,color.background.message,the time inside the visitor's own message,4.5
+color.text.secondary,color.background.pressed,the pause sign held down,3
+color.text.on-accent,color.accent.rest,words on a button,4.5
+color.text.on-accent,color.accent.hover,words on a button under a pointer,4.5
+color.text.on-accent,color.accent.pressed,words on a button held down,4.5
+color.accent.rest,color.background.page,"See our work, numbers, the current menu link, and a link under a pointer",4.5
+color.accent.rest,color.background.surface,the finished box of a drawing,3
+color.accent.hover,color.background.page,See our work under a pointer,4.5
+color.accent.pressed,color.background.page,a link held down,4.5
+color.focus.mark,color.background.page,"the focus mark, which always stands on the page",3
+color.line.control,color.background.page,the outline of a field and of a round button,3
+color.line.control,color.background.surface,the same against its inside,3
+color.line.control,color.background.hover,a round button under a pointer,3
+color.success.text,color.background.page,the line that a message arrived,4.5
+color.warning.text,color.background.page,the line that the chat is offline,4.5
+color.error.text,color.background.page,"the line beside a wrong field, and the line that sending failed",4.5
+color.error.line,color.background.page,the outline of a wrong field,3
+color.error.line,color.background.surface,the same against its inside,3
+color.disabled.text,color.disabled.background,words on a waiting button,4.5
+color.logo.mark,color.background.page,the logo,3
+color.logo.diamond,color.background.page,the diamond in the logo,3
+color.drawing.pink,color.background.page,loose work in a drawing,3
+color.drawing.pink,color.background.surface,the same in a box,3

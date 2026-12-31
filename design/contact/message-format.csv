@@ -1,0 +1,95 @@
+kind,sent_by,field,type,limit,required,meaning
+hello,visitor,v,number,1,yes,version of this format
+hello,visitor,key,text,43-43,yes,random key this browser made and keeps; the service keeps only its fingerprint
+hello,visitor,after,number,,yes,last number this page has; 0 for none
+hello,visitor,history,id,,no,local chat history from welcome; required to resume after a nonzero number
+say,visitor,id,id,,yes,made by the page and used again when it sends again
+say,visitor,text,text,1-4000,yes,what the visitor wrote
+delete,visitor,call,id,,yes,asks to delete the messages of this chat
+welcome,service-to-visitor,v,number,1,yes,version the service speaks
+welcome,service-to-visitor,last,number,,yes,newest number in this chat
+welcome,service-to-visitor,answered_by,one-of,ai-agent|answerer,yes,who answers now
+welcome,service-to-visitor,waiting,flag,,yes,latest visitor turn still unanswered
+welcome,service-to-visitor,history,id,,yes,opaque history for this visitor only; changes on restore
+offline,service-to-visitor,forget,flag,,yes,true only after owner deletion commits; drop the old key and stay offline until a fresh visit
+writing,service-to-visitor,id,id,,yes,id of the pending whole answer; show dots only
+challenge,service-to-phone,v,number,1,yes,version the service speaks
+challenge,service-to-phone,random,text,43-43,yes,fresh for each connection; the phone signs it with the address of the service and its own id
+hello-phone,phone,v,number,1,yes,version of this format
+hello-phone,phone,phone,id,,yes,id given at pairing
+hello-phone,phone,signature,text,86-86,yes,over the challenge
+hello-phone,phone,app,text,1-20,yes,version of the app
+hello-phone,phone,after,number,,no,last number this phone has; left out by a new phone
+hello-phone,phone,history,id,,no,the history that number belongs to
+ready,service-to-phone,history,id,,yes,changes after a restore; a phone with another one drops its copy and loads again
+ready,service-to-phone,last,number,,yes,newest number of all conversations
+events,service-to-phone,events,list,event,yes,up to 100 at a time and in order
+events,service-to-phone,more,flag,,yes,yes when another page follows at once
+site-chat,service-to-phone,open,flag,,yes,whether new visitors get the chat
+site-chat,service-to-phone,cause,one-of,turned-off|limit|trouble,no,why it is offline
+site-chat,service-to-phone,opens_on,time,,no,when it opens by itself
+answering,service-to-phone,conversation,id,,yes,on ownership or pending turn change
+answering,service-to-phone,answered_by,one-of,ai-agent|answerer,yes,who answers now
+answering,service-to-phone,generation,number,,yes,number of the most recent accepted Join or Leave; zero before the first
+answering,service-to-phone,waiting,flag,,yes,latest visitor turn still unanswered
+say-phone,phone,call,id,,yes,names the answer to this call
+say-phone,phone,id,id,,yes,made by the phone and used again when it sends again
+say-phone,phone,conversation,id,,yes,where it belongs
+say-phone,phone,text,text,1-4000,yes,what the answerer wrote
+say-phone,phone,until,time,,yes,exclusive deadline: 2 minutes after pressing Send
+say-phone,phone,history,id,,yes,current history; reject old work on restore
+say-phone,phone,generation,number,,yes,number of the most recent accepted Join or Leave; zero before the first
+join,phone,call,id,,yes,names the answer to this call
+join,phone,conversation,id,,yes,id of the chat to join once
+join,phone,history,id,,yes,current history; reject old work on restore
+join,phone,generation,number,,yes,number of the most recent accepted Join or Leave; zero before the first
+leave,phone,call,id,,yes,names the answer to this call
+leave,phone,conversation,id,,yes,id of the chat where this generation must end
+leave,phone,history,id,,yes,current history; reject old work on restore
+leave,phone,generation,number,,yes,number of the most recent accepted Join or Leave; zero before the first
+delete-conversation,phone|computer,call,id,,yes,names the answer to this call
+delete-conversation,phone|computer,conversation,id,,yes,messages and summary go; a live chat closes at once
+mark,phone,call,id,,yes,names the answer to this call
+mark,phone,conversation,id,,yes,which conversation
+mark,phone,as,one-of,opened|replied,yes,for the owner's phones only
+mark,phone,at,time,,yes,when it was pressed
+mark,phone,history,id,,yes,current history; reject old work on restore
+mark,phone,version,number,,yes,expected summary revision; 0 for opened before a summary exists
+mark,phone,replied,flag,,no,only with replied. Omitted means set; false means clear
+load-conversations,phone|computer,call,id,,yes,names the answer to this call
+load-conversations,phone|computer,before,number,,no,older than this number; left out for the newest
+load-messages,phone|computer,call,id,,yes,names the answer to this call
+load-messages,phone|computer,conversation,id,,yes,an older chat
+load-messages,phone|computer,before,number,,no,older than this number; left out for the newest
+open-site-chat,phone|computer,call,id,,yes,names the answer to this call
+open-site-chat,phone|computer,open,flag,,yes,no blocks new admission only. Running chats still obey all limits
+test-alert,phone,call,id,,yes,names the answer to this call
+test-alert,phone,test,id,,yes,comes back inside a real alert
+alert-address,phone,call,id,,yes,names the answer to this call
+alert-address,phone,service,one-of,apple|google,yes,who carries the alert
+alert-address,phone,address,text,1-400,yes,given to the app by the phone's system
+unpair-me,phone,call,id,,yes,this phone only
+done,service,call,id,,yes,committed call; visitor deletion confirms to every tab of that chat; a repeat publishes no new event
+done,service,n,number,,no,"event number in the recipient’s own stream, if an event resulted"
+refused,service,call,id,,yes,the call or the message it answers
+refused,service,why,one-of,late|not-joined|deleted|too-long|too-many|at-limit|too-old|code|full,yes,program only; deleted for a pending visitor delete confirms no messages remain without identifying who deleted
+conversations,service-to-phone,call,id,,yes,answers load-conversations
+conversations,service-to-phone,conversations,list,conversation,yes,up to 25 and newest first
+conversations,service-to-phone,more,flag,,yes,yes when older ones exist
+messages,service-to-phone,call,id,,yes,answers load-messages
+messages,service-to-phone,conversation,id,,yes,which conversation
+messages,service-to-phone,messages,list,message,yes,up to 50 and newest first
+messages,service-to-phone,more,flag,,yes,yes when older ones exist
+visitor-events,service-to-visitor,items,list,visitor-event,yes,"this chat only; ordered, at most 100"
+visitor-events,service-to-visitor,more,flag,,yes,another page follows
+search-messages,phone,call,id,,yes,idempotent call id
+search-messages,phone,history,id,,yes,current history; reject old work on restore
+search-messages,phone,query,text,1-4000,yes,same maximum as a message
+search-messages,phone,before,id,,no,"opaque continuation bound to installation, history, query and snapshot"
+search-messages,phone,snapshot,number,,no,high water mark at search start
+message-matches,service-to-phone,call,id,,yes,idempotent call id
+message-matches,service-to-phone,history,id,,yes,current history; reject old work on restore
+message-matches,service-to-phone,snapshot,number,,yes,high water mark at search start
+message-matches,service-to-phone,hits,list,hit,yes,"at most 25, newest first"
+message-matches,service-to-phone,more,flag,,yes,incomplete even with no hits
+message-matches,service-to-phone,before,id,,no,"opaque continuation bound to installation, history, query and snapshot"

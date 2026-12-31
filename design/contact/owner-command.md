@@ -1,0 +1,32 @@
+# The command on the owner's Mac
+
+Its name is `carthas-chat`. It is Python, with one small Swift part that uses the Mac's security chip. It lives in the site's repository, under `chat/command/`.
+
+| Command | Does | Says |
+| --- | --- | --- |
+| `carthas-chat phones` | Lists paired phones | Name, paired on, last connected. For an unpaired one: empty since, or not empty yet |
+| `carthas-chat phones pair` | Makes one link for 10 minutes; an older link stops working | The link as text, a code for the camera, and when it ends. With five phones: unpair one first |
+| `carthas-chat phones unpair <name>` | Asks once, then shuts the phone out and sends the last alert | Shut out. Empty, or: not empty yet, run `carthas-chat phones` later |
+| `carthas-chat chats [words]` | Lists conversations, newest first, or those with a name, address or word of the summary | Id, day, name, live or ended |
+| `carthas-chat chats show <id>` | Shows one conversation with its summary | The messages |
+| `carthas-chat chats delete <id>` | Shows who it was and asks once, then deletes the chat and summary from managed stores; remove any mailed summary separately | Deleted. For a live chat: the visitor sees offline |
+| `carthas-chat site off`, `site on` | Closes or reopens admission for new chats | Effective state, reason and reset day only when known |
+| `carthas-chat restore <time>` | Says what will be lost, asks once, then brings the chat store back | The moment it went back to, and how many deleted chats stayed deleted |
+| `carthas-chat copies` | Says when home storage last fetched, and lets its key in once | The time and the count |
+
+After 10 seconds without an answer it says: not confirmed. Run it again; that does no harm.
+A refusal or cancellation grants nothing. A run never reuses another run’s pass. `site on` cannot override a limit, fault or launch condition. For running chats at `site off`, see the admission table in `chat-service.md`. No internal error code is shown.
+Its answers go to the screen only. It writes no log and no file with a visitor's words.
+
+## How it proves itself
+
+1. At setup the Mac's security chip makes a key. The private half never leaves the chip. A copy of its file is useless on another Mac.
+2. The public half is a setting of the Worker. It is no secret, and it is not in the repository.
+3. At each run the service sends fresh random characters. The Mac requires Touch ID or the owner’s password every time, even on consecutive runs, and the chip signs them together with the service's address.
+4. The service then gives that one run a pass for 10 minutes. The pass stays in memory and is never written or shown.
+
+No secret stands in the repository, on a command line or in a file.
+If the Mac is lost, a new Mac makes a new key, and the next deployment replaces the public half.
+The Mac's chip was not tried in this plan, because it would have made a key.
+
+Before revoking the last phone, warn that visitors in joined conversations can wait until a replacement answers or explicitly leaves. A restore does not grant AI control. Show a reset day only if known.

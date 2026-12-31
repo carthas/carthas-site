@@ -1,0 +1,8 @@
+{
+  "screen": "apps",
+  "state": "missing-data",
+  "app": "app",
+  "stores": [
+    "app-store"
+  ]
+}

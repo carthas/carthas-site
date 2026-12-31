@@ -1,0 +1,11 @@
+.profile {display:grid;align-items:start;grid-template-columns:minmax(0,var(--size-photo)) minmax(0,1fr);gap:var(--space-11);max-width:var(--size-column-decisions);margin:auto}
+.bio {gap:var(--space-6)}
+.proof {margin-top:var(--space-3)}
+.profile h2 {font:var(--type-statement);letter-spacing:var(--type-statement-spacing)}
+.profile .picture-box {justify-self:center}
+.skills {gap:var(--space-6)}
+.profile+.skills {margin-block-start:var(--space-11)}
+@media (max-width:{breakpoint.drawing}) {
+ .profile {grid-template-columns:minmax(0,1fr);gap:var(--space-8)}
+ .bio>h2 {text-align:center}
+}

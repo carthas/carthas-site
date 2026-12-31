@@ -1,0 +1,16 @@
+{
+  "name": "Carthas app",
+  "slug": "carthas-app",
+  "order": 3,
+  "status": "in-planning",
+  "title": "Answer a website visitor from your phone",
+  "description": "An app in planning: get a notice when a chat begins on carthas.com, read a summary of what the visitor needs, and join from a phone.",
+  "problem": "A visitor is writing now, and we read about it later.",
+  "problem_text": "Someone starts a chat on carthas.com, and an AI agent answers. We read a summary later, by email. Nobody here can join while the visitor is still writing.",
+  "planned": [
+    "Get a notice on the phone when a chat begins.",
+    "Read a short summary of what the visitor needs.",
+    "Join the chat, so the visitor talks with a person."
+  ],
+  "planned_close": "This is our own project, for our own website. It does not work yet."
+}

@@ -1,0 +1,475 @@
+cell,theme,layout,size,text,pairs
+brand-link.bar.default,night,largest,167 by 44,34px,
+brand-link.bar.default,day,largest,167 by 44,34px,
+brand-link.bar.focused,night,largest,167 by 44,34px,focus mark: color.accent.rest on color.background.page
+brand-link.bar.focused,day,largest,167 by 44,34px,focus mark: color.accent.rest on color.background.page
+chat-length.left.default,night,largest,249 by 39,26px,words: color.text.secondary on color.background.page
+chat-length.left.default,day,largest,249 by 39,26px,words: color.text.secondary on color.background.page
+chat-length.over.error,night,largest,288 by 84,28px,words: color.text.primary on color.background.page
+chat-length.over.error,day,largest,288 by 84,28px,words: color.text.primary on color.background.page
+contact-panel.chat.default,night,largest,288 by 126,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,day,largest,288 by 126,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.form.default,night,largest,288 by 192,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
+contact-panel.form.default,day,largest,288 by 192,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
+delete-question.closed.default,night,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,day,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.open.default,night,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.open.default,day,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+diagram.tall.default,night,largest,264 by 462,34px,
+diagram.tall.default,day,largest,264 by 462,34px,
+field-problem.beside.error,night,largest,288 by 84,28px,words: color.text.primary on color.background.page
+field-problem.beside.error,day,largest,288 by 84,28px,words: color.text.primary on color.background.page
+hall-picture.moving.default,night,largest,264 by 136,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+hall-picture.moving.default,day,largest,264 by 136,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+hall-picture.moving.error,night,largest,264 by 136,34px,
+hall-picture.moving.error,day,largest,264 by 136,34px,
+hall-picture.moving.focused,night,largest,264 by 136,34px,focus mark: color.accent.rest on color.background.page
+hall-picture.moving.focused,day,largest,264 by 136,34px,focus mark: color.accent.rest on color.background.page
+hall-picture.moving.loading,night,largest,264 by 136,34px,
+hall-picture.moving.loading,day,largest,264 by 136,34px,
+large-link.project.default,night,largest,288 by 120,52px,words: color.text.primary on color.background.page
+large-link.project.default,day,largest,288 by 120,52px,words: color.text.primary on color.background.page
+large-link.project.focused,night,largest,288 by 120,52px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.project.focused,day,largest,288 by 120,52px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.project.hover,night,largest,288 by 120,52px,words: color.accent.rest on color.background.page
+large-link.project.hover,day,largest,288 by 120,52px,words: color.accent.rest on color.background.page
+large-link.project.pressed,night,largest,288 by 120,52px,words: color.accent.pressed on color.background.page
+large-link.project.pressed,day,largest,288 by 120,52px,words: color.accent.pressed on color.background.page
+large-link.statement.default,night,largest,288 by 120,52px,words: color.text.primary on color.background.page
+large-link.statement.default,day,largest,288 by 120,52px,words: color.text.primary on color.background.page
+large-link.statement.focused,night,largest,288 by 120,52px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.statement.focused,day,largest,288 by 120,52px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.statement.hover,night,largest,288 by 120,52px,words: color.accent.rest on color.background.page
+large-link.statement.hover,day,largest,288 by 120,52px,words: color.accent.rest on color.background.page
+large-link.statement.pressed,night,largest,288 by 120,52px,words: color.accent.pressed on color.background.page
+large-link.statement.pressed,day,largest,288 by 120,52px,words: color.accent.pressed on color.background.page
+large-link.statement.selected,night,largest,288 by 120,52px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+large-link.statement.selected,day,largest,288 by 120,52px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+menu-link.bar.default,night,largest,130 by 44,28px,words: color.text.primary on color.background.page
+menu-link.bar.default,day,largest,130 by 44,28px,words: color.text.primary on color.background.page
+menu-link.bar.focused,night,largest,130 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+menu-link.bar.focused,day,largest,130 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+menu-link.bar.hover,night,largest,130 by 44,28px,words: color.accent.rest on color.background.page
+menu-link.bar.hover,day,largest,130 by 44,28px,words: color.accent.rest on color.background.page
+menu-link.bar.pressed,night,largest,130 by 44,28px,words: color.accent.pressed on color.background.page
+menu-link.bar.pressed,day,largest,130 by 44,28px,words: color.accent.pressed on color.background.page
+menu-link.bar.selected,night,largest,130 by 44,28px,words: color.accent.rest on color.background.page
+menu-link.bar.selected,day,largest,130 by 44,28px,words: color.accent.rest on color.background.page
+message-list.chat.default,night,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.default,day,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.focused,night,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.focused,day,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message.agent.default,night,largest,248 by 231,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,day,largest,248 by 231,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.event.default,night,largest,288 by 84,28px,words: color.text.secondary on color.background.page
+message.event.default,day,largest,288 by 84,28px,words: color.text.secondary on color.background.page
+message.person.default,night,largest,248 by 270,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.person.default,day,largest,248 by 270,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.visitor.default,night,largest,248 by 199,32px,words: color.text.primary on color.background.message; words: color.text.secondary on color.background.message
+message.visitor.default,day,largest,248 by 199,32px,words: color.text.primary on color.background.message; words: color.text.secondary on color.background.message
+notice-line.offline.default,night,largest,288 by 192,32px,words: color.text.primary on color.background.page
+notice-line.offline.default,day,largest,288 by 192,32px,words: color.text.primary on color.background.page
+notice-line.offline.focused,night,largest,288 by 192,32px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+notice-line.offline.focused,day,largest,288 by 192,32px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+notice-line.send-problem.error,night,largest,288 by 168,28px,words: color.text.primary on color.background.page
+notice-line.send-problem.error,day,largest,288 by 168,28px,words: color.text.primary on color.background.page
+number.compact.default,night,largest,288 by 240,30px,words: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+number.compact.default,day,largest,288 by 240,30px,words: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+number.large.default,night,largest,288 by 395,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+number.large.default,day,largest,288 by 395,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-footer.page.default,night,largest,264 by 143,26px,words: color.text.secondary on color.background.page
+page-footer.page.default,day,largest,264 by 143,26px,words: color.text.secondary on color.background.page
+page-heading.display.default,night,largest,264 by 120,40px,words: color.text.primary on color.background.page
+page-heading.display.default,day,largest,264 by 120,40px,words: color.text.primary on color.background.page
+page-heading.display.focused,night,largest,264 by 120,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.display.focused,day,largest,264 by 120,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.small.default,night,largest,288 by 143,68px,words: color.text.primary on color.background.page
+page-heading.small.default,day,largest,288 by 143,68px,words: color.text.primary on color.background.page
+page-heading.small.focused,night,largest,288 by 143,68px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.small.focused,day,largest,288 by 143,68px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.title.default,night,largest,264 by 124,40px,words: color.text.primary on color.background.page
+page-heading.title.default,day,largest,264 by 124,40px,words: color.text.primary on color.background.page
+page-heading.title.focused,night,largest,264 by 124,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.title.focused,day,largest,264 by 124,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+pair-list.decisions.default,night,largest,264 by 104,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.decisions.default,day,largest,264 by 104,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,night,largest,264 by 156,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,day,largest,264 by 156,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+picture-box.app-screen.default,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.default,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.photo.default,night,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+picture-box.photo.default,day,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+picture-box.photo.error,night,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+picture-box.photo.error,day,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+picture-box.photo.loading,night,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+picture-box.photo.loading,day,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
+plain-list.marked.default,night,largest,288 by 324,36px,words: color.text.primary on color.background.page
+plain-list.marked.default,day,largest,288 by 324,36px,words: color.text.primary on color.background.page
+primary-button.link.default,night,largest,204 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.link.default,day,largest,204 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.link.focused,night,largest,204 by 59,30px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.link.focused,day,largest,204 by 59,30px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.link.hover,night,largest,204 by 59,30px,words: color.text.on-accent on color.accent.hover
+primary-button.link.hover,day,largest,204 by 59,30px,words: color.text.on-accent on color.accent.hover
+primary-button.link.pressed,night,largest,204 by 59,30px,words: color.text.on-accent on color.accent.pressed
+primary-button.link.pressed,day,largest,204 by 59,30px,words: color.text.on-accent on color.accent.pressed
+primary-button.send.default,night,largest,111 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.send.default,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.send.focused,night,largest,111 by 59,30px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.send.focused,day,largest,111 by 59,30px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.send.hover,night,largest,111 by 59,30px,words: color.text.on-accent on color.accent.hover
+primary-button.send.hover,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.hover
+primary-button.send.loading,night,largest,111 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.send.loading,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.rest
+primary-button.send.pressed,night,largest,111 by 59,30px,words: color.text.on-accent on color.accent.pressed
+primary-button.send.pressed,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.pressed
+project-row.number.default,night,largest,264 by 653,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.number.default,day,largest,264 by 653,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,night,largest,264 by 579,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,day,largest,264 by 579,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+quiet-button.chat.default,night,largest,215 by 44,28px,words: color.text.primary on color.background.page
+quiet-button.chat.default,day,largest,215 by 44,28px,words: color.text.primary on color.background.page
+quiet-button.chat.focused,night,largest,215 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+quiet-button.chat.focused,day,largest,215 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+quiet-button.chat.hover,night,largest,215 by 44,28px,words: color.accent.rest on color.background.page
+quiet-button.chat.hover,day,largest,215 by 44,28px,words: color.accent.rest on color.background.page
+quiet-button.chat.loading,night,largest,87 by 44,28px,words: color.text.primary on color.background.page
+quiet-button.chat.loading,day,largest,87 by 44,28px,words: color.text.primary on color.background.page
+quiet-button.chat.pressed,night,largest,215 by 44,28px,words: color.accent.pressed on color.background.page
+quiet-button.chat.pressed,day,largest,215 by 44,28px,words: color.accent.pressed on color.background.page
+round-button.pause.default,night,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.default,day,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.focused,night,largest,44 by 44,34px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.focused,day,largest,44 by 44,34px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.hover,night,largest,44 by 44,34px,outline: color.line.control on color.background.message; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.message
+round-button.pause.hover,day,largest,44 by 44,34px,outline: color.line.control on color.background.hover; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.hover
+round-button.pause.pressed,night,largest,44 by 44,34px,outline: color.text.primary on color.background.page; outline: color.text.primary on color.background.pressed; sign: color.text.primary on color.background.pressed
+round-button.pause.pressed,day,largest,44 by 44,34px,outline: color.text.primary on color.background.message; outline: color.text.primary on color.background.page; sign: color.text.primary on color.background.message
+round-button.pause.selected,night,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.selected,day,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.theme.default,night,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.default,day,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.focused,night,largest,44 by 44,34px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.focused,day,largest,44 by 44,34px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.hover,night,largest,44 by 44,34px,outline: color.line.control on color.background.message; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.message
+round-button.theme.hover,day,largest,44 by 44,34px,outline: color.line.control on color.background.hover; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.hover
+round-button.theme.pressed,night,largest,44 by 44,34px,outline: color.text.primary on color.background.page; outline: color.text.primary on color.background.pressed; sign: color.text.primary on color.background.pressed
+round-button.theme.pressed,day,largest,44 by 44,34px,outline: color.text.primary on color.background.message; outline: color.text.primary on color.background.page; sign: color.text.primary on color.background.message
+round-button.theme.selected,night,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.selected,day,largest,44 by 44,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+section-heading.quiet.default,night,largest,204 by 48,34px,words: color.text.secondary on color.background.page
+section-heading.quiet.default,day,largest,204 by 48,34px,words: color.text.secondary on color.background.page
+section-heading.reading.default,night,largest,288 by 104,40px,words: color.text.primary on color.background.page
+section-heading.reading.default,day,largest,288 by 104,40px,words: color.text.primary on color.background.page
+section-heading.statement.default,night,largest,288 by 179,52px,words: color.text.primary on color.background.page
+section-heading.statement.default,day,largest,288 by 179,52px,words: color.text.primary on color.background.page
+skip-link.page.focused,night,largest,239 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+skip-link.page.focused,day,largest,239 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+status-label.page.default,night,largest,182 by 53,34px,words: color.accent.rest on color.background.page
+status-label.page.default,day,largest,182 by 53,34px,words: color.accent.rest on color.background.page
+status-label.row.default,night,largest,182 by 53,34px,words: color.text.primary on color.background.page
+status-label.row.default,day,largest,182 by 53,34px,words: color.text.primary on color.background.page
+step.row.default,night,largest,264 by 383,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+step.row.default,day,largest,264 by 383,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+text-block.body.default,night,largest,288 by 369,34px,words: color.text.primary on color.background.page
+text-block.body.default,day,largest,288 by 369,34px,words: color.text.primary on color.background.page
+text-block.hint.default,night,largest,288 by 126,28px,words: color.text.secondary on color.background.page
+text-block.hint.default,day,largest,288 by 126,28px,words: color.text.secondary on color.background.page
+text-block.intro.default,night,largest,288 by 316,34px,words: color.text.secondary on color.background.page
+text-block.intro.default,day,largest,288 by 316,34px,words: color.text.secondary on color.background.page
+text-block.name.default,night,largest,288 by 105,34px,words: color.text.primary on color.background.page
+text-block.name.default,day,largest,288 by 105,34px,words: color.text.primary on color.background.page
+text-block.note.default,night,largest,288 by 225,30px,words: color.text.secondary on color.background.page
+text-block.note.default,day,largest,288 by 225,30px,words: color.text.secondary on color.background.page
+text-block.paragraph.default,night,largest,288 by 480,40px,words: color.text.primary on color.background.page
+text-block.paragraph.default,day,largest,288 by 480,40px,words: color.text.primary on color.background.page
+text-block.quiet.default,night,largest,288 by 158,34px,words: color.text.secondary on color.background.page
+text-block.quiet.default,day,largest,288 by 158,34px,words: color.text.secondary on color.background.page
+text-block.small.default,night,largest,123 by 39,26px,words: color.text.secondary on color.background.page
+text-block.small.default,day,largest,123 by 39,26px,words: color.text.secondary on color.background.page
+text-field.area.default,night,largest,288 by 236,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.default,day,largest,288 by 236,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.error,night,largest,288 by 236,32px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.area.error,day,largest,288 by 236,32px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.area.focused,night,largest,288 by 236,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.focused,day,largest,288 by 236,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.chat.default,night,largest,288 by 66,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.default,day,largest,288 by 66,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.focused,night,largest,288 by 66,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.focused,day,largest,288 by 66,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.line.default,night,largest,288 by 66,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.default,day,largest,288 by 66,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.error,night,largest,288 by 66,32px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.line.error,day,largest,288 by 66,32px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.line.focused,night,largest,288 by 66,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.focused,day,largest,288 by 66,32px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-link.action.default,night,largest,212 by 48,34px,words: color.accent.rest on color.background.page
+text-link.action.default,day,largest,212 by 48,34px,words: color.accent.rest on color.background.page
+text-link.action.focused,night,largest,212 by 48,34px,focus mark: color.accent.rest on color.background.page; words: color.accent.rest on color.background.page
+text-link.action.focused,day,largest,212 by 48,34px,focus mark: color.accent.rest on color.background.page; words: color.accent.rest on color.background.page
+text-link.action.hover,night,largest,212 by 48,34px,words: color.accent.hover on color.background.page
+text-link.action.hover,day,largest,212 by 48,34px,words: color.accent.hover on color.background.page
+text-link.action.pressed,night,largest,212 by 48,34px,words: color.accent.pressed on color.background.page
+text-link.action.pressed,day,largest,212 by 48,34px,words: color.accent.pressed on color.background.page
+text-link.bar.default,night,largest,120 by 53,34px,words: color.text.secondary on color.background.page
+text-link.bar.default,day,largest,120 by 53,34px,words: color.text.secondary on color.background.page
+text-link.bar.focused,night,largest,120 by 53,34px,focus mark: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+text-link.bar.focused,day,largest,120 by 53,34px,focus mark: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+text-link.bar.hover,night,largest,120 by 53,34px,words: color.accent.rest on color.background.page
+text-link.bar.hover,day,largest,120 by 53,34px,words: color.accent.rest on color.background.page
+text-link.bar.pressed,night,largest,120 by 53,34px,words: color.accent.pressed on color.background.page
+text-link.bar.pressed,day,largest,120 by 53,34px,words: color.accent.pressed on color.background.page
+text-link.sentence.default,night,largest,280 by 106,34px,words: color.text.primary on color.background.page
+text-link.sentence.default,day,largest,280 by 106,34px,words: color.text.primary on color.background.page
+text-link.sentence.focused,night,largest,280 by 106,34px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.focused,day,largest,280 by 106,34px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.hover,night,largest,280 by 106,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.hover,day,largest,280 by 106,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.pressed,night,largest,280 by 106,34px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.pressed,day,largest,280 by 106,34px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
+top-bar.page.default,night,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+top-bar.page.default,day,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+writing-dots.agent.default,night,largest,248 by 62,32px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,largest,248 by 62,32px,words: color.text.secondary on color.background.page
+diagram.tall.default,night,narrow,334 by 560,17px,
+diagram.tall.default,day,narrow,334 by 560,17px,
+brand-link.bar.default,night,normal,167 by 44,17px,
+brand-link.bar.default,day,normal,167 by 44,17px,
+brand-link.bar.focused,night,normal,167 by 44,17px,focus mark: color.accent.rest on color.background.page
+brand-link.bar.focused,day,normal,167 by 44,17px,focus mark: color.accent.rest on color.background.page
+chat-length.left.default,night,normal,124 by 20,13px,words: color.text.secondary on color.background.page
+chat-length.left.default,day,normal,124 by 20,13px,words: color.text.secondary on color.background.page
+chat-length.over.error,night,normal,163 by 21,14px,words: color.text.primary on color.background.page
+chat-length.over.error,day,normal,163 by 21,14px,words: color.text.primary on color.background.page
+contact-panel.chat.default,night,normal,420 by 21,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,day,normal,420 by 21,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.form.default,night,normal,420 by 48,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
+contact-panel.form.default,day,normal,420 by 48,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
+delete-question.closed.default,night,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,day,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.open.default,night,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.open.default,day,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+diagram.wide.default,night,normal,1064 by 297,17px,
+diagram.wide.default,day,normal,1064 by 297,17px,
+field-problem.beside.error,night,normal,228 by 21,14px,words: color.text.primary on color.background.page
+field-problem.beside.error,day,normal,228 by 21,14px,words: color.text.primary on color.background.page
+hall-picture.moving.default,night,normal,1064 by 307,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+hall-picture.moving.default,day,normal,1064 by 307,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+hall-picture.moving.error,night,normal,1064 by 307,17px,
+hall-picture.moving.error,day,normal,1064 by 307,17px,
+hall-picture.moving.focused,night,normal,1064 by 307,17px,focus mark: color.accent.rest on color.background.page
+hall-picture.moving.focused,day,normal,1064 by 307,17px,focus mark: color.accent.rest on color.background.page
+hall-picture.moving.loading,night,normal,1064 by 307,17px,
+hall-picture.moving.loading,day,normal,1064 by 307,17px,
+large-link.project.default,night,normal,322 by 44,38px,words: color.text.primary on color.background.page
+large-link.project.default,day,normal,322 by 44,38px,words: color.text.primary on color.background.page
+large-link.project.focused,night,normal,322 by 44,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.project.focused,day,normal,322 by 44,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.project.hover,night,normal,322 by 44,38px,words: color.accent.rest on color.background.page
+large-link.project.hover,day,normal,322 by 44,38px,words: color.accent.rest on color.background.page
+large-link.project.pressed,night,normal,322 by 44,38px,words: color.accent.pressed on color.background.page
+large-link.project.pressed,day,normal,322 by 44,38px,words: color.accent.pressed on color.background.page
+large-link.statement.default,night,normal,253 by 44,38px,words: color.text.primary on color.background.page
+large-link.statement.default,day,normal,253 by 44,38px,words: color.text.primary on color.background.page
+large-link.statement.focused,night,normal,253 by 44,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.statement.focused,day,normal,253 by 44,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+large-link.statement.hover,night,normal,253 by 44,38px,words: color.accent.rest on color.background.page
+large-link.statement.hover,day,normal,253 by 44,38px,words: color.accent.rest on color.background.page
+large-link.statement.pressed,night,normal,253 by 44,38px,words: color.accent.pressed on color.background.page
+large-link.statement.pressed,day,normal,253 by 44,38px,words: color.accent.pressed on color.background.page
+large-link.statement.selected,night,normal,253 by 44,38px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+large-link.statement.selected,day,normal,253 by 44,38px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+menu-link.bar.default,night,normal,77 by 44,15px,words: color.text.primary on color.background.page
+menu-link.bar.default,day,normal,77 by 44,15px,words: color.text.primary on color.background.page
+menu-link.bar.focused,night,normal,77 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+menu-link.bar.focused,day,normal,77 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+menu-link.bar.hover,night,normal,77 by 44,15px,words: color.accent.rest on color.background.page
+menu-link.bar.hover,day,normal,77 by 44,15px,words: color.accent.rest on color.background.page
+menu-link.bar.pressed,night,normal,77 by 44,15px,words: color.accent.pressed on color.background.page
+menu-link.bar.pressed,day,normal,77 by 44,15px,words: color.accent.pressed on color.background.page
+menu-link.bar.selected,night,normal,77 by 44,15px,words: color.accent.rest on color.background.page
+menu-link.bar.selected,day,normal,77 by 44,15px,words: color.accent.rest on color.background.page
+message-list.chat.default,night,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.default,day,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.focused,night,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message-list.chat.focused,day,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
+message.agent.default,night,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,day,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.event.default,night,normal,165 by 21,14px,words: color.text.secondary on color.background.page
+message.event.default,day,normal,165 by 21,14px,words: color.text.secondary on color.background.page
+message.person.default,night,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.person.default,day,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.visitor.default,night,normal,303 by 60,16px,words: color.text.primary on color.background.message; words: color.text.secondary on color.background.message
+message.visitor.default,day,normal,303 by 60,16px,words: color.text.primary on color.background.message; words: color.text.secondary on color.background.message
+notice-line.offline.default,night,normal,420 by 48,16px,words: color.text.primary on color.background.page
+notice-line.offline.default,day,normal,420 by 48,16px,words: color.text.primary on color.background.page
+notice-line.offline.focused,night,normal,420 by 48,16px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+notice-line.offline.focused,day,normal,420 by 48,16px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+notice-line.send-problem.error,night,normal,420 by 42,14px,words: color.text.primary on color.background.page
+notice-line.send-problem.error,day,normal,420 by 42,14px,words: color.text.primary on color.background.page
+number.compact.default,night,normal,420 by 89,15px,words: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+number.compact.default,day,normal,420 by 89,15px,words: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+number.large.default,night,normal,420 by 122,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+number.large.default,day,normal,420 by 122,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-footer.page.default,night,normal,1064 by 60,13px,words: color.text.secondary on color.background.page
+page-footer.page.default,day,normal,1064 by 60,13px,words: color.text.secondary on color.background.page
+page-heading.display.default,night,normal,1064 by 168,84px,words: color.text.primary on color.background.page
+page-heading.display.default,day,normal,1064 by 168,84px,words: color.text.primary on color.background.page
+page-heading.display.focused,night,normal,1064 by 168,84px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.display.focused,day,normal,1064 by 168,84px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.small.default,night,normal,192 by 40,38px,words: color.text.primary on color.background.page
+page-heading.small.default,day,normal,192 by 40,38px,words: color.text.primary on color.background.page
+page-heading.small.focused,night,normal,192 by 40,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.small.focused,day,normal,192 by 40,38px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.title.default,night,normal,1064 by 157,76px,words: color.text.primary on color.background.page
+page-heading.title.default,day,normal,1064 by 157,76px,words: color.text.primary on color.background.page
+page-heading.title.focused,night,normal,1064 by 157,76px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+page-heading.title.focused,day,normal,1064 by 157,76px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+pair-list.decisions.default,night,normal,350 by 79,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.decisions.default,day,normal,350 by 79,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,night,normal,350 by 53,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,day,normal,350 by 53,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+picture-box.app-screen.default,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.default,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.photo.default,night,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+picture-box.photo.default,day,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+picture-box.photo.error,night,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+picture-box.photo.error,day,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+picture-box.photo.loading,night,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+picture-box.photo.loading,day,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
+plain-list.marked.default,night,normal,420 by 57,19px,words: color.text.primary on color.background.page
+plain-list.marked.default,day,normal,420 by 57,19px,words: color.text.primary on color.background.page
+primary-button.link.default,night,normal,121 by 44,15px,words: color.text.on-accent on color.accent.rest
+primary-button.link.default,day,normal,121 by 44,15px,words: color.text.on-accent on color.accent.rest
+primary-button.link.focused,night,normal,121 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.link.focused,day,normal,121 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.link.hover,night,normal,121 by 44,15px,words: color.text.on-accent on color.accent.hover
+primary-button.link.hover,day,normal,121 by 44,15px,words: color.text.on-accent on color.accent.hover
+primary-button.link.pressed,night,normal,121 by 44,15px,words: color.text.on-accent on color.accent.pressed
+primary-button.link.pressed,day,normal,121 by 44,15px,words: color.text.on-accent on color.accent.pressed
+primary-button.send.default,night,normal,75 by 46,15px,words: color.text.on-accent on color.accent.rest
+primary-button.send.default,day,normal,75 by 46,15px,words: color.text.on-accent on color.accent.rest
+primary-button.send.focused,night,normal,75 by 46,15px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.send.focused,day,normal,75 by 46,15px,focus mark: color.accent.rest on color.background.page; words: color.text.on-accent on color.accent.rest
+primary-button.send.hover,night,normal,75 by 46,15px,words: color.text.on-accent on color.accent.hover
+primary-button.send.hover,day,normal,75 by 46,15px,words: color.text.on-accent on color.accent.hover
+primary-button.send.loading,night,normal,75 by 46,15px,words: color.text.on-accent on color.accent.rest
+primary-button.send.loading,day,normal,75 by 46,15px,words: color.text.on-accent on color.accent.rest
+primary-button.send.pressed,night,normal,75 by 46,15px,words: color.text.on-accent on color.accent.pressed
+primary-button.send.pressed,day,normal,75 by 46,15px,words: color.text.on-accent on color.accent.pressed
+project-row.number.default,night,normal,844 by 146,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.number.default,day,normal,844 by 146,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,night,normal,844 by 133,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,day,normal,844 by 133,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+quiet-button.chat.default,night,normal,107 by 44,14px,words: color.text.primary on color.background.page
+quiet-button.chat.default,day,normal,107 by 44,14px,words: color.text.primary on color.background.page
+quiet-button.chat.focused,night,normal,107 by 44,14px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+quiet-button.chat.focused,day,normal,107 by 44,14px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+quiet-button.chat.hover,night,normal,107 by 44,14px,words: color.accent.rest on color.background.page
+quiet-button.chat.hover,day,normal,107 by 44,14px,words: color.accent.rest on color.background.page
+quiet-button.chat.loading,night,normal,44 by 44,14px,words: color.text.primary on color.background.page
+quiet-button.chat.loading,day,normal,44 by 44,14px,words: color.text.primary on color.background.page
+quiet-button.chat.pressed,night,normal,107 by 44,14px,words: color.accent.pressed on color.background.page
+quiet-button.chat.pressed,day,normal,107 by 44,14px,words: color.accent.pressed on color.background.page
+round-button.pause.default,night,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.default,day,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.focused,night,normal,44 by 44,17px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.focused,day,normal,44 by 44,17px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.hover,night,normal,44 by 44,17px,outline: color.line.control on color.background.message; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.message
+round-button.pause.hover,day,normal,44 by 44,17px,outline: color.line.control on color.background.hover; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.hover
+round-button.pause.pressed,night,normal,44 by 44,17px,outline: color.text.primary on color.background.page; outline: color.text.primary on color.background.pressed; sign: color.text.primary on color.background.pressed
+round-button.pause.pressed,day,normal,44 by 44,17px,outline: color.text.primary on color.background.message; outline: color.text.primary on color.background.page; sign: color.text.primary on color.background.message
+round-button.pause.selected,night,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.pause.selected,day,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.secondary on color.background.surface
+round-button.theme.default,night,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.default,day,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.focused,night,normal,44 by 44,17px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.focused,day,normal,44 by 44,17px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.hover,night,normal,44 by 44,17px,outline: color.line.control on color.background.message; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.message
+round-button.theme.hover,day,normal,44 by 44,17px,outline: color.line.control on color.background.hover; outline: color.line.control on color.background.page; sign: color.text.primary on color.background.hover
+round-button.theme.pressed,night,normal,44 by 44,17px,outline: color.text.primary on color.background.page; outline: color.text.primary on color.background.pressed; sign: color.text.primary on color.background.pressed
+round-button.theme.pressed,day,normal,44 by 44,17px,outline: color.text.primary on color.background.message; outline: color.text.primary on color.background.page; sign: color.text.primary on color.background.message
+round-button.theme.selected,night,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+round-button.theme.selected,day,normal,44 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface
+section-heading.quiet.default,night,normal,102 by 24,17px,words: color.text.secondary on color.background.page
+section-heading.quiet.default,day,normal,102 by 24,17px,words: color.text.secondary on color.background.page
+section-heading.reading.default,night,normal,344 by 26,20px,words: color.text.primary on color.background.page
+section-heading.reading.default,day,normal,344 by 26,20px,words: color.text.primary on color.background.page
+section-heading.statement.default,night,normal,420 by 87,38px,words: color.text.primary on color.background.page
+section-heading.statement.default,day,normal,420 by 87,38px,words: color.text.primary on color.background.page
+skip-link.page.focused,night,normal,141 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+skip-link.page.focused,day,normal,141 by 44,15px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+status-label.page.default,night,normal,91 by 26,17px,words: color.accent.rest on color.background.page
+status-label.page.default,day,normal,91 by 26,17px,words: color.accent.rest on color.background.page
+status-label.row.default,night,normal,91 by 26,17px,words: color.text.primary on color.background.page
+status-label.row.default,day,normal,91 by 26,17px,words: color.text.primary on color.background.page
+step.row.default,night,normal,336 by 121,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+step.row.default,day,normal,336 by 121,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+text-block.body.default,night,normal,420 by 53,17px,words: color.text.primary on color.background.page
+text-block.body.default,day,normal,420 by 53,17px,words: color.text.primary on color.background.page
+text-block.hint.default,night,normal,341 by 21,14px,words: color.text.secondary on color.background.page
+text-block.hint.default,day,normal,341 by 21,14px,words: color.text.secondary on color.background.page
+text-block.intro.default,night,normal,420 by 56,18px,words: color.text.secondary on color.background.page
+text-block.intro.default,day,normal,420 by 56,18px,words: color.text.secondary on color.background.page
+text-block.name.default,night,normal,152 by 26,17px,words: color.text.primary on color.background.page
+text-block.name.default,day,normal,152 by 26,17px,words: color.text.primary on color.background.page
+text-block.note.default,night,normal,420 by 45,15px,words: color.text.secondary on color.background.page
+text-block.note.default,day,normal,420 by 45,15px,words: color.text.secondary on color.background.page
+text-block.paragraph.default,night,normal,420 by 99,22px,words: color.text.primary on color.background.page
+text-block.paragraph.default,day,normal,420 by 99,22px,words: color.text.primary on color.background.page
+text-block.quiet.default,night,normal,332 by 26,17px,words: color.text.secondary on color.background.page
+text-block.quiet.default,day,normal,332 by 26,17px,words: color.text.secondary on color.background.page
+text-block.small.default,night,normal,61 by 20,13px,words: color.text.secondary on color.background.page
+text-block.small.default,day,normal,61 by 20,13px,words: color.text.secondary on color.background.page
+text-field.area.default,night,normal,420 by 118,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.default,day,normal,420 by 118,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.error,night,normal,420 by 118,16px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.area.error,day,normal,420 by 118,16px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.area.focused,night,normal,420 by 118,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.area.focused,day,normal,420 by 118,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.chat.default,night,normal,420 by 46,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.default,day,normal,420 by 46,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.focused,night,normal,420 by 46,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.chat.focused,day,normal,420 by 46,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.surface
+text-field.line.default,night,normal,420 by 46,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.default,day,normal,420 by 46,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.error,night,normal,420 by 46,16px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.line.error,day,normal,420 by 46,16px,outline: color.text.primary on color.background.page; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; wrong field: color.text.primary on color.background.surface
+text-field.line.focused,night,normal,420 by 46,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-field.line.focused,day,normal,420 by 46,16px,focus mark: color.accent.rest on color.background.page; outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface
+text-link.action.default,night,normal,106 by 44,17px,words: color.accent.rest on color.background.page
+text-link.action.default,day,normal,106 by 44,17px,words: color.accent.rest on color.background.page
+text-link.action.focused,night,normal,106 by 44,17px,focus mark: color.accent.rest on color.background.page; words: color.accent.rest on color.background.page
+text-link.action.focused,day,normal,106 by 44,17px,focus mark: color.accent.rest on color.background.page; words: color.accent.rest on color.background.page
+text-link.action.hover,night,normal,106 by 44,17px,words: color.accent.hover on color.background.page
+text-link.action.hover,day,normal,106 by 44,17px,words: color.accent.hover on color.background.page
+text-link.action.pressed,night,normal,106 by 44,17px,words: color.accent.pressed on color.background.page
+text-link.action.pressed,day,normal,106 by 44,17px,words: color.accent.pressed on color.background.page
+text-link.bar.default,night,normal,60 by 44,17px,words: color.text.secondary on color.background.page
+text-link.bar.default,day,normal,60 by 44,17px,words: color.text.secondary on color.background.page
+text-link.bar.focused,night,normal,60 by 44,17px,focus mark: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+text-link.bar.focused,day,normal,60 by 44,17px,focus mark: color.accent.rest on color.background.page; words: color.text.secondary on color.background.page
+text-link.bar.hover,night,normal,60 by 44,17px,words: color.accent.rest on color.background.page
+text-link.bar.hover,day,normal,60 by 44,17px,words: color.accent.rest on color.background.page
+text-link.bar.pressed,night,normal,60 by 44,17px,words: color.accent.pressed on color.background.page
+text-link.bar.pressed,day,normal,60 by 44,17px,words: color.accent.pressed on color.background.page
+text-link.sentence.default,night,normal,165 by 49,17px,words: color.text.primary on color.background.page
+text-link.sentence.default,day,normal,165 by 49,17px,words: color.text.primary on color.background.page
+text-link.sentence.focused,night,normal,165 by 49,17px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.focused,day,normal,165 by 49,17px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.hover,night,normal,165 by 49,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.hover,day,normal,165 by 49,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.pressed,night,normal,165 by 49,17px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
+text-link.sentence.pressed,day,normal,165 by 49,17px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
+top-bar.page.default,night,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+top-bar.page.default,day,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
+writing-dots.agent.default,night,normal,361 by 43,16px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,normal,361 by 43,16px,words: color.text.secondary on color.background.page

@@ -1,0 +1,9 @@
+{
+  "screen": "contact",
+  "state": "offline-not-sent",
+  "form": {
+    "name": "Sam Example",
+    "email": "sam@example.com",
+    "message": "We retype every order into two systems."
+  }
+}

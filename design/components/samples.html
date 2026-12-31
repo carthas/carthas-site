@@ -1,0 +1,187 @@
+<!-- One cell for each state of a component that can happen. design/tools/render.py draws them all.
+     data-cell    variant.state, as in components.csv
+     data-force   the pointer or keyboard state to hold: hover, active or focus, on the part marked data-on
+     data-width   narrow keeps a cell to the width of a phone; wide gives it the whole page
+     data-largest no where a narrow window never shows the cell
+     svg data-asset puts a file from design/assets in place. Words are samples; the copy deck owns the real ones. -->
+<section data-component="skip-link">
+<div data-cell="page.focused" data-force="focus"><div class="demo-room"><a class="skip-link" data-on href="#title">Skip to content</a></div></div>
+</section>
+<section data-component="top-bar">
+<div data-cell="page.default" data-width="wide"><header class="top-bar"><a class="brand-link" href="/" aria-label="Carthas home"><svg class="mark" data-asset="logo/mark.svg"></svg><svg class="name" data-asset="logo/name.svg"></svg></a><nav><ul><li><a class="menu-link" href="/work/" aria-current="page">Work</a></li><li><a class="menu-link" href="/services/">Services</a></li><li><a class="menu-link" href="/about/">About</a></li><li><a class="menu-link" href="/contact/">Contact</a></li></ul></nav><button class="round-button" type="button" aria-label="Dark theme" aria-pressed="false" data-theme-switch><span><svg class="moon" data-asset="icons/moon.svg"></svg><svg class="sun" data-asset="icons/sun.svg"></svg></span></button></header></div>
+</section>
+<section data-component="brand-link">
+<div data-cell="bar.default"><a class="brand-link" data-on href="/" aria-label="Carthas home"><svg class="mark" data-asset="logo/mark.svg"></svg><svg class="name" data-asset="logo/name.svg"></svg></a></div>
+<div data-cell="bar.focused" data-force="focus" data-same="bar.default"></div>
+</section>
+<section data-component="menu-link">
+<div data-cell="bar.default"><a class="menu-link" data-on href="/services/">Services</a></div>
+<div data-cell="bar.hover" data-force="hover" data-same="bar.default"></div>
+<div data-cell="bar.pressed" data-force="active" data-same="bar.default"></div>
+<div data-cell="bar.focused" data-force="focus" data-same="bar.default"></div>
+<div data-cell="bar.selected"><a class="menu-link" data-on href="/services/" aria-current="page">Services</a></div>
+</section>
+<section data-component="round-button">
+<div data-cell="theme.default"><button class="round-button" data-on type="button" aria-label="Dark theme" aria-pressed="false" data-theme-switch><span><svg class="moon" data-asset="icons/moon.svg"></svg><svg class="sun" data-asset="icons/sun.svg"></svg></span></button></div>
+<div data-cell="theme.hover" data-force="hover" data-same="theme.default"></div>
+<div data-cell="theme.pressed" data-force="active" data-same="theme.default"></div>
+<div data-cell="theme.focused" data-force="focus" data-same="theme.default"></div>
+<div data-cell="theme.selected" data-same="theme.default"></div>
+<div data-cell="pause.default"><div class="hall-picture demo-inline"><button class="round-button" data-on type="button" aria-label="Pause the animation" data-paused="false"><span><svg class="pause" data-asset="icons/pause.svg"></svg><svg class="play" data-asset="icons/resume.svg"></svg></span></button></div></div>
+<div data-cell="pause.hover" data-force="hover" data-same="pause.default"></div>
+<div data-cell="pause.pressed" data-force="active" data-same="pause.default"></div>
+<div data-cell="pause.focused" data-force="focus" data-same="pause.default"></div>
+<div data-cell="pause.selected"><div class="hall-picture demo-inline"><button class="round-button" data-on type="button" aria-label="Play the animation" data-paused="true"><span><svg class="pause" data-asset="icons/pause.svg"></svg><svg class="play" data-asset="icons/resume.svg"></svg></span></button></div></div>
+</section>
+<section data-component="page-heading">
+<div data-cell="display.default" data-width="wide"><h1 class="page-heading display" data-on tabindex="-1">Take the busywork out of work.</h1></div>
+<div data-cell="display.focused" data-width="wide" data-force="focus" data-same="display.default"></div>
+<div data-cell="title.default" data-width="wide"><h1 class="page-heading" data-on tabindex="-1">Keep reading when the signal drops</h1></div>
+<div data-cell="title.focused" data-width="wide" data-force="focus" data-same="title.default"></div>
+<div data-cell="small.default"><h1 class="page-heading small" data-on tabindex="-1">Get started</h1></div>
+<div data-cell="small.focused" data-force="focus" data-same="small.default"></div>
+</section>
+<section data-component="section-heading">
+<div data-cell="quiet.default"><h2 class="section-heading">The problem</h2></div>
+<div data-cell="reading.default"><div class="reading-text"><h2 class="section-heading reading">When you use the form</h2><p>The form keeps no copy of your message.</p></div></div>
+<div data-cell="statement.default"><h2 class="section-heading statement">What slows your team down?</h2></div>
+</section>
+<section data-component="text-block">
+<div data-cell="intro.default"><p class="text-intro">Carthas builds custom software that replaces spreadsheets, paper and retyping.</p></div>
+<div data-cell="paragraph.default"><p class="text-paragraph">Orders arrive from the shop one at a time. Reading them can outlast the signal, and the work stops there.</p></div>
+<div data-cell="body.default"><p>We start with a short paid planning phase. Then we build in milestones, and each one works on its own.</p></div>
+<div data-cell="quiet.default"><p class="text-quiet">Our own project. It is not in an app store.</p></div>
+<div data-cell="name.default"><p class="text-name">LessWrong Reader</p></div>
+<div data-cell="note.default"><p class="text-note">Measured on December 29, 2026, in the app’s own checks, on simulated phones.</p></div>
+<div data-cell="hint.default"><p class="text-hint">An AI agent answers first and sends us a summary.</p></div>
+<div data-cell="small.default"><p class="text-small">© Carthas</p></div>
+</section>
+<section data-component="primary-button">
+<div data-cell="link.default"><a class="primary-button" data-on href="/contact/">Get started</a></div>
+<div data-cell="link.hover" data-force="hover" data-same="link.default"></div>
+<div data-cell="link.pressed" data-force="active" data-same="link.default"></div>
+<div data-cell="link.focused" data-force="focus" data-same="link.default"></div>
+<div data-cell="send.default"><button class="primary-button send" data-on type="button">Send</button></div>
+<div data-cell="send.hover" data-force="hover" data-same="send.default"></div>
+<div data-cell="send.pressed" data-force="active" data-same="send.default"></div>
+<div data-cell="send.focused" data-force="focus" data-same="send.default"></div>
+<div data-cell="send.loading"><button class="primary-button send" data-on type="button" aria-disabled="true">Send</button></div>
+</section>
+<section data-component="large-link">
+<div data-cell="statement.default"><a class="large-link" data-on href="/services/#one-reference">One reference.</a></div>
+<div data-cell="statement.hover" data-force="hover" data-same="statement.default"></div>
+<div data-cell="statement.pressed" data-force="active" data-same="statement.default"></div>
+<div data-cell="statement.focused" data-force="focus" data-same="statement.default"></div>
+<div data-cell="statement.selected"><div><a class="large-link" data-on href="/services/#one-reference">One reference.</a><br><a class="large-link text-quiet" href="/services/#focus-on-what-matters">Focus on what matters.</a></div></div>
+<div data-cell="project.default"><a class="large-link" data-on href="/work/lesswrong-reader/">LessWrong Reader</a></div>
+<div data-cell="project.hover" data-force="hover" data-same="project.default"></div>
+<div data-cell="project.pressed" data-force="active" data-same="project.default"></div>
+<div data-cell="project.focused" data-force="focus" data-same="project.default"></div>
+</section>
+<section data-component="text-link">
+<div data-cell="sentence.default"><p>Or write to <a class="text-link sentence" data-on href="mailto:hello@example.com">hello@example.com</a> and we reply.</p></div>
+<div data-cell="sentence.hover" data-force="hover" data-same="sentence.default"></div>
+<div data-cell="sentence.pressed" data-force="active" data-same="sentence.default"></div>
+<div data-cell="sentence.focused" data-force="focus" data-same="sentence.default"></div>
+<div data-cell="action.default"><a class="text-link action" data-on href="/work/">See our work</a></div>
+<div data-cell="action.hover" data-force="hover" data-same="action.default"></div>
+<div data-cell="action.pressed" data-force="active" data-same="action.default"></div>
+<div data-cell="action.focused" data-force="focus" data-same="action.default"></div>
+<div data-cell="bar.default"><a class="text-link bar" data-on href="/privacy/">Privacy</a></div>
+<div data-cell="bar.hover" data-force="hover" data-same="bar.default"></div>
+<div data-cell="bar.pressed" data-force="active" data-same="bar.default"></div>
+<div data-cell="bar.focused" data-force="focus" data-same="bar.default"></div>
+</section>
+<section data-component="hall-picture">
+<div data-cell="moving.default" data-width="wide"><div class="hall-picture" data-on tabindex="-1" role="img" aria-label="Drawing"><svg class="still" data-asset="pictures/hall-silk-still.svg"></svg><button class="round-button" type="button" aria-label="Pause the animation" data-paused="false"><span><svg class="pause" data-asset="icons/pause.svg"></svg><svg class="play" data-asset="icons/resume.svg"></svg></span></button></div></div>
+<div data-cell="moving.focused" data-width="wide" data-force="focus"><div class="hall-picture" data-on tabindex="-1" role="img" aria-label="Drawing"><svg class="still" data-asset="pictures/hall-silk-still.svg"></svg></div></div>
+<div data-cell="moving.loading" data-width="wide"><div class="hall-picture" data-on data-pose="opening" role="img" aria-label="Drawing"><svg class="still" data-asset="pictures/hall-silk-still.svg"></svg></div></div>
+<div data-cell="moving.error" data-width="wide"><div class="hall-picture" data-on role="img" aria-label="Drawing"><svg class="still" data-asset="pictures/hall-silk-still.svg"></svg></div></div>
+</section>
+<section data-component="project-row">
+<div data-cell="number.default" data-width="wide"><ul class="projects"><li class="project-row"><h2><a class="large-link" href="/work/lesswrong-reader/">LessWrong Reader</a></h2><p class="text-quiet">Long essays, read where the signal comes and goes.</p><p class="number compact"><strong>9,290</strong> mixes of downloads, stops and failures, tried on every change</p></li></ul></div>
+<div data-cell="planning.default" data-width="wide"><ul class="projects"><li class="project-row"><h2><a class="large-link" href="/work/home-inspection-app/">Home inspection app</a></h2><p class="text-quiet">Notes and photos at the house, then a report at the desk.</p><p class="status-label">In planning</p></li></ul></div>
+</section>
+<section data-component="number">
+<div data-cell="large.default"><p class="number"><strong>9,290</strong> mixes of downloads, stops and failures, tried on every change</p></div>
+<div data-cell="compact.default"><p class="number compact"><strong>9,290</strong> mixes of downloads, stops and failures, tried on every change</p></div>
+</section>
+<section data-component="status-label">
+<div data-cell="page.default"><p class="status-label page-status">In planning</p></div>
+<div data-cell="row.default"><p class="status-label">In planning</p></div>
+</section>
+<section data-component="diagram">
+<div data-cell="wide.default" data-width="wide" data-largest="no"><div class="diagram" role="img" aria-label="Drawing"><svg class="wide" data-asset="pictures/diagram-lesswrong-reader.svg"></svg></div></div>
+<div data-cell="tall.default" data-width="narrow"><div class="diagram demo-tall" role="img" aria-label="Drawing"><svg class="tall" data-asset="pictures/diagram-lesswrong-reader-tall.svg"></svg></div></div>
+</section>
+<section data-component="picture-box">
+<div data-cell="photo.default"><figure class="picture-box photo" data-on><div class="frame"><span class="words" aria-hidden="true">Photo of Alex Example</span><img data-example="photo.svg" alt="Photo of Alex Example" width="400" height="500"></div></figure></div>
+<div data-cell="photo.loading"><figure class="picture-box photo" data-on><div class="frame"><span class="words">Photo of Alex Example</span></div></figure></div>
+<div data-cell="photo.error" data-same="photo.loading"></div>
+<div data-cell="app-screen.default"><figure class="picture-box app-screen demo-screen" data-on><div class="frame"><span class="words" aria-hidden="true">The saved essay is open without signal.</span><img data-example="app-screen.svg" alt="The saved essay is open without signal." width="360" height="780"></div><figcaption>No signal: the saved essay stays open.</figcaption></figure></div>
+<div data-cell="app-screen.loading"><figure class="picture-box app-screen demo-screen" data-on><div class="frame"><span class="words">The saved essay is open without signal.</span></div><figcaption>No signal: the saved essay stays open.</figcaption></figure></div>
+<div data-cell="app-screen.error" data-same="app-screen.loading"></div>
+</section>
+<section data-component="plain-list">
+<div data-cell="marked.default"><ul class="plain-list" role="list"><li>Go through the checklist on a phone, and add each photo where it belongs.</li><li>Keep working without signal, in a basement or far from town.</li></ul></div>
+</section>
+<section data-component="pair-list">
+<div data-cell="decisions.default" data-width="wide"><dl class="pair-list"><div><dt>Whole or not at all</dt><dd>The app keeps a series only when every essay in it has arrived. If the signal drops halfway, the app says so and keeps no part of it.</dd></div><div><dt>An update never costs the old copy</dt><dd>The new version is collected beside the old one. It takes over in one step, and only when it is complete.</dd></div></dl></div>
+<div data-cell="questions.default" data-width="wide"><dl class="pair-list"><div><dt>Does it work without signal?</dt><dd>Yes. Download a series first. It then opens in full, with its comments.</dd></div></dl></div>
+</section>
+<section data-component="step">
+<div data-cell="row.default" data-width="wide"><ol class="steps" role="list"><li class="step"><h3>Plan</h3><p>A short paid planning phase shows what to build and what it costs.</p></li><li class="step"><h3>Build</h3><p>We build in milestones. Each one works, and you can stop after any of them.</p></li><li class="step"><h3>Run</h3><p>We hand it over to your team, or keep it running for you.</p></li></ol></div>
+</section>
+<section data-component="contact-panel">
+<div data-cell="chat.default"><div class="contact-panel demo-panel" data-look="chat"><section class="chat"><p class="text-hint">An AI agent answers first and sends us a summary.</p><div class="message-list"><div tabindex="0" role="region" aria-label="Messages"><ol role="list"><li class="message"><h2>AI agent</h2><p>Hello. I am an AI agent. What brings you here?</p></li><li class="message visitor"><h2><span class="spoken-line">You</span> <time>2:06 PM</time></h2><p>We retype every order into two systems.</p></li></ol></div></div><div class="chat-write"><div class="text-field chat-field"><label class="spoken-line" for="s1">Your message</label><textarea id="s1" rows="1" placeholder="Write a message"></textarea></div><button class="primary-button send" type="button">Send</button></div></section></div></div>
+<div data-cell="form.default"><div class="contact-panel" data-look="form"><section class="form"><p class="notice-line">The chat is offline. Leave a message here and we’ll reply.</p><div class="text-field"><label for="s2">Your name</label><input id="s2" value="Alex Example"></div><div class="text-field"><label for="s3">Your message</label><textarea id="s3">We retype every order into two systems.</textarea></div><div class="send-row"><button class="primary-button send" type="button">Send</button><span class="text-hint">We reply within two business days.</span></div></section></div></div>
+</section>
+<section data-component="message-list">
+<div data-cell="chat.default"><div class="message-list demo-list"><div data-on tabindex="0" role="region" aria-label="Messages"><ol role="list"><li class="message"><h2>AI agent <time>2:05 PM</time></h2><p>Who retypes the orders, and on which devices?</p></li><li class="message visitor"><h2><span class="spoken-line">You</span> <time>2:06 PM</time></h2><p>Two people in the office, on laptops.</p></li></ol></div></div></div>
+<div data-cell="chat.focused" data-force="focus" data-same="chat.default"></div>
+</section>
+<section data-component="message">
+<div data-cell="agent.default"><ol class="demo-messages"><li class="message"><h2>AI agent <time>2:05 PM</time></h2><p>Who retypes the orders, and on which devices?</p></li></ol></div>
+<div data-cell="visitor.default"><ol class="demo-messages"><li class="message visitor"><h2><span class="spoken-line">You</span> <time>2:06 PM</time></h2><p>Two people in the office, on laptops.</p></li></ol></div>
+<div data-cell="person.default"><ol class="demo-messages"><li class="message"><h2>Alex Example <time>2:20 PM</time></h2><p>I read your notes. Shall we look at it on Tuesday?</p></li></ol></div>
+<div data-cell="event.default"><ol class="demo-messages"><li class="message event">Alex Example has joined.</li></ol></div>
+</section>
+<section data-component="writing-dots">
+<div data-cell="agent.default"><ol class="demo-messages"><li class="message"><h2>AI agent</h2><p class="spoken-line">The AI agent is writing.</p><p class="writing-dots" aria-hidden="true"><i></i><i></i><i></i></p></li></ol></div>
+</section>
+<section data-component="text-field">
+<div data-cell="line.default"><div class="text-field"><label for="f1">Your name</label><input id="f1" data-on value="Alex Example"></div></div>
+<div data-cell="line.focused" data-force="focus" data-same="line.default"></div>
+<div data-cell="line.error"><div class="text-field"><label for="f3">Your email</label><span class="field-problem" id="p3">Write an email address with an @.</span><input id="f3" data-on aria-invalid="true" aria-describedby="p3" value="alex.example.com"></div></div>
+<div data-cell="area.default"><div class="text-field"><label for="f4">Your message</label><textarea id="f4" data-on>We retype every order into two systems.</textarea></div></div>
+<div data-cell="area.focused" data-force="focus" data-same="area.default"></div>
+<div data-cell="area.error"><div class="text-field"><label for="f6">Your message</label><span class="field-problem" id="p6">Write a message.</span><textarea id="f6" data-on aria-invalid="true" aria-describedby="p6"></textarea></div></div>
+<div data-cell="chat.default"><div class="text-field chat-field"><label class="spoken-line" for="f7">Your message</label><textarea id="f7" data-on rows="1" placeholder="Write a message"></textarea></div></div>
+<div data-cell="chat.focused" data-force="focus" data-same="chat.default"></div>
+</section>
+<section data-component="field-problem">
+<div data-cell="beside.error"><p class="field-problem">Write an email address with an @.</p></div>
+</section>
+<section data-component="notice-line">
+<div data-cell="offline.default"><p class="notice-line" data-on tabindex="-1">The chat is offline. Leave a message here and we’ll reply.</p></div>
+<div data-cell="offline.focused" data-force="focus" data-same="offline.default"></div>
+<div data-cell="send-problem.error"><p class="notice-line send-problem">Sending is offline. Your words are still here. Send again or email us.</p></div>
+</section>
+<section data-component="chat-length">
+<div data-cell="left.default"><p class="chat-length">200 characters left.</p></div>
+<div data-cell="over.error"><p class="chat-length over">12 characters too many.</p></div>
+</section>
+<section data-component="quiet-button">
+<div data-cell="chat.default"><button class="quiet-button" data-on type="button">Delete this chat</button></div>
+<div data-cell="chat.hover" data-force="hover" data-same="chat.default"></div>
+<div data-cell="chat.pressed" data-force="active" data-same="chat.default"></div>
+<div data-cell="chat.focused" data-force="focus" data-same="chat.default"></div>
+<div data-cell="chat.loading"><button class="quiet-button" data-on type="button" aria-disabled="true">Delete</button></div>
+</section>
+<section data-component="delete-question">
+<div data-cell="closed.default"><div class="delete-question"><span>This deletes your messages. A summary we already have stays.</span><button class="quiet-button" type="button">Delete this chat</button></div></div>
+<div data-cell="open.default"><div class="delete-question" role="group"><span>Delete this chat? We’ll keep any summary we already have.</span><button class="quiet-button" type="button">Delete</button><button class="quiet-button" type="button">Keep</button></div></div>
+</section>
+<section data-component="page-footer">
+<div data-cell="page.default" data-width="wide"><footer class="page-footer"><span>© Carthas</span><div><a class="text-link bar" href="/privacy/">Privacy</a><a class="text-link bar" href="mailto:hello@example.com">hello@example.com</a></div></footer></div>
+</section>
