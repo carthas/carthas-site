@@ -1,0 +1,10 @@
+{
+  "name": "carthas-chat-local",
+  "main": "store.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [
+    { "name": "CHAT", "class_name": "Chat" },
+    { "name": "OUTSIDE", "class_name": "Outside" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Chat", "Outside"] }]
+}
