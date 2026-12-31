@@ -1,0 +1,15 @@
+---
+import { words } from "../words.ts";
+
+type Props =
+  | { id: "contact.clear-chat"; loading?: never }
+  | { id: "contact.clear-confirm" | "contact.clear-keep"; loading?: boolean };
+const { id, loading = false } = Astro.props;
+---
+<button
+  data-element={id}
+  class="quiet-button"
+  type="button"
+  aria-disabled={loading ? "true" : undefined}
+  aria-describedby={id === "contact.clear-chat" ? "contact.clear-chat.stays" : undefined}
+>{words(id)}</button>

@@ -1,0 +1,16 @@
+---
+import { words } from "../words.ts";
+import Drawing from "./Drawing.astro";
+
+interface Props {
+  screen: string;
+}
+const { screen } = Astro.props;
+---
+<button
+  type="button"
+  class="round-button"
+  data-element={`${screen}.theme-switch`}
+  data-theme-switch=""
+  aria-label={words("common.theme-switch")}
+><span><Drawing name="moon" /><Drawing name="sun" /></span></button>

@@ -1,0 +1,552 @@
+[
+ {
+  "want": "ok",
+  "why": "first connection of a visitor",
+  "text": "{\"kind\": \"hello\", \"v\": 1, \"key\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"after\": 0}"
+ },
+ {
+  "want": "bad",
+  "why": "another version",
+  "text": "{\"kind\": \"hello\", \"v\": 2, \"key\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"after\": 0}"
+ },
+ {
+  "want": "bad",
+  "why": "a key that is too short",
+  "text": "{\"kind\": \"hello\", \"v\": 1, \"key\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"after\": 0}"
+ },
+ {
+  "want": "ok",
+  "why": "a message",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"Our forms are on paper.\"}"
+ },
+ {
+  "want": "ok",
+  "why": "a message of 4,000 letters",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a message of 4,001 letters",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+ },
+ {
+  "want": "ok",
+  "why": "2,000 emoji, which a browser counts as 4,000",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}"
+ },
+ {
+  "want": "bad",
+  "why": "2,001 emoji, which a browser counts as 4,002",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀\"}"
+ },
+ {
+  "want": "bad",
+  "why": "half an emoji",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"text\":\"broken \\ud83d here\"}"
+ },
+ {
+  "want": "ok",
+  "why": "an emoji written as two escapes",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"text\":\"whole \\ud83d\\ude00\"}"
+ },
+ {
+  "want": "bad",
+  "why": "only spaces and line ends",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \" \\n\\t \"}"
+ },
+ {
+  "want": "bad",
+  "why": "an empty message",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a zero character",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"text\":\"a\\u0000b\"}"
+ },
+ {
+  "want": "ok",
+  "why": "markup stays plain text",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"<script>alert(1)</script>\"}"
+ },
+ {
+  "want": "ok",
+  "why": "right to left text",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"שלום, הטפסים על נייר\"}"
+ },
+ {
+  "want": "ok",
+  "why": "a field nobody knows yet",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"Our forms are on paper.\", \"color\": \"blue\"}"
+ },
+ {
+  "want": "bad",
+  "why": "no id",
+  "text": "{\"kind\": \"say\", \"text\": \"hi\"}"
+ },
+ {
+  "want": "bad",
+  "why": "an id with a space",
+  "text": "{\"kind\": \"say\", \"id\": \"m 1\", \"text\": \"Our forms are on paper.\"}"
+ },
+ {
+  "want": "bad",
+  "why": "an id that ends with a line end",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\\n\", \"text\": \"Our forms are on paper.\"}"
+ },
+ {
+  "want": "bad",
+  "why": "an id with a letter outside a to z",
+  "text": "{\"kind\": \"say\", \"id\": \"é1\", \"text\": \"Our forms are on paper.\"}"
+ },
+ {
+  "want": "bad",
+  "why": "an id of 65 characters",
+  "text": "{\"kind\": \"say\", \"id\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"text\": \"Our forms are on paper.\"}"
+ },
+ {
+  "want": "bad",
+  "why": "text that is a number",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": 7}"
+ },
+ {
+  "want": "bad",
+  "why": "text that is null",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": null}"
+ },
+ {
+  "want": "skip",
+  "why": "a kind from a later version",
+  "text": "{\"kind\": \"wave\", \"id\": \"m1\"}"
+ },
+ {
+  "want": "skip",
+  "why": "a kind named like a built-in",
+  "text": "{\"kind\": \"constructor\"}"
+ },
+ {
+  "want": "bad",
+  "why": "kind is missing",
+  "text": "{\"id\": \"m1\"}"
+ },
+ {
+  "want": "bad",
+  "why": "kind is a number",
+  "text": "{\"kind\": 3}"
+ },
+ {
+  "want": "bad",
+  "why": "a list",
+  "text": "[1, 2]"
+ },
+ {
+  "want": "bad",
+  "why": "not JSON",
+  "text": "hello"
+ },
+ {
+  "want": "bad",
+  "why": "empty",
+  "text": ""
+ },
+ {
+  "want": "bad",
+  "why": "null",
+  "text": "null"
+ },
+ {
+  "want": "bad",
+  "why": "a line end that is not written as an escape",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"text\":\"two\nlines\"}"
+ },
+ {
+  "want": "ok",
+  "why": "a line end written as an escape",
+  "text": "{\"kind\": \"say\", \"id\": \"m1\", \"text\": \"two\\nlines\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a number too large for any reader",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":1E400,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a word without quotes",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"text\":\"hi\",\"extra\":hello}"
+ },
+ {
+  "want": "bad",
+  "why": "cut in the middle",
+  "text": "{\"kind\":\"say\",\"id\":\"m1\",\"te"
+ },
+ {
+  "want": "ok",
+  "why": "a welcome",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": 12, \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "ok",
+  "why": "12.0 is 12",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":12.0,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "fraction above the safe integer limit",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":9007199254740991.1,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a fraction rounded away by binary conversion",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":12.0000000000000001,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "ok",
+  "why": "an exponent giving a whole number",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":120e-1,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a positive fraction smaller than a binary float",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":1e-400,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "ok",
+  "why": "the largest safe integer in decimal form",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":9007199254740991.0,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a number as text",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": \"12\", \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a half",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": 1.5, \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "below zero",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": -1, \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a number too large for a browser",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":9007199254740993,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "yes in place of a number",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": true, \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "not a number",
+  "text": "{\"kind\":\"welcome\",\"history\":\"v1\",\"v\":1,\"last\":NaN,\"waiting\":false,\"answered_by\":\"ai-agent\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a writer nobody knows",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": 12, \"waiting\":false,\"answered_by\": \"robot\"}"
+ },
+ {
+  "want": "bad",
+  "why": "the same in capitals",
+  "text": "{\"kind\": \"welcome\",\"history\":\"v1\", \"v\": 1, \"last\": 12, \"waiting\":false,\"answered_by\": \"AI-AGENT\"}"
+ },
+ {
+  "want": "ok",
+  "why": "offline for good",
+  "text": "{\"kind\": \"offline\", \"forget\": true}"
+ },
+ {
+  "want": "bad",
+  "why": "flag as text",
+  "text": "{\"kind\": \"offline\", \"forget\": \"true\"}"
+ },
+ {
+  "want": "bad",
+  "why": "flag as 1",
+  "text": "{\"kind\": \"offline\", \"forget\": 1}"
+ },
+ {
+  "want": "ok",
+  "why": "a new phone has no number",
+  "text": "{\"kind\": \"hello-phone\", \"v\": 1, \"phone\": \"p1\", \"signature\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"app\": \"1.0\"}"
+ },
+ {
+  "want": "ok",
+  "why": "a phone that comes back",
+  "text": "{\"kind\": \"hello-phone\", \"v\": 1, \"phone\": \"p1\", \"signature\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"app\": \"1.0\", \"after\": 40, \"history\": \"h1\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a number that is null",
+  "text": "{\"kind\": \"hello-phone\", \"v\": 1, \"phone\": \"p1\", \"signature\": \"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\", \"app\": \"1.0\", \"after\": null}"
+ },
+ {
+  "want": "ok",
+  "why": "a message of the answerer",
+  "text": "{\"kind\": \"say-phone\", \"call\": \"c1\", \"id\": \"o1\", \"conversation\": \"c-1\", \"text\": \"Hello, I read your notes.\", \"history\":\"h-2\",\"generation\":12,\"until\": 1798540000000}"
+ },
+ {
+  "want": "bad",
+  "why": "without its last moment",
+  "text": "{\"kind\": \"say-phone\", \"call\": \"c1\", \"id\": \"o1\", \"conversation\": \"c-1\", \"text\": \"Hello, I read your notes.\"}"
+ },
+ {
+  "want": "ok",
+  "why": "no events",
+  "text": "{\"kind\": \"events\", \"events\": [], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "a chat begins",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 40, \"event\": \"began\", \"conversation\": \"c-1\", \"at\": 1798540000000}, {\"n\": 41, \"event\": \"message\", \"conversation\": \"c-1\", \"at\": 1798540000000, \"message\": {\"n\": 41, \"id\": \"m1\", \"by\": \"visitor\", \"text\": \"Our forms are on paper.\", \"at\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "a summary",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 50, \"event\": \"summary\", \"conversation\": \"c-1\", \"at\": 1798540000000, \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"Stop typing paper forms twice.\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper forms, typed in twice\", \"message_id\": \"m1\"}], \"unknown\": [\"budget\", \"timeline\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "a fact without its message",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 50, \"event\": \"summary\", \"conversation\": \"c-1\", \"at\": 1798540000000, \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"Stop typing paper forms twice.\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper\"}], \"unknown\": [\"budget\", \"timeline\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "an unknown label",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 50, \"event\": \"summary\", \"conversation\": \"c-1\", \"at\": 1798540000000, \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"Stop typing paper forms twice.\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper forms, typed in twice\", \"message_id\": \"m1\"}], \"unknown\": [\"shoe size\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "need of 201 characters",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 50, \"event\": \"summary\", \"conversation\": \"c-1\", \"at\": 1798540000000, \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper forms, typed in twice\", \"message_id\": \"m1\"}], \"unknown\": [\"budget\", \"timeline\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "who asks for a person",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 51, \"event\": \"wants-person\", \"conversation\": \"c-1\", \"at\": 1798540000000}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "numbers with a gap",
+  "text": "{\"kind\": \"events\", \"events\": [{\"n\": 51, \"event\": \"ended\", \"conversation\": \"c-1\", \"at\": 1798540000000}, {\"n\": 70, \"event\": \"conversation-deleted\", \"conversation\": \"c-1\", \"at\": 1798540000000}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "older conversations",
+  "text": "{\"kind\": \"conversations\", \"call\": \"c9\", \"conversations\": [{\"id\": \"c-1\", \"n\": 51, \"status\": \"ended\", \"waiting\":false,\"generation\":12,\"answered_by\": \"ai-agent\", \"began_at\": 1798540000000, \"last_message_at\": 1798540000000, \"ended_at\": 1798540000000, \"new\": true, \"messages_kept\": \"at-service\", \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"Stop typing paper forms twice.\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper forms, typed in twice\", \"message_id\": \"m1\"}], \"unknown\": [\"budget\", \"timeline\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "a conversation both live and ended",
+  "text": "{\"kind\": \"conversations\", \"call\": \"c9\", \"conversations\": [{\"id\": \"c-1\", \"n\": 51, \"status\": \"live ended\", \"waiting\":false,\"generation\":12,\"answered_by\": \"ai-agent\", \"began_at\": 1798540000000, \"last_message_at\": 1798540000000, \"ended_at\": 1798540000000, \"new\": true, \"messages_kept\": \"at-service\", \"summary\": {\"version\": 1, \"name\": \"Dana Example\", \"kind\": \"owner\", \"need\": \"Stop typing paper forms twice.\", \"facts\": [{\"label\": \"today\", \"value\": \"Paper forms, typed in twice\", \"message_id\": \"m1\"}], \"unknown\": [\"budget\", \"timeline\"], \"email\": \"dana@example.com\", \"written_at\": 1798540000000, \"reply_by\": 1798540000000}}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "chat at its limit",
+  "text": "{\"kind\": \"site-chat\", \"open\": false, \"cause\": \"limit\", \"opens_on\": 1798540000000}"
+ },
+ {
+  "want": "ok",
+  "why": "chat open",
+  "text": "{\"kind\": \"site-chat\", \"open\": true}"
+ },
+ {
+  "want": "ok",
+  "why": "late",
+  "text": "{\"kind\": \"refused\", \"call\": \"o1\", \"why\": \"late\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a cause outside the list",
+  "text": "{\"kind\": \"refused\", \"call\": \"o1\", \"why\": \"because\"}"
+ },
+ {
+  "want": "ok",
+  "why": "kind given twice, the last one counts",
+  "text": "{\"kind\":\"wave\",\"kind\":\"offline\",\"forget\":false}"
+ },
+ {
+  "want": "ok",
+  "why": "dots",
+  "text": "{\"kind\": \"writing\", \"id\": \"m-9\"}"
+ },
+ {
+  "want": "bad",
+  "why": "writing missing id",
+  "text": "{\"kind\": \"writing\"}"
+ },
+ {
+  "want": "ok",
+  "why": "claim",
+  "text": "{\"kind\": \"join\", \"history\": \"h-2\", \"call\": \"c-4\", \"conversation\": \"c-1\", \"generation\": 0}"
+ },
+ {
+  "want": "bad",
+  "why": "join missing conversation",
+  "text": "{\"kind\": \"join\", \"history\": \"h-2\", \"call\": \"c-4\", \"generation\": 0}"
+ },
+ {
+  "want": "ok",
+  "why": "return",
+  "text": "{\"kind\": \"leave\", \"history\": \"h-2\", \"call\": \"c-4\", \"conversation\": \"c-1\", \"generation\": 12}"
+ },
+ {
+  "want": "bad",
+  "why": "leave missing conversation",
+  "text": "{\"kind\": \"leave\", \"history\": \"h-2\", \"call\": \"c-4\", \"generation\": 12}"
+ },
+ {
+  "want": "ok",
+  "why": "joined and waiting",
+  "text": "{\"kind\": \"answering\", \"conversation\": \"c-1\", \"answered_by\": \"answerer\", \"waiting\": true, \"generation\": 12}"
+ },
+ {
+  "want": "bad",
+  "why": "answering missing conversation",
+  "text": "{\"kind\": \"answering\", \"answered_by\": \"answerer\", \"waiting\": true, \"generation\": 12}"
+ },
+ {
+  "want": "ok",
+  "why": "confirmed departure",
+  "text": "{\"kind\": \"visitor-events\", \"items\": [{\"n\": 5, \"event\": \"left\"}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "visitor-events missing items",
+  "text": "{\"kind\": \"visitor-events\", \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "undo reply",
+  "text": "{\"kind\": \"mark\", \"history\": \"h-2\", \"call\": \"c-4\", \"conversation\": \"c-1\", \"as\": \"replied\", \"replied\": false, \"version\": 7, \"at\": 1798560000000}"
+ },
+ {
+  "want": "bad",
+  "why": "mark missing conversation",
+  "text": "{\"kind\": \"mark\", \"history\": \"h-2\", \"call\": \"c-4\", \"as\": \"replied\", \"replied\": false, \"version\": 7, \"at\": 1798560000000}"
+ },
+ {
+  "want": "ok",
+  "why": "older words",
+  "text": "{\"kind\": \"search-messages\", \"call\": \"c-5\", \"history\": \"h-2\", \"query\": \"delivery date\"}"
+ },
+ {
+  "want": "bad",
+  "why": "search-messages missing history",
+  "text": "{\"kind\": \"search-messages\", \"call\": \"c-5\", \"query\": \"delivery date\"}"
+ },
+ {
+  "want": "ok",
+  "why": "older hit",
+  "text": "{\"kind\": \"message-matches\", \"call\": \"c-5\", \"history\": \"h-2\", \"snapshot\": 124, \"hits\": [{\"conversation\": \"c-1\", \"message_id\": \"m-8\", \"last_message_at\": 1798560000000, \"excerpt\": \"Can we set a delivery date?\"}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "message-matches missing history",
+  "text": "{\"kind\": \"message-matches\", \"call\": \"c-5\", \"snapshot\": 124, \"hits\": [{\"conversation\": \"c-1\", \"message_id\": \"m-8\", \"last_message_at\": 1798560000000, \"excerpt\": \"Can we set a delivery date?\"}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "incomplete",
+  "text": "{\"kind\": \"message-matches\", \"call\": \"c-5\", \"history\": \"h-2\", \"snapshot\": 124, \"hits\": [], \"more\": true, \"before\": \"next-1\"}"
+ },
+ {
+  "want": "bad",
+  "why": "message-matches missing history",
+  "text": "{\"kind\": \"message-matches\", \"call\": \"c-5\", \"snapshot\": 124, \"hits\": [], \"more\": true, \"before\": \"next-1\"}"
+ },
+ {
+  "want": "bad",
+  "why": "a welcome without a visitor history",
+  "text": "{\"kind\": \"welcome\", \"v\": 1, \"last\": 12, \"waiting\":false,\"answered_by\": \"ai-agent\"}"
+ },
+ {
+  "want": "ok",
+  "why": "visitor deletion",
+  "text": "{\"kind\": \"delete\", \"call\": \"c-4\"}"
+ },
+ {
+  "want": "ok",
+  "why": "confirmed deletion",
+  "text": "{\"kind\": \"done\", \"call\": \"c-4\"}"
+ },
+ {
+  "want": "ok",
+  "why": "phone connection challenge",
+  "text": "{\"kind\": \"challenge\", \"v\": 1, \"random\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}"
+ },
+ {
+  "want": "ok",
+  "why": "start of replay",
+  "text": "{\"kind\": \"ready\", \"history\": \"h-2\", \"last\": 51}"
+ },
+ {
+  "want": "ok",
+  "why": "delete a conversation and its summary",
+  "text": "{\"kind\": \"delete-conversation\", \"call\": \"c-4\", \"conversation\": \"c-1\"}"
+ },
+ {
+  "want": "ok",
+  "why": "load the newest conversations",
+  "text": "{\"kind\": \"load-conversations\", \"call\": \"c9\"}"
+ },
+ {
+  "want": "ok",
+  "why": "load an older message page",
+  "text": "{\"kind\": \"load-messages\", \"call\": \"c-5\", \"conversation\": \"c-1\", \"before\": 51}"
+ },
+ {
+  "want": "ok",
+  "why": "a message page",
+  "text": "{\"kind\": \"messages\", \"call\": \"c-5\", \"conversation\": \"c-1\", \"messages\": [{\"n\": 41, \"id\": \"m1\", \"by\": \"visitor\", \"text\": \"Our forms are on paper.\", \"at\": 1798540000000}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "pause new conversations",
+  "text": "{\"kind\": \"open-site-chat\", \"call\": \"c-4\", \"open\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "ask for a test alert",
+  "text": "{\"kind\": \"test-alert\", \"call\": \"c-4\", \"test\": \"t-1\"}"
+ },
+ {
+  "want": "ok",
+  "why": "set a phone alert address",
+  "text": "{\"kind\": \"alert-address\", \"call\": \"c-4\", \"service\": \"apple\", \"address\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}"
+ },
+ {
+  "want": "ok",
+  "why": "unpair this phone",
+  "text": "{\"kind\": \"unpair-me\", \"call\": \"c-4\"}"
+ },
+ {
+  "want": "ok",
+  "why": "a newer phone event before a known one",
+  "text": "{\"kind\": \"events\", \"events\": [{\"event\": \"wave\", \"n\": 39}, {\"n\": 40, \"event\": \"began\", \"conversation\": \"c-1\", \"at\": 1798540000000}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "only a newer visitor event",
+  "text": "{\"kind\": \"visitor-events\", \"items\": [{\"event\": \"wave\", \"n\": 5}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "a missing event name is not an extension",
+  "text": "{\"kind\": \"visitor-events\", \"items\": [{\"n\": 5}], \"more\": false}"
+ },
+ {
+  "want": "bad",
+  "why": "a malformed name is not an extension",
+  "text": "{\"kind\": \"events\", \"events\": [{\"event\": \"two words\", \"n\": 39}], \"more\": false}"
+ },
+ {
+  "want": "ok",
+  "why": "the service requires a new version",
+  "text": "{\"kind\": \"refused\", \"call\": \"c-4\", \"why\": \"too-old\"}"
+ }
+]

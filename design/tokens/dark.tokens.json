@@ -1,0 +1,223 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Night: the dark theme. The same names as in the other theme file.",
+  "color": {
+    "$type": "color",
+    "background": {
+      "page": {
+        "$value": "{raw.ink.950}",
+        "$description": "the page"
+      },
+      "surface": {
+        "$value": "{raw.ink.900}",
+        "$description": "fields, round buttons, boxes of a drawing and a waiting picture"
+      },
+      "message": {
+        "$value": "{raw.ink.800}",
+        "$description": "the visitor's own messages"
+      },
+      "hover": {
+        "$value": "{raw.ink.800}",
+        "$description": "a round button under a pointer"
+      },
+      "pressed": {
+        "$value": "{raw.ink.750}",
+        "$description": "a round button held down"
+      }
+    },
+    "text": {
+      "primary": {
+        "$value": "{raw.ink.50}",
+        "$description": "main words"
+      },
+      "secondary": {
+        "$value": "{raw.ink.200}",
+        "$description": "quiet words and the gray words in an empty field"
+      },
+      "on-accent": {
+        "$value": "{raw.blue.ink}",
+        "$description": "words on a button"
+      }
+    },
+    "line": {
+      "divider": {
+        "$value": "{raw.ink.700}",
+        "$description": "divides only; too pale for anything a person must find"
+      },
+      "control": {
+        "$value": "{raw.ink.400}",
+        "$description": "outline of a field, a round button and a waiting picture"
+      }
+    },
+    "accent": {
+      "rest": {
+        "$value": "{raw.blue.300}",
+        "$description": "buttons, See our work, numbers, and a link under a pointer"
+      },
+      "hover": {
+        "$value": "{raw.blue.200}",
+        "$description": "a button under a pointer"
+      },
+      "pressed": {
+        "$value": "{raw.blue.400}",
+        "$description": "a button or a link held down"
+      }
+    },
+    "focus": {
+      "mark": {
+        "$value": "{color.accent.rest}",
+        "$description": "the outline around what the keyboard is on"
+      }
+    },
+    "success": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "no color of its own: words say that it worked"
+      }
+    },
+    "warning": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "no color of its own: the offline line is bold"
+      }
+    },
+    "error": {
+      "text": {
+        "$value": "{color.text.primary}",
+        "$description": "no color of its own: words beside the field say what to write"
+      },
+      "line": {
+        "$value": "{color.text.primary}",
+        "$description": "outline of a wrong field, border.strong wide"
+      }
+    },
+    "disabled": {
+      "background": {
+        "$value": "{color.accent.rest}",
+        "$description": "a waiting button keeps its colors; it is never grayed out"
+      },
+      "text": {
+        "$value": "{color.text.on-accent}",
+        "$description": "words on a waiting button"
+      }
+    },
+    "logo": {
+      "mark": {
+        "$value": "{color.text.primary}",
+        "$description": "the C and the CARTHAS name"
+      },
+      "diamond": {
+        "$value": "{color.accent.rest}",
+        "$description": "the diamond in the C"
+      }
+    },
+    "drawing": {
+      "pink": {
+        "$value": "{raw.pink.400}",
+        "$description": "loose work in the drawings; never words"
+      }
+    },
+    "hall": {
+      "glow-center": {
+        "$value": "{raw.hall-night.glow-center}"
+      },
+      "glow": {
+        "$value": "{raw.hall-night.glow}"
+      },
+      "wall": {
+        "$value": "{raw.hall-night.wall}"
+      },
+      "throat": {
+        "$value": "{raw.hall-night.throat}"
+      },
+      "upper-left": {
+        "$value": "{raw.hall-night.upper-left}"
+      },
+      "lower-left": {
+        "$value": "{raw.hall-night.lower-left}"
+      },
+      "upper-right": {
+        "$value": "{raw.hall-night.upper-right}"
+      },
+      "lower-right": {
+        "$value": "{raw.hall-night.lower-right}"
+      },
+      "charge": {
+        "$value": "{raw.hall-night.charge}"
+      },
+      "core": {
+        "$value": "{raw.hall-night.core}"
+      },
+      "fragment": {
+        "$value": "{raw.hall-night.fragment}"
+      },
+      "silk": {
+        "$value": "{color.drawing.pink}"
+      },
+      "silk-shine": {
+        "$value": "{raw.pink.200}"
+      },
+      "beam": {
+        "$value": "{color.accent.rest}"
+      },
+      "beam-core": {
+        "$value": "{raw.hall-night.core}"
+      },
+      "beam-glow": {
+        "$value": "{color.accent.rest}",
+        "$description": "by night only"
+      },
+      "beam-halo": {
+        "$value": "{raw.clear}",
+        "$description": "by day only"
+      },
+      "strike-blade": {
+        "$value": "{color.accent.rest}"
+      },
+      "strike-core": {
+        "$value": "{raw.hall-night.core}"
+      },
+      "strike-core-wide": {
+        "$value": "{raw.hall-night.core}",
+        "$description": "by night only"
+      },
+      "strike-halo": {
+        "$value": "{color.accent.rest}"
+      }
+    }
+  },
+  "elevation": {
+    "$type": "shadow",
+    "flat": {
+      "$value": {
+        "color": {
+          "colorSpace": "srgb",
+          "components": [
+            0,
+            0,
+            0
+          ],
+          "alpha": 0,
+          "hex": "#000000"
+        },
+        "offsetX": {
+          "value": 0,
+          "unit": "px"
+        },
+        "offsetY": {
+          "value": 0,
+          "unit": "px"
+        },
+        "blur": {
+          "value": 0,
+          "unit": "px"
+        },
+        "spread": {
+          "value": 0,
+          "unit": "px"
+        }
+      },
+      "$description": "nothing on the site casts a shadow; a surface color or a line sets things apart"
+    }
+  }
+}

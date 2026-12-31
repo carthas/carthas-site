@@ -1,0 +1,48 @@
+part,field,type,limit,required,meaning
+message,n,number,,yes,for a phone: one number that grows over all conversations. For a visitor: a number that grows in this chat only and tells nothing of others
+message,id,id,,yes,made by the sender; stored once
+message,by,one-of,visitor|ai-agent|answerer,yes,who wrote it
+message,text,text,1-4000,yes,plain text; never read as HTML
+message,at,time,,yes,when the service took it
+event,n,number,,yes,numbers may leave gaps where a conversation was deleted
+event,event,one-of,began|message|joined|left|wants-person|ended|summary|opened|replied|messages-deleted|conversation-deleted,yes,a kind the reader does not know is skipped
+event,conversation,id,,yes,which conversation
+event,at,time,,yes,when it happened
+event,message,part,message,no,with message
+event,summary,part,summary,no,with summary
+summary,version,number,,yes,1 and then one more each time it is written again
+summary,name,text,1-120,no,as the visitor gave it
+summary,kind,one-of,owner|hiring|app-user|other,yes,who writes
+summary,need,text,1-200,yes,one sentence
+summary,facts,list,fact,yes,up to 12
+summary,unknown,list,label,yes,what is still open
+summary,email,text,3-254,no,only when it stands in a message of the visitor
+summary,phone,text,5-40,no,only when it stands in a message of the visitor
+summary,written_at,time,,yes,when it was written
+summary,reply_by,time,,no,end of the second business day; only with an email or phone and no word from the answerer
+summary,replied_at,time,,no,set by the replied mark
+fact,label,one-of,today|people|devices|timeline|budget|question|role|app|problem|other,yes,which question it answers
+fact,value,text,1-300,yes,short
+fact,message_id,id,,yes,the visitor's message it came from
+label,label,one-of,today|people|devices|timeline|budget|question|role|app|problem|contact|other,yes,a question without an answer
+conversation,id,id,,yes,made by the service
+conversation,n,number,,yes,number of its newest event
+conversation,status,one-of,live|ended,yes,whether the visitor is still there
+conversation,answered_by,one-of,ai-agent|answerer,yes,who answers now
+conversation,began_at,time,,yes,first message
+conversation,last_message_at,time,,yes,newest message
+conversation,ended_at,time,,no,with ended
+conversation,new,flag,,yes,not opened on any phone
+conversation,messages_kept,one-of,at-service|deleted,yes,deleted when the visitor deleted them
+conversation,summary,part,summary,no,once written
+conversation,generation,number,,yes,number of the most recent accepted Join or Leave; zero before the first
+conversation,waiting,flag,,yes,latest visitor turn still unanswered
+event,generation,number,,no,required on ownership changes
+event,waiting,flag,,no,required on ownership or waiting changes
+visitor-event,n,number,,yes,local event number
+visitor-event,event,one-of,message|joined|left,yes,confirmed transitions only
+visitor-event,message,part,message,no,required only for message
+hit,conversation,id,,yes,chat
+hit,message_id,id,,yes,latest match
+hit,last_message_at,time,,yes,"sort descending, break ties by ascending id"
+hit,excerpt,text,1-80,yes,centered on the match

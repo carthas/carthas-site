@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node", "astro/client"],
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "*.ts", "pages/**/*", "layouts/**/*.astro", "components/**/*.astro",
+    "../astro.config.ts", "../checks/*.ts", "../checks/staged/**/*"
+  ]
+}

@@ -1,0 +1,3 @@
+.retry {gap:var(--space-7)}
+.retry .primary-button {justify-self:start}
+.retry .notice-line {font:var(--type-notice)}

@@ -1,0 +1,15 @@
+---
+interface Props {
+  id: string;
+  variant: "quiet" | "reading" | "statement";
+}
+const { id, variant } = Astro.props;
+// The Home statements link to these two headings.
+const target = id === "services.service-first-heading" || id === "services.service-second-heading";
+---
+<h2
+  data-element={id}
+  class={`section-heading ${variant}`}
+  id={target ? id : undefined}
+  tabindex={target ? "-1" : undefined}
+><slot /></h2>

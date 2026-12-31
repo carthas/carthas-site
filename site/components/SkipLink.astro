@@ -1,0 +1,11 @@
+---
+import { titleId } from "../elements.ts";
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  screen: string;
+}
+const { screen } = Astro.props;
+---
+<a data-element={`${screen}.skip-link`} class="skip-link" href={link(`#${titleId(screen)}`)}>{words("common.skip-link")}</a>

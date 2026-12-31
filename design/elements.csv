@@ -1,0 +1,301 @@
+element,kind,component,order,shows,when_shown
+home.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+home.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+home.menu-work,control,menu-link.bar,3,fixed label Work,all
+home.menu-services,control,menu-link.bar,4,fixed label Services,all
+home.menu-about,control,menu-link.bar,5,fixed label About,all
+home.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+home.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+home.headline,heading,page-heading.display,8,fixed text: what the visitor gains,all
+home.intro,text,text-block.intro,9,"fixed text: what Carthas builds, in one sentence",all
+home.get-started,control,primary-button.link,10,fixed label Get started,all
+home.hall,picture,hall-picture.moving,11,"one drawing: Silk current in its still form, which the motion file brings to life when ready",all
+home.pause,control,round-button.pause,12,"picture only: a pause sign while the picture moves, a play sign while it is paused; spoken label from the copy deck. There only while the picture can move",full full-rest full-paused long-data
+home.service-first,control,large-link.statement,13,fixed label the first service statement,all
+home.service-second,control,large-link.statement,14,fixed label the second service statement,all
+home.see-our-work,control,text-link.action,15,fixed label See our work,all
+home.closing-question,heading,section-heading.statement,16,fixed text: the closing question,all
+home.closing-get-started,control,primary-button.link,17,fixed label Get started,all
+home.copyright,text,page-footer.page text-block.small,18,fixed text: © Carthas,all
+home.footer-privacy,control,text-link.bar,19,fixed label Privacy,all
+home.footer-apps,control,text-link.bar,20,fixed label Apps; left out until at least one app is marked listed,all
+home.footer-email,control,text-link.bar,21,"site.email, as a mail link",all
+work.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+work.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+work.menu-work,control,menu-link.bar,3,fixed label Work,all
+work.menu-services,control,menu-link.bar,4,fixed label Services,all
+work.menu-about,control,menu-link.bar,5,fixed label About,all
+work.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+work.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+work.title,heading,page-heading.title,8,fixed text: Work,all
+work.intro,text,text-block.intro,9,fixed text: one line on what these projects are,all
+work.project-case-study,control,project-row.number large-link.project,10,project.name; repeats for each working project in project.order,all
+work.project-problem,text,text-block.quiet,11,project.problem; repeats under its project.name,all
+work.project-number,text,number.compact,12,"project.numbers[0], value and label; repeats under its project.problem",full long-data
+work.project-preview,control,project-row.planning large-link.project,13,"project.name; repeats for each project in planning, in its place in project.order",full long-data
+work.project-status,text,status-label.row,14,"project.status, shown as In planning, in place of a number",full long-data
+work.copyright,text,page-footer.page text-block.small,15,fixed text: © Carthas,all
+work.footer-privacy,control,text-link.bar,16,fixed label Privacy,all
+work.footer-apps,control,text-link.bar,17,fixed label Apps; left out until at least one app is marked listed,all
+work.footer-email,control,text-link.bar,18,"site.email, as a mail link",all
+case-study.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+case-study.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+case-study.menu-work,control,menu-link.bar,3,fixed label Work,all
+case-study.menu-services,control,menu-link.bar,4,fixed label Services,all
+case-study.menu-about,control,menu-link.bar,5,fixed label About,all
+case-study.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+case-study.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+case-study.title,heading,page-heading.title,8,"project.title, which names the problem solved",all
+case-study.name,text,text-block.name,9,"project.name, the words that the visitor followed on Work",all
+case-study.ownership,text,text-block.quiet,10,"project.ownership, such as our own project; it also says so when the project works with the site or name of others who did not make it",all
+case-study.availability,text,text-block.quiet,11,"project.availability: where the project can be had, such as It is not in an app store",all
+case-study.numbers,text,number.large,12,"project.numbers[], one to three, each a value and its label",full long-data
+case-study.numbers-measured,text,text-block.note,13,one line from project.measured_on and project.measured_note: when and how project.numbers[] were measured,full long-data
+case-study.problem-heading,heading,section-heading.quiet,14,fixed text: heading,all
+case-study.problem,text,text-block.paragraph,15,"project.problem_text: the time lost, errors or waiting",all
+case-study.limits-heading,heading,section-heading.quiet,16,fixed text: heading,all
+case-study.limits,text,text-block.paragraph,17,project.limits: what the work had to fit,all
+case-study.built-heading,heading,section-heading.quiet,18,fixed text: heading,all
+case-study.diagram,picture,diagram.wide diagram.tall,19,"project.diagram, a drawn system diagram with its spoken description",all
+case-study.pictures,picture,picture-box.app-screen,20,"Three whole app screens after permission only, with captions and descriptions; no place reserved at opening.",full-pictures loading partial
+case-study.decisions,text,pair-list.decisions,21,project.decisions[]: each main choice and its reason,all
+case-study.result-heading,heading,section-heading.quiet,22,fixed text: heading,all
+case-study.result,text,text-block.paragraph,23,"project.result: what changed, before and after, and for whom",all
+case-study.meaning-heading,heading,section-heading.quiet,24,fixed text: What this means for a team,all
+case-study.meaning,text,text-block.paragraph,25,project.meaning: which rules of this project fit the work of a business owner’s team; it claims no client and no result,all
+case-study.stack-heading,heading,section-heading.quiet,26,fixed text: heading,all
+case-study.stack,text,text-block.body,27,project.stack[],all
+case-study.source-link,control,text-link.action,28,"project.source_url, as a link to the source; left out for a project whose source is not public",full long-data
+case-study.next-case-study,control,text-block.quiet large-link.project,29,the project.name of the next working project in project.order; the last leads to the first. Left out while only one case study exists,all
+case-study.closing-question,heading,section-heading.statement,30,fixed text: the closing question,all
+case-study.get-started,control,primary-button.link,31,fixed label Get started,all
+case-study.closing-email,control,text-link.bar,32,"site.email, as a mail link",all
+case-study.copyright,text,page-footer.page text-block.small,33,fixed text: © Carthas,all
+case-study.footer-privacy,control,text-link.bar,34,fixed label Privacy,all
+case-study.footer-apps,control,text-link.bar,35,fixed label Apps; left out until at least one app is marked listed,all
+case-study.footer-email,control,text-link.bar,36,"site.email, as a mail link",all
+project-preview.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+project-preview.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+project-preview.menu-work,control,menu-link.bar,3,fixed label Work,all
+project-preview.menu-services,control,menu-link.bar,4,fixed label Services,all
+project-preview.menu-about,control,menu-link.bar,5,fixed label About,all
+project-preview.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+project-preview.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+project-preview.title,heading,page-heading.title,8,project.title,all
+project-preview.name,text,text-block.name,9,"project.name, the words that the visitor followed on Work",all
+project-preview.status,text,status-label.page,10,"project.status, shown as In planning",all
+project-preview.problem-heading,heading,section-heading.quiet,11,fixed text: heading,all
+project-preview.problem,text,text-block.paragraph,12,project.problem_text,all
+project-preview.planned-heading,heading,section-heading.quiet,13,fixed text: heading,all
+project-preview.planned,text,plain-list.marked text-block.quiet,14,"project.planned[] and project.planned_close: what it is planned to do, and that it does not work yet. No number, result, company or working screen",all
+project-preview.source-link,control,text-link.action,15,"project.source_url, as a link to the source; left out for a project whose source is not public",full long-data
+project-preview.closing-question,heading,section-heading.statement,16,fixed text: the closing question,all
+project-preview.get-started,control,primary-button.link,17,fixed label Get started,all
+project-preview.copyright,text,page-footer.page text-block.small,18,fixed text: © Carthas,all
+project-preview.footer-privacy,control,text-link.bar,19,fixed label Privacy,all
+project-preview.footer-apps,control,text-link.bar,20,fixed label Apps; left out until at least one app is marked listed,all
+project-preview.footer-email,control,text-link.bar,21,"site.email, as a mail link",all
+services.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+services.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+services.menu-work,control,menu-link.bar,3,fixed label Work,all
+services.menu-services,control,menu-link.bar,4,fixed label Services,all
+services.menu-about,control,menu-link.bar,5,fixed label About,all
+services.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+services.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+services.title,heading,page-heading.title,8,fixed text: page title,all
+services.service-first-heading,heading,section-heading.statement,9,"fixed text: the first service statement, as on Home",all
+services.service-first,text,text-block.body,10,"fixed text: the problem an owner has, how it is fixed and what Carthas builds",all
+services.service-second-heading,heading,section-heading.statement,11,"fixed text: the second service statement, as on Home",all
+services.service-second,text,text-block.body,12,"fixed text: the problem an owner has, how it is fixed and what Carthas builds",all
+services.without-signal,text,text-block.body,13,fixed text: one line: our apps can keep working without signal,all
+services.whole-stack,text,text-block.body,14,fixed text: one line: we build both the apps and the servers behind them,all
+services.how-heading,heading,section-heading.statement,15,fixed text: How we work,all
+services.how-plan,text,step.row,16,"fixed text: step 1, plan: a short paid planning phase",all
+services.how-build,text,step.row,17,"fixed text: step 2, build: in milestones",all
+services.how-run,text,step.row,18,"fixed text: step 3, run: hand-over or ongoing running",all
+services.fit-heading,heading,section-heading.statement,19,fixed text: heading,all
+services.fits,text,text-block.body,20,fixed text: who it fits,all
+services.does-not-fit,text,text-block.body,21,fixed text: who it does not fit,all
+services.pricing,text,text-block.body,22,"fixed text: how a project is priced, with no figure",all
+services.get-started,control,primary-button.link,23,fixed label Get started,all
+services.closing-email,control,text-link.bar,24,"site.email, as a mail link",all
+services.copyright,text,page-footer.page text-block.small,25,fixed text: © Carthas,all
+services.footer-privacy,control,text-link.bar,26,fixed label Privacy,all
+services.footer-apps,control,text-link.bar,27,fixed label Apps; left out until at least one app is marked listed,all
+services.footer-email,control,text-link.bar,28,"site.email, as a mail link",all
+about.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+about.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+about.menu-work,control,menu-link.bar,3,fixed label Work,all
+about.menu-services,control,menu-link.bar,4,fixed label Services,all
+about.menu-about,control,menu-link.bar,5,fixed label About,all
+about.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+about.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+about.title,heading,page-heading.title,8,fixed text: page title,all
+about.photo,picture,picture-box.photo,9,"The silk mark at opening, later an optional public portrait. Use the matching description.",all
+about.name,text,text-block.name,10,person.name,all
+about.story,text,text-block.paragraph,11,"Three approved paragraphs, including location. No additional background.",all
+about.skills-heading,heading,section-heading.statement,12,fixed text: heading,all
+about.skills,text,text-block.body,13,"fixed text: languages, platforms and low-latency systems",all
+about.case-study-links,control,text-block.quiet text-link.sentence,14,"project.name; one per case study, under the skills it shows",all
+about.github,control,text-link.action,15,site.github_url; left out until an address is given,full long-data
+about.linkedin,control,text-link.action,16,site.linkedin_url; left out until an address is given,full long-data
+about.get-started,control,primary-button.link,17,fixed label Get started,all
+about.closing-email,control,text-link.bar,18,"site.email, as a mail link",all
+about.copyright,text,page-footer.page text-block.small,19,fixed text: © Carthas,all
+about.footer-privacy,control,text-link.bar,20,fixed label Privacy,all
+about.footer-apps,control,text-link.bar,21,fixed label Apps; left out until at least one app is marked listed,all
+about.footer-email,control,text-link.bar,22,"site.email, as a mail link",all
+contact.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+contact.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+contact.menu-work,control,menu-link.bar,3,fixed label Work,all
+contact.menu-services,control,menu-link.bar,4,fixed label Services,all
+contact.menu-about,control,menu-link.bar,5,fixed label About,all
+contact.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+contact.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+contact.title,heading,page-heading.small,8,fixed text: Get started,all
+contact.lead,text,text-block.quiet,9,fixed text: asks what slows the team down,all
+contact.agent-note,text,contact-panel.chat text-block.hint,10,"fixed text, until the Carthas app works: an AI agent answers here and passes a summary on, and this chat is kept until the visitor or Carthas deletes it. Once the app works: an AI agent answers first, the person behind Carthas can join, and the same words on keeping",loading empty full long-data
+contact.messages,text,message-list.chat message.agent message.visitor message.person,11,"chat.messages[]: each with who wrote it (the AI agent, person.name or the visitor) and when, oldest first. The first is the greeting of the AI agent. A frame of its own that takes the keyboard focus, so the arrow keys scroll it",loading empty full long-data
+contact.joined,text,message.event,12,"Later, not at launch: person.name with the fixed words has joined, as a line between the messages; the same with has left",full long-data
+contact.writing,text,writing-dots.agent,13,"three dots in the place of the AI agent's next message; spoken as the AI agent is writing, from the copy deck",full-writing
+contact.chat-message,field,text-field.chat,14,"chat.draft, up to 4,000 characters",loading empty full long-data
+contact.chat-length,text,chat-length.left chat-length.over,15,"how many characters are left, from 3,800 of 4,000; past 4,000, how many are too many",long-data
+contact.chat-send,control,primary-button.send,16,fixed label Send; adds the message to the chat on this page,loading empty full long-data
+contact.clear-chat,control,delete-question.closed quiet-button.chat,17,"fixed label Delete this chat, with a fixed line always seen before it: this deletes the messages, and a summary the answerer already has stays. Deletes the messages from the chat service, the phone of the answerer and this browser, after asking once",full long-data
+contact.clear-question,text,delete-question.open,18,"fixed text: asks whether to delete this chat, and says that a summary the answerer already has stays",full-delete
+contact.clear-confirm,control,quiet-button.chat,19,fixed label Delete,full-delete
+contact.clear-keep,control,quiet-button.chat,20,fixed label Keep,full-delete
+contact.app-link,control,text-link.action,21,"fixed label the Carthas app, where the person behind Carthas follows this chat; left out until that app has a case study",loading empty full long-data
+contact.offline,text,contact-panel.form notice-line.offline,22,"fixed text: the chat is offline, and a message left here gets a reply. The only words for every failure. Left out in offline-no-script, and before the chat is launched",offline
+contact.prompts,text,text-block.note,23,fixed text: what slows your team down; how you do it today; who does the work and on which devices; then timeline and budget range if known,offline
+contact.name-problem,text,field-problem.beside,24,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write your name. It stands after the field's label and before the field",offline
+contact.name,field,text-field.line,25,message.name,offline
+contact.email-problem,text,field-problem.beside,26,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write an email address with an @. It stands after the field's label and before the field",offline
+contact.email,field,text-field.line,27,message.email,offline
+contact.message-problem,text,field-problem.beside,28,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write a message; or, past 4,000 characters, by how many to shorten it. It stands after the field's label and before the field",offline
+contact.message,field,text-field.area,29,message.text; it holds any words the chat could not send,offline
+contact.trap,field,unseen-field.form,30,"message.website, an empty field no person sees or hears; a filled one marks a robot",offline
+contact.send,control,primary-button.send,31,fixed label Send,offline
+contact.send-problem,text,notice-line.send-problem,32,"fixed text: sending is offline, the words are still here, send again or write an email. Left out until a Send fails while scripts are on. No other cause is ever named",offline
+contact.reply-promise,text,text-block.hint,33,fixed text: a reply within two business days,offline
+contact.email-address,control,text-link.sentence,34,"site.email, as a mail link",all
+contact.spoken,text,spoken-line.polite,35,"nothing to see. A line that only a screen reader meets; empty until something changes by itself, then one sentence for 10 seconds. It stands outside the chat and the form, so it still speaks while they change places",all
+contact.copyright,text,page-footer.page text-block.small,36,fixed text: © Carthas,all
+contact.footer-privacy,control,text-link.bar,37,fixed label Privacy,all
+contact.footer-apps,control,text-link.bar,38,fixed label Apps; left out until at least one app is marked listed,all
+contact.footer-email,control,text-link.bar,39,"site.email, as a mail link",all
+contact-sent.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+contact-sent.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+contact-sent.menu-work,control,menu-link.bar,3,fixed label Work,all
+contact-sent.menu-services,control,menu-link.bar,4,fixed label Services,all
+contact-sent.menu-about,control,menu-link.bar,5,fixed label About,all
+contact-sent.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+contact-sent.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+contact-sent.title,heading,page-heading.title,8,fixed text: the message arrived,all
+contact-sent.reply-promise,text,text-block.intro,9,fixed text: a reply within two business days,all
+contact-sent.work-link,control,text-link.action,10,fixed label Work,all
+contact-sent.home-link,control,text-link.action,11,fixed label Home,all
+contact-sent.copyright,text,page-footer.page text-block.small,12,fixed text: © Carthas,all
+contact-sent.footer-privacy,control,text-link.bar,13,fixed label Privacy,all
+contact-sent.footer-apps,control,text-link.bar,14,fixed label Apps; left out until at least one app is marked listed,all
+contact-sent.footer-email,control,text-link.bar,15,"site.email, as a mail link",all
+contact-failed.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+contact-failed.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+contact-failed.menu-work,control,menu-link.bar,3,fixed label Work,all
+contact-failed.menu-services,control,menu-link.bar,4,fixed label Services,all
+contact-failed.menu-about,control,menu-link.bar,5,fixed label About,all
+contact-failed.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+contact-failed.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+contact-failed.title,heading,page-heading.title,8,fixed text: the message was not sent,all
+contact-failed.reason,text,notice-line.send-problem,9,"message.failure: which field to fix, or that sending is offline. No other cause is ever named",all
+contact-failed.name,field,text-field.line,10,"message.name, as typed",all
+contact-failed.email,field,text-field.line,11,"message.email, as typed",all
+contact-failed.message,field,text-field.area,12,"message.text, as typed",all
+contact-failed.trap,field,unseen-field.form,13,"message.website, an empty field no person sees or hears",all
+contact-failed.send-again,control,primary-button.send,14,fixed label Send again,all
+contact-failed.email-address,control,text-link.sentence,15,"site.email, as a mail link",all
+contact-failed.copyright,text,page-footer.page text-block.small,16,fixed text: © Carthas,all
+contact-failed.footer-privacy,control,text-link.bar,17,fixed label Privacy,all
+contact-failed.footer-apps,control,text-link.bar,18,fixed label Apps; left out until at least one app is marked listed,all
+contact-failed.footer-email,control,text-link.bar,19,"site.email, as a mail link",all
+privacy.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+privacy.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+privacy.menu-work,control,menu-link.bar,3,fixed label Work,all
+privacy.menu-services,control,menu-link.bar,4,fixed label Services,all
+privacy.menu-about,control,menu-link.bar,5,fixed label About,all
+privacy.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+privacy.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+privacy.title,heading,page-heading.title,8,fixed text: page title,all
+privacy.statement,text,section-heading.reading text-block.body text-link.sentence,9,"Three sections, each with its own second-level heading, then the contact address and policy date.",all
+privacy.email-address,control,text-link.sentence,10,"site.email, as a mail link",all
+privacy.effective-date,text,text-block.note,11,site.privacy_date,all
+privacy.copyright,text,page-footer.page text-block.small,12,fixed text: © Carthas,all
+privacy.footer-privacy,control,text-link.bar,13,fixed label Privacy,all
+privacy.footer-apps,control,text-link.bar,14,fixed label Apps; left out until at least one app is marked listed,all
+privacy.footer-email,control,text-link.bar,15,"site.email, as a mail link",all
+not-found.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+not-found.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+not-found.menu-work,control,menu-link.bar,3,fixed label Work,all
+not-found.menu-services,control,menu-link.bar,4,fixed label Services,all
+not-found.menu-about,control,menu-link.bar,5,fixed label About,all
+not-found.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+not-found.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+not-found.title,heading,page-heading.title,8,fixed text: one line: this page does not exist,all
+not-found.home-link,control,text-link.action,9,fixed label Home,all
+not-found.work-link,control,text-link.action,10,fixed label Work,all
+not-found.contact-link,control,text-link.action,11,fixed label Contact,all
+not-found.copyright,text,page-footer.page text-block.small,12,fixed text: © Carthas,all
+not-found.footer-privacy,control,text-link.bar,13,fixed label Privacy,all
+not-found.footer-apps,control,text-link.bar,14,fixed label Apps; left out until at least one app is marked listed,all
+not-found.footer-email,control,text-link.bar,15,"site.email, as a mail link",all
+apps.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+apps.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+apps.menu-work,control,menu-link.bar,3,fixed label Work,all
+apps.menu-services,control,menu-link.bar,4,fixed label Services,all
+apps.menu-about,control,menu-link.bar,5,fixed label About,all
+apps.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+apps.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+apps.title,heading,page-heading.title,8,fixed text: Apps,all
+apps.app-name,text,section-heading.statement,9,app.name; repeats for each app marked listed,all
+apps.app-purpose,text,text-block.quiet,10,app.purpose; repeats under its app.name,all
+apps.app-store,control,text-link.action,11,app.app_store_url; left out for an app not in that store,all
+apps.google-play,control,text-link.action,12,app.google_play_url; left out for an app not in that store,all
+apps.support-link,control,text-link.action,13,fixed label Support,all
+apps.privacy-link,control,text-link.action,14,fixed label Privacy policy,all
+apps.copyright,text,page-footer.page text-block.small,15,fixed text: © Carthas,all
+apps.footer-privacy,control,text-link.bar,16,fixed label Privacy,all
+apps.footer-apps,control,text-link.bar,17,fixed label Apps; left out until at least one app is marked listed,all
+apps.footer-email,control,text-link.bar,18,"site.email, as a mail link",all
+app-privacy.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+app-privacy.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+app-privacy.menu-work,control,menu-link.bar,3,fixed label Work,all
+app-privacy.menu-services,control,menu-link.bar,4,fixed label Services,all
+app-privacy.menu-about,control,menu-link.bar,5,fixed label About,all
+app-privacy.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+app-privacy.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+app-privacy.title,heading,page-heading.title,8,app.name with the fixed words privacy policy,all
+app-privacy.collects,text,text-block.body,9,app.collects,all
+app-privacy.goes-to,text,text-block.body,10,app.goes_to: where it goes and who receives it,all
+app-privacy.delete,text,text-block.body,11,app.delete: how to have it deleted,all
+app-privacy.email-address,control,text-link.sentence,12,"site.support_email, as a mail link",all
+app-privacy.effective-date,text,text-block.note,13,app.privacy_date,all
+app-privacy.copyright,text,page-footer.page text-block.small,14,fixed text: © Carthas,all
+app-privacy.footer-privacy,control,text-link.bar,15,fixed label Privacy,all
+app-privacy.footer-apps,control,text-link.bar,16,fixed label Apps; left out until at least one app is marked listed,all
+app-privacy.footer-email,control,text-link.bar,17,"site.email, as a mail link",all
+app-support.skip-link,control,skip-link.page,1,fixed label Skip to content; seen only while it has keyboard focus,all
+app-support.brand,control,top-bar.page brand-link.bar,2,the diamond C and the CARTHAS banner; leads to Home,all
+app-support.menu-work,control,menu-link.bar,3,fixed label Work,all
+app-support.menu-services,control,menu-link.bar,4,fixed label Services,all
+app-support.menu-about,control,menu-link.bar,5,fixed label About,all
+app-support.menu-contact,control,menu-link.bar,6,fixed label Contact,all
+app-support.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
+app-support.title,heading,page-heading.title,8,app.name with the fixed word support,all
+app-support.purpose,text,text-block.intro,9,app.purpose,all
+app-support.questions,text,pair-list.questions,10,app.questions[]: each question and its answer,all
+app-support.devices,text,text-block.body,11,app.devices,all
+app-support.email-address,control,text-link.sentence,12,"site.support_email, as a mail link",all
+app-support.copyright,text,page-footer.page text-block.small,13,fixed text: © Carthas,all
+app-support.footer-privacy,control,text-link.bar,14,fixed label Privacy,all
+app-support.footer-apps,control,text-link.bar,15,fixed label Apps; left out until at least one app is marked listed,all
+app-support.footer-email,control,text-link.bar,16,"site.email, as a mail link",all

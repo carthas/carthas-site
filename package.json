@@ -1,0 +1,13 @@
+{
+  "name": "carthas-site",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.24.0" },
+  "dependencies": { "astro": "7.5.5" },
+  "devDependencies": {
+    "@astrojs/check": "0.9.12",
+    "@astrojs/compiler-rs": "0.6.0",
+    "@types/node": "24.19.5",
+    "typescript": "6.0.3"
+  }
+}

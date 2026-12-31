@@ -1,0 +1,6 @@
+.hero {gap:var(--space-7);padding-top:var(--space-11)}
+.hero h1 {max-width:var(--size-column-work)}
+.hero .hall-picture {width:100%;margin-block:var(--space-5)}
+.hero .hall-picture>[role=img] {height:100%;width:100%}
+.lines .action {margin-top:var(--space-7)}
+.lines .blend:not(:hover,:active) {color:color-mix(in srgb,var(--color-text-primary) var(--strength),var(--color-text-secondary))}

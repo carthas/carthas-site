@@ -1,0 +1,170 @@
+id,from,element,how,to,condition,back_goes_to,deep_link,if_target_missing
+launch,launch,,push,home,,leaves the site,,no: Home always exists
+home-brand,home,home.brand,push,home,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-menu-work,home,home.menu-work,push,work,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-menu-services,home,home.menu-services,push,services,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-menu-about,home,home.menu-about,push,about,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-menu-contact,home,home.menu-contact,push,contact,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-get-started,home,home.get-started,push,contact,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-service-first,home,home.service-first,push,services,opens at the first service,home,,"no: every build holds this page, and the link check stops a build without it"
+home-service-second,home,home.service-second,push,services,opens at the second service,home,,"no: every build holds this page, and the link check stops a build without it"
+home-see-our-work,home,home.see-our-work,push,work,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-closing-get-started,home,home.closing-get-started,push,contact,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-footer-privacy,home,home.footer-privacy,push,privacy,,home,,"no: every build holds this page, and the link check stops a build without it"
+home-footer-apps,home,home.footer-apps,push,apps,at least one app is marked listed,home,,no: the link and the page are built together or not at all
+home-footer-email,home,home.footer-email,outside,home,,home,,"opens the mail program; with none set up, the address stays readable and can be copied"
+work-brand,work,work.brand,push,home,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-menu-work,work,work.menu-work,push,work,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-menu-services,work,work.menu-services,push,services,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-menu-about,work,work.menu-about,push,about,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-menu-contact,work,work.menu-contact,push,contact,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-project-case-study,work,work.project-case-study,push,case-study,,work,,"no: the row is drawn from the published project itself, so its page exists"
+work-project-preview,work,work.project-preview,push,project-preview,the project is published,work,,"no: the row is drawn from the published project itself, so its page exists"
+work-footer-privacy,work,work.footer-privacy,push,privacy,,work,,"no: every build holds this page, and the link check stops a build without it"
+work-footer-apps,work,work.footer-apps,push,apps,at least one app is marked listed,work,,no: the link and the page are built together or not at all
+work-footer-email,work,work.footer-email,outside,work,,work,,"opens the mail program; with none set up, the address stays readable and can be copied"
+case-study-brand,case-study,case-study.brand,push,home,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-menu-work,case-study,case-study.menu-work,push,work,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-menu-services,case-study,case-study.menu-services,push,services,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-menu-about,case-study,case-study.menu-about,push,about,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-menu-contact,case-study,case-study.menu-contact,push,contact,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-source-link,case-study,case-study.source-link,outside,case-study,the source is public,case-study,,the code host shows its own page; the monthly link check reports it
+case-study-next-case-study,case-study,case-study.next-case-study,push,case-study,two or more case studies are published,case-study,,"no: the row is drawn from the published project itself, so its page exists"
+case-study-get-started,case-study,case-study.get-started,push,contact,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-closing-email,case-study,case-study.closing-email,outside,case-study,,case-study,,"opens the mail program; with none set up, the address stays readable and can be copied"
+case-study-footer-privacy,case-study,case-study.footer-privacy,push,privacy,,case-study,,"no: every build holds this page, and the link check stops a build without it"
+case-study-footer-apps,case-study,case-study.footer-apps,push,apps,at least one app is marked listed,case-study,,no: the link and the page are built together or not at all
+case-study-footer-email,case-study,case-study.footer-email,outside,case-study,,case-study,,"opens the mail program; with none set up, the address stays readable and can be copied"
+project-preview-brand,project-preview,project-preview.brand,push,home,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-menu-work,project-preview,project-preview.menu-work,push,work,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-menu-services,project-preview,project-preview.menu-services,push,services,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-menu-about,project-preview,project-preview.menu-about,push,about,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-menu-contact,project-preview,project-preview.menu-contact,push,contact,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-source-link,project-preview,project-preview.source-link,outside,project-preview,the source is public,project-preview,,the code host shows its own page; the monthly link check reports it
+project-preview-get-started,project-preview,project-preview.get-started,push,contact,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-footer-privacy,project-preview,project-preview.footer-privacy,push,privacy,,project-preview,,"no: every build holds this page, and the link check stops a build without it"
+project-preview-footer-apps,project-preview,project-preview.footer-apps,push,apps,at least one app is marked listed,project-preview,,no: the link and the page are built together or not at all
+project-preview-footer-email,project-preview,project-preview.footer-email,outside,project-preview,,project-preview,,"opens the mail program; with none set up, the address stays readable and can be copied"
+services-brand,services,services.brand,push,home,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-menu-work,services,services.menu-work,push,work,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-menu-services,services,services.menu-services,push,services,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-menu-about,services,services.menu-about,push,about,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-menu-contact,services,services.menu-contact,push,contact,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-get-started,services,services.get-started,push,contact,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-closing-email,services,services.closing-email,outside,services,,services,,"opens the mail program; with none set up, the address stays readable and can be copied"
+services-footer-privacy,services,services.footer-privacy,push,privacy,,services,,"no: every build holds this page, and the link check stops a build without it"
+services-footer-apps,services,services.footer-apps,push,apps,at least one app is marked listed,services,,no: the link and the page are built together or not at all
+services-footer-email,services,services.footer-email,outside,services,,services,,"opens the mail program; with none set up, the address stays readable and can be copied"
+about-brand,about,about.brand,push,home,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-menu-work,about,about.menu-work,push,work,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-menu-services,about,about.menu-services,push,services,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-menu-about,about,about.menu-about,push,about,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-menu-contact,about,about.menu-contact,push,contact,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-case-study-links,about,about.case-study-links,push,case-study,,about,,"no: the row is drawn from the published project itself, so its page exists"
+about-github,about,about.github,outside,about,an address is given,about,,GitHub shows its own page; the monthly link check reports it
+about-linkedin,about,about.linkedin,outside,about,an address is given,about,,LinkedIn shows its own page; the monthly link check reports it
+about-get-started,about,about.get-started,push,contact,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-closing-email,about,about.closing-email,outside,about,,about,,"opens the mail program; with none set up, the address stays readable and can be copied"
+about-footer-privacy,about,about.footer-privacy,push,privacy,,about,,"no: every build holds this page, and the link check stops a build without it"
+about-footer-apps,about,about.footer-apps,push,apps,at least one app is marked listed,about,,no: the link and the page are built together or not at all
+about-footer-email,about,about.footer-email,outside,about,,about,,"opens the mail program; with none set up, the address stays readable and can be copied"
+contact-brand,contact,contact.brand,push,home,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-menu-work,contact,contact.menu-work,push,work,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-menu-services,contact,contact.menu-services,push,services,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-menu-about,contact,contact.menu-about,push,about,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-menu-contact,contact,contact.menu-contact,push,contact,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-app-link,contact,contact.app-link,push,case-study,the Carthas app has a case study,contact,,"no: the row is drawn from the published project itself, so its page exists"
+contact-send,contact,contact.send,push,contact-sent,the message was accepted,contact,,no: the page is part of every build
+contact-send-refused,contact,contact.send,push,contact-failed,"without the script, the form handler refuses the message or cannot deliver it",contact,,no: it is the answer to the post itself
+contact-email-address,contact,contact.email-address,outside,contact,,contact,,"opens the mail program; with none set up, the address stays readable and can be copied"
+contact-footer-privacy,contact,contact.footer-privacy,push,privacy,,contact,,"no: every build holds this page, and the link check stops a build without it"
+contact-footer-apps,contact,contact.footer-apps,push,apps,at least one app is marked listed,contact,,no: the link and the page are built together or not at all
+contact-footer-email,contact,contact.footer-email,outside,contact,,contact,,"opens the mail program; with none set up, the address stays readable and can be copied"
+contact-sent-brand,contact-sent,contact-sent.brand,push,home,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-menu-work,contact-sent,contact-sent.menu-work,push,work,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-menu-services,contact-sent,contact-sent.menu-services,push,services,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-menu-about,contact-sent,contact-sent.menu-about,push,about,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-menu-contact,contact-sent,contact-sent.menu-contact,push,contact,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-work-link,contact-sent,contact-sent.work-link,push,work,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-home-link,contact-sent,contact-sent.home-link,push,home,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-footer-privacy,contact-sent,contact-sent.footer-privacy,push,privacy,,contact-sent,,"no: every build holds this page, and the link check stops a build without it"
+contact-sent-footer-apps,contact-sent,contact-sent.footer-apps,push,apps,at least one app is marked listed,contact-sent,,no: the link and the page are built together or not at all
+contact-sent-footer-email,contact-sent,contact-sent.footer-email,outside,contact-sent,,contact-sent,,"opens the mail program; with none set up, the address stays readable and can be copied"
+contact-failed-brand,contact-failed,contact-failed.brand,push,home,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-menu-work,contact-failed,contact-failed.menu-work,push,work,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-menu-services,contact-failed,contact-failed.menu-services,push,services,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-menu-about,contact-failed,contact-failed.menu-about,push,about,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-menu-contact,contact-failed,contact-failed.menu-contact,push,contact,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-send-again,contact-failed,contact-failed.send-again,push,contact-sent,the message was accepted,contact-failed,,no: the page is part of every build
+contact-failed-send-again-refused,contact-failed,contact-failed.send-again,push,contact-failed,it failed again,contact-failed,,no: it is the answer to the post itself
+contact-failed-email-address,contact-failed,contact-failed.email-address,outside,contact-failed,,contact-failed,,"opens the mail program; with none set up, the address stays readable and can be copied"
+contact-failed-footer-privacy,contact-failed,contact-failed.footer-privacy,push,privacy,,contact-failed,,"no: every build holds this page, and the link check stops a build without it"
+contact-failed-footer-apps,contact-failed,contact-failed.footer-apps,push,apps,at least one app is marked listed,contact-failed,,no: the link and the page are built together or not at all
+contact-failed-footer-email,contact-failed,contact-failed.footer-email,outside,contact-failed,,contact-failed,,"opens the mail program; with none set up, the address stays readable and can be copied"
+privacy-brand,privacy,privacy.brand,push,home,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-menu-work,privacy,privacy.menu-work,push,work,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-menu-services,privacy,privacy.menu-services,push,services,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-menu-about,privacy,privacy.menu-about,push,about,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-menu-contact,privacy,privacy.menu-contact,push,contact,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-email-address,privacy,privacy.email-address,outside,privacy,,privacy,,"opens the mail program; with none set up, the address stays readable and can be copied"
+privacy-footer-privacy,privacy,privacy.footer-privacy,push,privacy,,privacy,,"no: every build holds this page, and the link check stops a build without it"
+privacy-footer-apps,privacy,privacy.footer-apps,push,apps,at least one app is marked listed,privacy,,no: the link and the page are built together or not at all
+privacy-footer-email,privacy,privacy.footer-email,outside,privacy,,privacy,,"opens the mail program; with none set up, the address stays readable and can be copied"
+not-found-brand,not-found,not-found.brand,push,home,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-menu-work,not-found,not-found.menu-work,push,work,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-menu-services,not-found,not-found.menu-services,push,services,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-menu-about,not-found,not-found.menu-about,push,about,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-menu-contact,not-found,not-found.menu-contact,push,contact,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-home-link,not-found,not-found.home-link,push,home,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-work-link,not-found,not-found.work-link,push,work,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-contact-link,not-found,not-found.contact-link,push,contact,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-footer-privacy,not-found,not-found.footer-privacy,push,privacy,,not-found,,"no: every build holds this page, and the link check stops a build without it"
+not-found-footer-apps,not-found,not-found.footer-apps,push,apps,at least one app is marked listed,not-found,,no: the link and the page are built together or not at all
+not-found-footer-email,not-found,not-found.footer-email,outside,not-found,,not-found,,"opens the mail program; with none set up, the address stays readable and can be copied"
+apps-brand,apps,apps.brand,push,home,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-menu-work,apps,apps.menu-work,push,work,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-menu-services,apps,apps.menu-services,push,services,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-menu-about,apps,apps.menu-about,push,about,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-menu-contact,apps,apps.menu-contact,push,contact,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-app-store,apps,apps.app-store,outside,apps,the app is in the App Store,apps,,the store shows its own page
+apps-google-play,apps,apps.google-play,outside,apps,the app is in Google Play,apps,,the store shows its own page
+apps-support-link,apps,apps.support-link,push,app-support,,apps,,no: a listed app without a support page stops the build
+apps-privacy-link,apps,apps.privacy-link,push,app-privacy,,apps,,no: a listed app without a privacy page stops the build
+apps-footer-privacy,apps,apps.footer-privacy,push,privacy,,apps,,"no: every build holds this page, and the link check stops a build without it"
+apps-footer-apps,apps,apps.footer-apps,push,apps,at least one app is marked listed,apps,,no: the link and the page are built together or not at all
+apps-footer-email,apps,apps.footer-email,outside,apps,,apps,,"opens the mail program; with none set up, the address stays readable and can be copied"
+app-privacy-brand,app-privacy,app-privacy.brand,push,home,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-menu-work,app-privacy,app-privacy.menu-work,push,work,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-menu-services,app-privacy,app-privacy.menu-services,push,services,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-menu-about,app-privacy,app-privacy.menu-about,push,about,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-menu-contact,app-privacy,app-privacy.menu-contact,push,contact,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-email-address,app-privacy,app-privacy.email-address,outside,app-privacy,,app-privacy,,"opens the mail program; with none set up, the address stays readable and can be copied"
+app-privacy-footer-privacy,app-privacy,app-privacy.footer-privacy,push,privacy,,app-privacy,,"no: every build holds this page, and the link check stops a build without it"
+app-privacy-footer-apps,app-privacy,app-privacy.footer-apps,push,apps,at least one app is marked listed,app-privacy,,no: the link and the page are built together or not at all
+app-privacy-footer-email,app-privacy,app-privacy.footer-email,outside,app-privacy,,app-privacy,,"opens the mail program; with none set up, the address stays readable and can be copied"
+app-support-brand,app-support,app-support.brand,push,home,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-menu-work,app-support,app-support.menu-work,push,work,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-menu-services,app-support,app-support.menu-services,push,services,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-menu-about,app-support,app-support.menu-about,push,about,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-menu-contact,app-support,app-support.menu-contact,push,contact,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-email-address,app-support,app-support.email-address,outside,app-support,,app-support,,"opens the mail program; with none set up, the address stays readable and can be copied"
+app-support-footer-privacy,app-support,app-support.footer-privacy,push,privacy,,app-support,,"no: every build holds this page, and the link check stops a build without it"
+app-support-footer-apps,app-support,app-support.footer-apps,push,apps,at least one app is marked listed,app-support,,no: the link and the page are built together or not at all
+app-support-footer-email,app-support,app-support.footer-email,outside,app-support,,app-support,,"opens the mail program; with none set up, the address stays readable and can be copied"
+address-home,deep-link,,push,home,,leaves the site,https://carthas.com/,no: every build holds this page
+address-work,deep-link,,push,work,,leaves the site,https://carthas.com/work/,no: every build holds this page
+address-case-study,deep-link,,push,case-study,,leaves the site,https://carthas.com/work/<slug>/ of a working project,not-found
+address-project-preview,deep-link,,push,project-preview,,leaves the site,https://carthas.com/work/<slug>/ of a project in planning,not-found
+address-services,deep-link,,push,services,,leaves the site,https://carthas.com/services/,no: every build holds this page
+address-about,deep-link,,push,about,,leaves the site,https://carthas.com/about/,no: every build holds this page
+address-contact,deep-link,,push,contact,,leaves the site,https://carthas.com/contact/,no: every build holds this page
+address-contact-sent,deep-link,,push,contact-sent,,leaves the site,https://carthas.com/contact/sent/,no: every build holds this page
+address-privacy,deep-link,,push,privacy,,leaves the site,https://carthas.com/privacy/,no: every build holds this page
+address-not-found,deep-link,,push,not-found,,leaves the site,https://carthas.com/<any address with no page>,no: this page is what a missing target shows
+address-apps,deep-link,,push,apps,,leaves the site,https://carthas.com/apps/,"not-found, until at least one app is marked listed"
+address-app-privacy,deep-link,,push,app-privacy,,leaves the site,https://carthas.com/apps/<app>/privacy/,not-found
+address-app-support,deep-link,,push,app-support,,leaves the site,https://carthas.com/apps/<app>/support/,not-found
+address-www,deep-link,,replace,home,"redirects with 301, keeping the path",leaves the site,https://www.carthas.com/<any path>,"not-found, when the path has no page"
+address-plain,deep-link,,replace,home,"redirects with 301, keeping the path",leaves the site,http://carthas.com/<any path>,"not-found, when the path has no page"
+address-no-slash,deep-link,,replace,home,redirects to the same address with its closing slash,leaves the site,https://carthas.com/<page without its closing slash>,"not-found, when the path has no page"
+address-form,deep-link,,replace,contact,the form address opened without a message; redirects with 303,leaves the site,https://carthas.com/api/contact,no: Contact always exists

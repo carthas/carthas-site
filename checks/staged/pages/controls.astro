@@ -1,0 +1,32 @@
+---
+import PageFooter from "../../../site/components/PageFooter.astro";
+import PageHeading from "../../../site/components/PageHeading.astro";
+import PrimaryLink from "../../../site/components/PrimaryLink.astro";
+import ProjectLink from "../../../site/components/ProjectLink.astro";
+import QuietButton from "../../../site/components/QuietButton.astro";
+import SendButton from "../../../site/components/SendButton.astro";
+import SkipLink from "../../../site/components/SkipLink.astro";
+import StatementLink from "../../../site/components/StatementLink.astro";
+import TextBlock from "../../../site/components/TextBlock.astro";
+import TopBar from "../../../site/components/TopBar.astro";
+import { words } from "../../../site/words.ts";
+import reader from "../../../design/content/work/lesswrong-reader/index.json" with { type: "json" };
+import preview from "../../../design/content/work/home-inspection-app/index.json" with { type: "json" };
+import { input } from "../input.ts";
+
+export const partial = true;
+---
+<SkipLink screen="home" />
+<TopBar screen="home" />
+<PageHeading screen="home">{words("home.headline")}</PageHeading>
+<StatementLink which="first" />
+<StatementLink which="second" />
+<PrimaryLink id="home.get-started" />
+<SendButton id="contact.chat-send" />
+<SendButton id="contact.send" loading />
+<SendButton id="contact-failed.send-again" />
+<QuietButton id="contact.clear-confirm" loading />
+<QuietButton id="contact.clear-keep" loading />
+<ProjectLink id="work.project-preview" project={preview} />
+<TextBlock id="case-study.problem" variant="paragraph">{reader.problem_text}</TextBlock>
+<PageFooter screen="home" email={input.longestEmail} />

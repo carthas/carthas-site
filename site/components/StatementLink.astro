@@ -1,0 +1,16 @@
+---
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  which: "first" | "second";
+  muted?: boolean;
+}
+const { which, muted = false } = Astro.props;
+const id = `home.service-${which}` as const;
+---
+<a
+  data-element={id}
+  class={muted ? "large-link text-quiet" : "large-link"}
+  href={link(`/services/#services.service-${which}-heading`)}
+>{words(id)}</a>

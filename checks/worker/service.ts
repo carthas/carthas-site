@@ -1,0 +1,210 @@
+// AC-app-107/125: the control plane belongs only to the local test entrypoint.
+import { Chat, Outside, route, type Env } from "../../worker/store.ts";
+import { recover } from "../../worker/recovery.ts";
+import { eligible, Store } from "../../worker/rules.ts";
+import { day, expire, fingerprint } from "../../worker/keys.ts";
+import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
+
+// AC-app-114: capture at the log sink, not at the caller of the operation.
+const errors: unknown[][] = [];
+console.error = (...items: unknown[]) => errors.push(items);
+
+export class TestOutside extends Outside {
+  enable(balance = 1_600_000_000) {
+    this.ctx.storage.kv.put("funding", {
+      credit: 1_600_000_000,
+      balance,
+      paid: 2_000_000_000,
+      verifiedUntil: Date.now() + day,
+    });
+  }
+  held() {
+    return this.ctx.storage.kv.get<number>("held") ?? 0;
+  }
+  cap(id: string) {
+    this.ctx.storage.kv.put(`cost/${id}`, 50_000_000);
+  }
+  fail() {
+    this.ctx.storage.kv.put("fail", true);
+  }
+  lookup(key: string) {
+    if (this.ctx.storage.kv.delete("fail")) throw Error("private-store-marker");
+    return super.lookup(key);
+  }
+}
+export class TestChat extends Chat {
+  private image?: [string, unknown][];
+  private paused = false;
+  private entered = false;
+  private announce?: () => void;
+  async uploading() {
+    if (!this.entered)
+      await new Promise<void>((resolve) => {
+        this.announce = resolve;
+      });
+  }
+  async fetch(req: Request) {
+    if (req.headers.has("x-test-upload")) {
+      this.entered = true;
+      this.announce?.();
+    }
+    return super.fetch(req);
+  }
+  async alarm() {
+    if (!this.paused) await super.alarm();
+  }
+  async resume() {
+    this.paused = false;
+    await super.alarm();
+  }
+  snapshot() {
+    this.image = [...this.ctx.storage.kv.list()];
+  }
+  diagnostics() {
+    return errors;
+  }
+  corruptSearch() {
+    const kv = this.ctx.storage.kv;
+    for (const [key] of kv.list({ prefix: "detail/" }))
+      if (key.includes("/message/")) {
+        const message = kv.get<{ text: string }>(key)!;
+        kv.put(key, { ...message, text: { marker: "private-message-marker" } });
+      }
+  }
+  expireNotices() {
+    const kv = this.ctx.storage.kv;
+    while ((expire(kv, Date.now() + 61 * day) ?? Infinity) <= Date.now() + 61 * day) continue;
+  }
+  async rollBack() {
+    const storage = this.ctx.storage,
+      outside = this.env.OUTSIDE.getByName("outside");
+    const image = this.image!;
+    const target = await outside.rotate();
+    storage.transactionSync(() => {
+      for (const [key] of [...storage.kv.list()]) storage.kv.delete(key);
+      for (const [key, value] of image) storage.kv.put(key, value);
+    });
+    await recover(storage, outside, Date.now());
+    this.restartSockets();
+    delete this.image;
+    return target.history;
+  }
+  summarize(id: string, value: Summary) {
+    const store = new Store(this.ctx.storage.kv, Date.now(), crypto.randomUUID());
+    const state = store.state(id)!;
+    return this.commitSummary(
+      { id, history: store.head.history, turn: state.turn, generation: state.chat.generation },
+      value,
+    );
+  }
+  async answer(id: string, text: string) {
+    const store = new Store(this.ctx.storage.kv, Date.now(), crypto.randomUUID());
+    const job = eligible(store.state(id)!, store.head.history, store.now)!;
+    return [await this.commitAnswer(job, "first", text), await this.commitAnswer(job, "late", text)];
+  }
+  async populate(key: string, visitor: SayFrame) {
+    this.paused = true;
+    const kv = this.ctx.storage.kv,
+      outside = this.env.OUTSIDE.getByName("outside");
+    for (let i = 0; i < 19; i++) {
+      const chat = crypto.randomUUID(),
+        count = i === 0 ? 263 : 1;
+      const visitorKey = await fingerprint(i === 0 ? key : crypto.randomUUID());
+      for (let n = 0; n < count; n++) {
+        const at = Date.now() - (count - n - 1) * 6000;
+        const s = new Store(kv, at, chat);
+        const result = s.say(
+          visitorKey,
+          { key: `start/${chat}`, times: [], hash: chat },
+          { ...visitor, id: `question-${n}` },
+          "ready",
+        );
+        if (result.kind !== "done") throw Error("Fixture refused");
+        if (s.pending) s.finish(await outside.apply(s.pending));
+      }
+    }
+  }
+}
+interface TestEnv extends Env {
+  TEST_CHAT: DurableObjectNamespace<TestChat>;
+  TEST_OUTSIDE: DurableObjectNamespace<TestOutside>;
+}
+export default {
+  async fetch(req: Request, env: TestEnv) {
+    const path = new URL(req.url).pathname;
+    const chat = env.TEST_CHAT.getByName("chat"),
+      outside = env.TEST_OUTSIDE.getByName("outside");
+    switch (path) {
+      case "/uploading":
+        await chat.uploading();
+        break;
+      case "/enable":
+        await outside.enable();
+        break;
+      case "/snapshot":
+        await chat.snapshot();
+        break;
+      case "/rollback":
+        return Response.json(await chat.rollBack());
+      case "/link":
+        return Response.json(await chat.issueLink());
+      case "/summary": {
+        const { id, value } = await req.json<{ id: string; value: Summary }>();
+        return Response.json(await chat.summarize(id, value));
+      }
+      case "/answer": {
+        const { id, text } = await req.json<{ id: string; text: string }>();
+        return Response.json(await chat.answer(id, text));
+      }
+      case "/cap":
+        await outside.cap(await req.json<string>());
+        break;
+      case "/expire":
+        await chat.expireNotices();
+        break;
+      case "/fail":
+        await outside.fail();
+        await chat.corruptSearch();
+        break;
+      case "/diagnostics":
+        return Response.json(await chat.diagnostics());
+      case "/resume":
+        await chat.resume();
+        break;
+      case "/populate": {
+        const { key, visitor } = await req.json<{ key: string; visitor: SayFrame }>();
+        await chat.populate(key, visitor);
+        break;
+      }
+      case "/race": {
+        const id = await outside.nextAttempt();
+        const attempt = {
+          id,
+          kind: "start",
+          identifiedAt: Date.now(),
+          sender: "sender",
+          localSender: "local",
+          chat: "contender",
+        } as const;
+        await outside.enable(6_604_800);
+        const [first, second, history] = await Promise.all([
+          outside.reserve(attempt),
+          outside.reserve({ ...attempt, chat: "other" }),
+          chat.rollBack(),
+        ]);
+        return Response.json({
+          first,
+          second,
+          history,
+          held: await outside.held(),
+          status: await outside.status(true),
+          retry: await outside.reserve(attempt),
+          next: await outside.reserve({ ...attempt, id: id + 1 }),
+        });
+      }
+      default:
+        return route(req, env);
+    }
+    return Response.json(true);
+  },
+};

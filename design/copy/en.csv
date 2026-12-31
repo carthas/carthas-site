@@ -1,0 +1,257 @@
+key,kind,text,plural,max_length,placeholders,longest_example,notes
+common.skip-link,label,Skip to content,,30,,Skip to content,First thing Tab reaches on every page; leads to the page's heading
+common.brand,screen-reader,Carthas home,,none: spoken only,,Carthas home,The logo in the top bar. The picture itself says nothing
+common.menu-work,label,Work,,12,,Work,Top bar; also the link on the sent page and the wrong-address page
+common.menu-services,label,Services,,12,,Services,Top bar
+common.menu-about,label,About,,12,,About,Top bar
+common.menu-contact,label,Contact,,12,,Contact,Top bar; also the link on the wrong-address page
+common.footer-privacy,label,Privacy,,12,,Privacy,Footer
+common.footer-apps,label,Apps,,12,,Apps,Footer; only once an app is listed
+common.theme-switch,screen-reader,Dark theme,,none: spoken only,,Dark theme,"Never changes. The reader adds pressed or not pressed by itself, so the words must not say on or off"
+common.email-link,label,{email},,40,{email},hello@carthas.com,"The address itself, as a mail link"
+common.copyright,label,© Carthas,,20,,© Carthas,"Footer. No year, so nothing goes out of date"
+common.in-planning,label,In planning,,16,,In planning,"The status of a project that does not work yet, on Work and on its own page"
+common.reply-promise,body,We reply within two business days.,,60,,We reply within two business days.,"Under the form's Send, and on the sent page. Two business days: Monday to Friday, Pacific time"
+common.effective-date,body,In effect since {date}.,,60,{date},"In effect since September 30, 2027.","Date format: month name, day, year, such as January 15, 2027. New date on each change of the policy"
+common.share-picture,screen-reader,The Carthas diamond with the words: Take the busywork out of work.,,none: spoken only,,The Carthas diamond with the words: Take the busywork out of work.,Description of the preview picture that other sites show beside a link
+home.screen.title,title,Custom software for repeated work - Carthas,,60,,Custom software for repeated work - Carthas,"Browser tab and search results. Home has no name of its own to an outsider, so its name here says what we make"
+home.screen.description,store,"Carthas builds custom software for teams that lose time to spreadsheets, paper and retyping. Tell us what slows your team down.",,160,,"Carthas builds custom software for teams that lose time to spreadsheets, paper and retyping. Tell us what slows your team down.",Search results and link previews; 70 to 160 characters
+work.screen.title,title,Work - Carthas,,60,,Work - Carthas,"Browser tab and search results: the page's name, then Carthas"
+work.screen.description,store,"Software that Carthas has built, and software that it is planning: the problem behind each one, and what has been measured.",,160,,"Software that Carthas has built, and software that it is planning: the problem behind each one, and what has been measured.",Search results and link previews; 70 to 160 characters
+case-study.screen.title,title,{title} - Carthas,,60,{title},Keep reading when the signal drops - Carthas,"The project's own title, so it holds at most 50 characters"
+case-study.screen.description,store,{description},,160,{description},"How we built a reading app that works without signal: downloads arrive whole, updates never lose the old copy, and mistakes can be undone.",Search results and link previews; 70 to 160 characters
+project-preview.screen.title,title,{title} - Carthas,,60,{title},Answer a website visitor from your phone - Carthas,"The project's own title, so it holds at most 50 characters"
+project-preview.screen.description,store,{description},,160,{description},"An app in planning: get a notice when a chat begins on carthas.com, read a summary of what the visitor needs, and join from a phone.",Search results and link previews; 70 to 160 characters
+services.screen.title,title,Services - Carthas,,60,,Services - Carthas,"Browser tab and search results: the page's name, then Carthas"
+services.screen.description,store,"Enter each fact once, and stop chasing answers. What Carthas builds for a team, how a project runs, and when it is not a fit.",,160,,"Enter each fact once, and stop chasing answers. What Carthas builds for a team, how a project runs, and when it is not a fit.",Search results and link previews; 70 to 160 characters
+about.screen.title,title,About - Carthas,,60,,About - Carthas,"Browser tab and search results: the page's name, then Carthas"
+about.screen.description,store,"Who is behind Carthas, why it exists, and what it works with: apps for iPhone and Android, and the servers behind them.",,160,,"Who is behind Carthas, why it exists, and what it works with: apps for iPhone and Android, and the servers behind them.",Search results and link previews; 70 to 160 characters
+contact.screen.title,title,Contact - Carthas,,60,,Contact - Carthas,"Browser tab and search results: the page's name, then Carthas"
+contact.screen.description,store,"Tell us what slows your team down. Write in the chat, fill in a short form or send an email. We reply within two business days.",,160,,"Tell us what slows your team down. Write in the chat, fill in a short form or send an email. We reply within two business days.",Search results and link previews; 70 to 160 characters
+contact-sent.screen.title,title,Message sent - Carthas,,60,,Message sent - Carthas,"Browser tab and search results: the page's name, then Carthas"
+contact-sent.screen.description,store,"Your message to Carthas arrived. We reply within two business days, to the email address that you gave us.",,160,,"Your message to Carthas arrived. We reply within two business days, to the email address that you gave us.",Search results and link previews; 70 to 160 characters
+contact-failed.screen.title,title,Message not sent - Carthas,,60,,Message not sent - Carthas,"Browser tab and search results: the page's name, then Carthas"
+contact-failed.screen.description,store,"Your message to Carthas was not sent. Your words are still on the page, so you can send them again.",,160,,"Your message to Carthas was not sent. Your words are still on the page, so you can send them again.",Search results and link previews; 70 to 160 characters
+privacy.screen.title,title,Privacy - Carthas,,60,,Privacy - Carthas,"Browser tab and search results: the page's name, then Carthas"
+privacy.screen.description,store,"What carthas.com counts, what it keeps and who receives it: for a visit, for the contact form and for the chat.",,160,,"What carthas.com counts, what it keeps and who receives it: for a visit, for the contact form and for the chat.",Search results and link previews; 70 to 160 characters
+not-found.screen.title,title,Page not found - Carthas,,60,,Page not found - Carthas,"Browser tab and search results: the page's name, then Carthas"
+not-found.screen.description,store,"This page does not exist. Home, Work and Contact are one click away, and our email address is on every page.",,160,,"This page does not exist. Home, Work and Contact are one click away, and our email address is on every page.",Search results and link previews; 70 to 160 characters
+apps.screen.title,title,Apps - Carthas,,60,,Apps - Carthas,"Browser tab and search results: the page's name, then Carthas"
+apps.screen.description,store,"The apps that Carthas has in the app stores, with a support page and a privacy policy for each of them.",,160,,"The apps that Carthas has in the app stores, with a support page and a privacy policy for each of them.",Search results and link previews; 70 to 160 characters
+app-privacy.screen.title,title,{app} privacy policy - Carthas,,60,{app},LessWrong Reader privacy policy - Carthas,"Browser tab and search results: the page's name, then Carthas"
+app-privacy.screen.description,store,"What {app} collects, where it goes, who receives it and how to have it deleted.",,160,{app},"What LessWrong Reader collects, where it goes, who receives it and how to have it deleted.",Search results and link previews; 70 to 160 characters
+app-support.screen.title,title,{app} support - Carthas,,60,{app},LessWrong Reader support - Carthas,"Browser tab and search results: the page's name, then Carthas"
+app-support.screen.description,store,"Help with {app}: common questions with answers, the devices it runs on, and the address to write to.",,160,{app},"Help with LessWrong Reader: common questions with answers, the devices it runs on, and the address to write to.",Search results and link previews; 70 to 160 characters
+home.headline,title,Take the busywork out of work.,,40,,Take the busywork out of work.,Approved with the One column page
+home.intro,body,"Carthas builds custom software that replaces spreadsheets, paper and retyping.",,110,,"Carthas builds custom software that replaces spreadsheets, paper and retyping.",Approved with the One column page
+home.get-started,button,Get started,,16,,Get started,Leads to Contact
+home.hall,screen-reader,"Drawing: loose papers and strands of silk flow into the Carthas diamond and come out as one finished, checked record.",,none: spoken only,,"Drawing: loose papers and strands of silk flow into the Carthas diamond and come out as one finished, checked record.","One description for the whole picture, moving or still. Its parts say nothing"
+home.pause.pause,screen-reader,Pause the animation,,none: spoken only,,Pause the animation,While the picture moves
+home.pause.play,screen-reader,Play the animation,,none: spoken only,,Play the animation,While the picture is paused
+home.service-first,label,One reference.,,28,,One reference.,Same words on Home and Services
+home.service-second,label,Focus on what matters.,,28,,Focus on what matters.,Link to the second service on Services. Approved. The same words as services.service-second-heading
+home.see-our-work,label,See our work,,20,,See our work,The owner's words. Leads to Work; Home names no project
+home.closing-question,title,What slows your team down?,,40,,What slows your team down?,Approved. The same words close each project page
+home.closing-get-started,button,Get started,,16,,Get started,Leads to Contact
+work.title,title,Work,,20,,Work,
+work.intro,body,"Software that we have built, and software that we are planning. Projects marked In planning do not work yet.",,140,,"Software that we have built, and software that we are planning. Projects marked In planning do not work yet.",It does not say whose project each one is. Each page says that for itself
+work.project-case-study,label,{project},,40,{project},Home inspection app,The project's name is the link
+work.project-problem,body,{problem},,75,{problem},"Notes and photos at the house, then a report at the desk.",project.problem
+work.project-number,body,{value} {label},,80,{value} {label},"9,290 mixes of downloads, stops and failures, tried on every change","The first of project.numbers. The value stands large, its label beside it"
+work.project-preview,label,{project},,40,{project},Home inspection app,The project's name is the link
+case-study.title,title,{title},,50,{title},Answer a website visitor from your phone,project.title
+case-study.name,body,{project},,40,{project},Home inspection app,project.name
+case-study.numbers-measured,body,"Measured on {date}, {note}.",,130,{date} {note},"Measured on December 29, 2026, in the app’s own checks and source code, on simulated phones.","Date format: December 29, 2026. Goes together with the numbers"
+case-study.problem-heading,title,The problem,,28,,The problem,
+case-study.limits-heading,title,What it had to fit,,28,,What it had to fit,
+case-study.built-heading,title,What we built,,28,,What we built,
+case-study.diagram,screen-reader,{diagram},,none: spoken only,{diagram},Essays and comments arrive one at a time from the website. The app holds them aside until every essay is there.,"project.diagram_text, whole"
+case-study.pictures,screen-reader,{picture},,none: spoken only,{picture},The app’s essay page on a phone. Under the title a line reads: Offline. Showing the saved copy. Beside it is Try again.,"Later, not at launch: project.pictures[].alt"
+case-study.pictures.caption,body,{caption},,70,{caption},An update stops halfway: the old copy is untouched.,"Later, not at launch: project.pictures[].caption"
+case-study.result-heading,title,What changed,,28,,What changed,
+case-study.meaning-heading,title,What this means for a team,,36,,What this means for a team,
+case-study.stack-heading,title,What it is made of,,28,,What it is made of,
+case-study.source-link,label,Source code,,24,,Source code,The page's heading already names the project
+case-study.next-case-study.lead,label,Next,,12,,Next,Stands before the name of the next case study. Left out with it
+case-study.next-case-study,label,{project},,40,{project},Home inspection app,The link is the name
+case-study.closing-question,title,What slows your team down?,,40,,What slows your team down?,The same words as on Home
+case-study.get-started,button,Get started,,16,,Get started,Leads to Contact
+project-preview.title,title,{title},,50,{title},Answer a website visitor from your phone,project.title
+project-preview.name,body,{project},,40,{project},Home inspection app,project.name
+project-preview.problem-heading,title,The problem,,28,,The problem,
+project-preview.planned-heading,title,What is planned,,28,,What is planned,
+project-preview.source-link,label,Source code,,24,,Source code,The page's heading already names the project
+project-preview.closing-question,title,What slows your team down?,,40,,What slows your team down?,The same words as on Home
+project-preview.get-started,button,Get started,,16,,Get started,Leads to Contact
+services.title,title,Custom software for the work your team repeats,,60,,Custom software for the work your team repeats,
+services.service-first-heading,title,One reference.,,28,,One reference.,Same words on Home and Services
+services.service-first.problem,body,"An order comes in by email. Someone types it into a spreadsheet, then into an invoice, then into a message to the crew. Each copy takes time, and each one can go wrong.",,260,,"An order comes in by email. Someone types it into a spreadsheet, then into an invoice, then into a message to the crew. Each copy takes time, and each one can go wrong.","An everyday example, not a client"
+services.service-first.fix,body,"We keep one record that every page and message points to. The invoice, the schedule and the message come from that one entry.",,180,,"We keep one record that every page and message points to. The invoice, the schedule and the message come from that one entry.",
+services.service-first.build,body,"What we build: an app for the people on site, a screen for the office, and links to the programs you already use, where those allow it.",,220,,"What we build: an app for the people on site, a screen for the office, and links to the programs you already use, where those allow it.",The last words matter: some programs offer no way in
+services.service-second-heading,title,Focus on what matters.,,28,,Focus on what matters.,The same words as home.service-second
+services.service-second.problem,body,"Some work is only keeping track: who has the job, whether the part arrived, which list is the newest. People call, wait and look again.",,260,,"Some work is only keeping track: who has the job, whether the part arrived, which list is the newest. People call, wait and look again.","An everyday example, not a client"
+services.service-second.fix,body,"We let the software keep track. A change made on one phone shows on the others at once, and reminders go out by themselves.",,180,,"We let the software keep track. A change made on one phone shows on the others at once, and reminders go out by themselves.",At once needs a signal; the next line covers work without one
+services.service-second.build,body,"What we build: one live list of jobs, a notice to the person who has to act, and reports that are ready when you open them.",,220,,"What we build: one live list of jobs, a notice to the person who has to act, and reports that are ready when you open them.",
+services.without-signal,body,"Our apps can keep working without signal, in a basement or far from town. They send the work on when the signal returns.",,180,,"Our apps can keep working without signal, in a basement or far from town. They send the work on when the signal returns.",
+services.whole-stack,body,"We build the apps and the servers behind them, so you have one place to call.",,140,,"We build the apps and the servers behind them, so you have one place to call.",
+services.how-heading,title,How we work,,28,,How we work,
+services.how-plan.name,title,Plan,,16,,Plan,Step 1 of a numbered list; the list draws the number
+services.how-plan,body,"We start with a short, paid planning phase. We look at how the work is done today and who does it. You get a written plan, drawings of the screens and an estimate for the build.",,260,,"We start with a short, paid planning phase. We look at how the work is done today and who does it. You get a written plan, drawings of the screens and an estimate for the build.",
+services.how-build.name,title,Build,,16,,Build,Step 2
+services.how-build,body,"We build in milestones. Each one ends with something that your team can open and try, on its own phones, before the next one starts.",,240,,"We build in milestones. Each one ends with something that your team can open and try, on its own phones, before the next one starts.",
+services.how-run.name,title,Run,,16,,Run,Step 3
+services.how-run,body,"When it works, you choose. We hand everything over to you, or we keep it running for you.",,240,,"When it works, you choose. We hand everything over to you, or we keep it running for you.",
+services.fit-heading,title,Is it a fit?,,28,,Is it a fit?,
+services.fits,body,"It fits a team that types the same facts twice, chases answers by phone or works where the signal is poor.",,220,,"It fits a team that types the same facts twice, chases answers by phone or works where the signal is poor.",
+services.does-not-fit,body,"If a ready-made product already does the job, buy that instead. If you need a large team from the first day, we are not the right choice.",,220,,"If a ready-made product already does the job, buy that instead. If you need a large team from the first day, we are not the right choice.",
+services.pricing,body,"This page shows no price, because it depends on the work. The plan comes first, and it has a price of its own.",,200,,"This page shows no price, because it depends on the work. The plan comes first, and it has a price of its own.","No figure, by the owner's answer"
+services.get-started,button,Get started,,16,,Get started,Leads to Contact
+about.title,title,The person behind Carthas,,40,,The person behind Carthas,
+about.photo,screen-reader,The Carthas mark framed by strands of silk.,,none: spoken only,,The Carthas mark framed by strands of silk.,Illustration on opening day; no portrait implied.
+about.photo.portrait,screen-reader,Photo of {person},,none: spoken only,{person},Photo of Emilio,Only when the owner supplies a public portrait. Same frame.
+about.name,body,Emilio,,40,,Emilio,Public name; also supplies person.name.
+about.story.who,body,"Carthas is one person for now. That person hears your problem, plans the software and builds all of it, from the app on a phone to the server behind it. Your project is not passed on to another company.",,300,,"Carthas is one person for now. That person hears your problem, plans the software and builds all of it, from the app on a phone to the server behind it. Your project is not passed on to another company.",
+about.story.why,body,"We build for owners whose teams type the same thing twice, chase paper or wait for slow screens. The software should take that work over, answer at once and cost little to run.",,300,,"We build for owners whose teams type the same thing twice, chase paper or wait for slow screens. The software should take that work over, answer at once and cost little to run.","From the owner's own description of the company: low cost, low latency and a good experience for its users"
+about.story.where,body,"We work from the Las Vegas valley. If you are near, we can come and see how the work is done. If not, we meet by video.",,200,,"We work from the Las Vegas valley. If you are near, we can come and see how the work is done. If not, we meet by video.",Approved for publication.
+about.skills-heading,title,What we work with,,28,,What we work with,
+about.skills.languages,body,"Kotlin, Java, Swift, Python, Go, C and C++.",,80,,"Kotlin, Java, Swift, Python, Go, C and C++.",Approved skills copy. Do not infer other claims from the tools used to build this site.
+about.skills.systems,body,Low-latency distributed systems: many machines that work together and answer fast.,,120,,Low-latency distributed systems: many machines that work together and answer fast.,
+about.skills.platforms,body,Apps for iPhone and Android.,,60,,Apps for iPhone and Android.,"Stands last, right above the case study that shows it. That case study shows no server, and not every language"
+about.case-study-links.lead,label,Shown in,,16,,Shown in,Stands before the links
+about.case-study-links,label,{project},,40,{project},Home inspection app,One link for each case study
+about.github,label,GitHub,,12,,GitHub,Same tab. Address in copy/profile.toml.
+about.linkedin,label,LinkedIn,,12,,LinkedIn,Same tab. Address in copy/profile.toml.
+about.get-started,button,Get started,,16,,Get started,Leads to Contact
+contact.title,title,Get started,,28,,Get started,
+contact.lead,body,Tell us what slows your team down.,,60,,Tell us what slows your team down.,
+contact.agent-note,body,An AI agent answers first and sends us a summary. We keep this chat until you or we delete it.,,130,,An AI agent answers first and sends us a summary. We keep this chat until you or we delete it.,"Seen before the message box, also while connecting, and read as its description"
+contact.agent-note.later,body,An AI agent answers first and sends us a summary. A person can join. We keep this chat until you or we delete it.,,130,,An AI agent answers first and sends us a summary. A person can join. We keep this chat until you or we delete it.,"Later, not at launch: replaces contact.agent-note once a person can join from the Carthas app"
+contact.messages,screen-reader,Messages,,none: spoken only,,Messages,Names the frame that holds the messages
+contact.messages.you,screen-reader,You,,none: spoken only,,You,"Who wrote it, before each of the visitor's own messages. On screen their place and color say it"
+contact.messages.agent,label,AI agent,,20,,AI agent,"Who wrote it, before each answer; also seen"
+contact.messages.person,label,{person},,40,{person},Alex Example,"Later, not at launch: who wrote it, once a person has joined"
+contact.messages.time,label,{time},,24,{time},"December 29, 11:05 AM","When it was written, in the visitor's own time zone: 2:05 PM on the same day, December 29, 2:05 PM on another"
+contact.messages.greeting,body,Hello. I am an AI agent. What brings you here?,,100,,Hello. I am an AI agent. What brings you here?,"The first message, there before anyone writes. Fixed words, so it costs nothing"
+contact.messages.thanks,body,Thank you. We’ll read a summary of this and reply within two business days.,,140,,Thank you. We’ll read a summary of this and reply within two business days.,Fixed words after the visitor confirms the recap and has given an email address or a phone number
+contact.messages.thanks-no-address,body,"Thank you. We’ll read a summary of this. If you want a reply, write your email address or phone number here.",,140,,"Thank you. We’ll read a summary of this. If you want a reply, write your email address or phone number here.","Fixed words after the visitor confirms the recap without a way to reach them. It promises no reply, because none could arrive"
+contact.messages.held-back,body,"A person at Carthas has to answer that. Write your email address or phone number here, and we’ll reply.",,140,,"A person at Carthas has to answer that. Write your email address or phone number here, and we’ll reply.","Fixed words in place of an answer that holds a price, an unknown link or address, or more than 900 characters"
+contact.messages.declined,body,I cannot help with that. Tell me about the work that slows your team down.,,140,,I cannot help with that. Tell me about the work that slows your team down.,Fixed words when the AI agent declines to answer. The chat goes on
+contact.joined.joined,body,{person} has joined.,,90,{person},Alex Example has joined.,"Later, not at launch: a line between the messages, also spoken"
+contact.joined.left,body,{person} has left.,,90,{person},Alex Example has left.,"Later, not at launch: a line between the messages, also spoken"
+contact.joined.tab-title,title,{person} has joined - Carthas,,60,{person},Alex Example has joined - Carthas,"Later, not at launch: the tab's title until the visitor looks at the page"
+contact.writing,screen-reader,The AI agent is writing.,,none: spoken only,,The AI agent is writing.,Only while the AI agent writes. Stop the dots and cancel pending speech on Join. Never repeat a waiting reminder for a human.
+contact.chat-message,screen-reader,Your message,,none: spoken only,,Your message,The chat's message box
+contact.chat-message.empty,hint,Write a message,,28,,Write a message,Gray words inside the empty box; not its label
+contact.chat-length.left,label,{count} character left.,one,40,{count},1 character left.,"Seen under the box from 3,800 characters"
+contact.chat-length.left,label,{count} characters left.,other,40,{count},200 characters left.,"Seen under the box from 3,800 characters"
+contact.chat-length.over,error,{count} character too many.,one,40,{count},1 character too many.,"Seen under the box past 4,000 characters. The words stay in the box, and Send waits"
+contact.chat-length.over,error,{count} characters too many.,other,40,{count},"12,000 characters too many.","Seen under the box past 4,000 characters. The words stay in the box, and Send waits"
+contact.chat-send,button,Send,,12,,Send,Puts the message in the chat
+contact.clear-chat,button,Delete this chat,,24,,Delete this chat,Seen once the visitor has sent a message. The question takes its place
+contact.clear-chat.stays,label,This deletes your messages. A summary we already have stays.,,80,,This deletes your messages. A summary we already have stays.,"Seen beside Delete this chat, and read as that button's description. It gives way to the question, which says the same"
+contact.clear-question,confirm,Delete this chat? We’ll keep any summary we already have.,,80,,Delete this chat? We’ll keep any summary we already have.,In the place of the button and its line. Read out with the group when the focus lands on Keep
+contact.clear-confirm,button,Delete,,12,,Delete,
+contact.clear-keep,button,Keep,,12,,Keep,Has the focus when the question opens. Escape does the same
+contact.app-link,label,The Carthas app,,28,,The Carthas app,Left out until that app has a case study
+contact.offline,error,The chat is offline. Leave a message here and we’ll reply.,,90,,The chat is offline. Leave a message here and we’ll reply.,"The only words for every failure of the chat. No cause. Left out while scripts are off, and before the chat is launched"
+contact.prompts,hint,"What slows your team down? How do you do it today, who does it, and on which devices? If you know them, add your timeline and budget range.",,200,,"What slows your team down? How do you do it today, who does it, and on which devices? If you know them, add your timeline and budget range.","Above the form, and read as the message field's description"
+contact.name,label,Your name,,24,,Your name,
+contact.name-problem,error,Write your name.,,48,,Write your name.,"Beside the field's label, after Send, while the name is empty"
+contact.email,label,Your email,,24,,Your email,
+contact.email-problem,error,Write an email address with an @.,,48,,Write an email address with an @.,"Beside the field's label, after Send, while the address is empty or has no @"
+contact.message,label,Your message,,24,,Your message,
+contact.message-problem.empty,error,Write a message.,,48,,Write a message.,"Beside the field's label, after Send, while the message is empty"
+contact.message-problem.long,error,Shorten your message by {count} character.,one,60,{count},Shorten your message by 1 character.,"Words that moved over from the chat can be longer than 4,000 characters together"
+contact.message-problem.long,error,Shorten your message by {count} characters.,other,60,{count},"Shorten your message by 12,000 characters.","Words that moved over from the chat can be longer than 4,000 characters together"
+contact.send,button,Send,,12,,Send,Stays Send after a failed Send
+contact.send-problem,error,Sending is offline. Your words are still here. Send again or email us.,,100,,Sending is offline. Your words are still here. Send again or email us.,No cause. The email address stands below the form
+contact.spoken.sent,screen-reader,Your message is in the chat.,,none: spoken only,,Your message is in the chat.,"After Send in the chat, also while connecting. It does not claim that anyone has read it"
+contact.spoken.answer,screen-reader,{who}: {text},,none: spoken only,{who} {text},"AI agent: Who retypes the orders, and on which devices?","A whole checked answer, once"
+contact.spoken.earlier,screen-reader,Your earlier messages are here.,,none: spoken only,,Your earlier messages are here.,"Once, when a visitor comes back to a chat that has messages"
+contact.spoken.back,screen-reader,The chat is back.,,none: spoken only,,The chat is back.,When the chat takes the form's place again
+contact.spoken.deleted,screen-reader,Your messages are deleted.,,none: spoken only,,Your messages are deleted.,Only after the service has confirmed it and the empty chat is open
+contact-sent.title,title,Your message arrived,,40,,Your message arrived,
+contact-sent.home-link,label,Home,,12,,Home,
+contact-failed.title,title,Your message was not sent,,40,,Your message was not sent,
+contact-failed.reason.name,error,"Write your name, then send again. Your words are still here.",,100,,"Write your name, then send again. Your words are still here.","Only with scripts off. One line at a time: the first field that is wrong, which also has the focus"
+contact-failed.reason.email,error,"Write an email address with an @, then send again. Your words are still here.",,100,,"Write an email address with an @, then send again. Your words are still here.",As above
+contact-failed.reason.message-empty,error,"Write a message, then send again.",,100,,"Write a message, then send again.",As above
+contact-failed.reason.message-long,error,"Shorten your message by {count} character, then send again. Your words are still here.",one,110,{count},"Shorten your message by 1 character, then send again. Your words are still here.",As above
+contact-failed.reason.message-long,error,"Shorten your message by {count} characters, then send again. Your words are still here.",other,110,{count},"Shorten your message by 12,000 characters, then send again. Your words are still here.",As above
+contact-failed.reason.sending,error,Sending is offline. Your words are still here. Send again or email us.,,100,,Sending is offline. Your words are still here. Send again or email us.,No cause. The same words as contact.send-problem
+contact-failed.name,label,Your name,,24,,Your name,
+contact-failed.email,label,Your email,,24,,Your email,
+contact-failed.message,label,Your message,,24,,Your message,
+contact-failed.send-again,button,Send again,,16,,Send again,
+privacy.title,title,Privacy,,28,,Privacy,
+privacy.statement.visits-heading,title,When you visit,,40,,When you visit,A second-level heading
+privacy.statement.theme,body,"carthas.com sets no cookies. If you use the light or dark switch, your browser keeps that choice on your device and never sends it to us.",,700,,"carthas.com sets no cookies. If you use the light or dark switch, your browser keeps that choice on your device and never sends it to us.",
+privacy.statement.counting,body,"Outside the EU, the UK and Switzerland, a Cloudflare script measures each visit. It reports the page address, the page you came from, load times, browser, device type and country. Cloudflare drops your IP address and keeps no ID for you. We see only totals.",,700,,"Outside the EU, the UK and Switzerland, a Cloudflare script measures each visit. It reports the page address, the page you came from, load times, browser, device type and country. Cloudflare drops your IP address and keeps no ID for you. We see only totals.",
+privacy.statement.signals,body,Global Privacy Control and Do Not Track signals from your browser do not change what is measured.,,700,,Global Privacy Control and Do Not Track signals from your browser do not change what is measured.,
+privacy.statement.host,body,"Cloudflare, which hosts the site, also counts requests and may log network errors.",,700,,"Cloudflare, which hosts the site, also counts requests and may log network errors.",
+privacy.statement.form-heading,title,When you use the form,,40,,When you use the form,A second-level heading
+privacy.statement.form,body,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. We do not send form messages to an AI service. If you tell us how to reach you, we use it only to reply.",,700,,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. We do not send form messages to an AI service. If you tell us how to reach you, we use it only to reply.",
+privacy.statement.chat-heading,title,When you use the chat,,40,,When you use the chat,"A second-level heading. This part and all below it go live with the chat, not before"
+privacy.statement.chat,body,"An AI agent answers in the chat and writes a summary for us. When it shows you a recap, you can correct it. We get a notice when a chat starts and the summary by email, never a copy of all the messages.",,700,,"An AI agent answers in the chat and writes a summary for us. When it shows you a recap, you can correct it. We get a notice when a chat starts and the summary by email, never a copy of all the messages.",
+privacy.statement.agent,body,"We send the chat to OpenCode, a service of Anomaly Innovations. It passes the chat to a company that runs the AI model, DeepSeek V4.1 Flash. OpenCode says that it does not store these messages, and that its models run in the US and the EU. It also says that the companies it uses keep no messages and train no models on them. Records of use and billing can last longer.",,700,,"We send the chat to OpenCode, a service of Anomaly Innovations. It passes the chat to a company that runs the AI model, DeepSeek V4.1 Flash. OpenCode says that it does not store these messages, and that its models run in the US and the EU. It also says that the companies it uses keep no messages and train no models on them. Records of use and billing can last longer.","Every claim stands on OpenCode's public pages, read on December 29, 2026. Read them again before opening and on every change. The company's name comes from the terms there"
+privacy.statement.keeping,body,Cloudflare runs and stores the chat. We also copy it to our own computer each night. We keep the chat until you or we delete it.,,700,,Cloudflare runs and stores the chat. We also copy it to our own computer each night. We keep the chat until you or we delete it.,
+privacy.statement.deleting,body,"When you delete the chat, your messages leave the live chat before an empty one opens. We remove them from our own copy the next time it connects, normally overnight. Cloudflare can recover data from the past 30 days. So we keep the numbers and times of deleted chats for 60 days, and a recovery cannot bring your messages back.",,700,,"When you delete the chat, your messages leave the live chat before an empty one opens. We remove them from our own copy the next time it connects, normally overnight. Cloudflare can recover data from the past 30 days. So we keep the numbers and times of deleted chats for 60 days, and a recovery cannot bring your messages back.",
+privacy.statement.summary,body,"A summary we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",,700,,"A summary we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",
+privacy.statement.browser,body,"Your browser keeps a key that opens your chat again. Without it, you start a new chat. To limit abuse, we keep a scrambled version of your internet address for one day.",,700,,"Your browser keeps a key that opens your chat again. Without it, you start a new chat. To limit abuse, we keep a scrambled version of your internet address for one day.",
+privacy.statement.careful,body,"If you write how to reach you, we use it only to reply. Please do not write passwords or payment details in the chat.",,700,,"If you write how to reach you, we use it only to reply. Please do not write passwords or payment details in the chat.",
+privacy.statement.phone-app,body,"The person behind Carthas also keeps chats and summaries on their phone. The phone removes deleted messages when it next connects. Apple or Google delivers the notices to the phone. The first words of a chat in a notice are encrypted, so only that phone can read them. The delivery service sees when a notice goes out and its fixed text.",,700,,"The person behind Carthas also keeps chats and summaries on their phone. The phone removes deleted messages when it next connects. Apple or Google delivers the notices to the phone. The first words of a chat in a notice are encrypted, so only that phone can read them. The delivery service sees when a notice goes out and its fixed text.","Later, not at launch: when the Carthas app works. Then the words on mails in privacy.statement.chat change too"
+not-found.title,title,This page does not exist,,40,,This page does not exist,
+not-found.home-link,label,Home,,12,,Home,
+apps.title,title,Apps,,20,,Apps,
+apps.app-name,title,{app},,40,{app},LessWrong Reader,
+apps.app-store.label,label,App Store,,20,,App Store,The words on the link. Which app it means is only spoken
+apps.app-store,screen-reader,App Store: {app},,none: spoken only,{app},App Store: LessWrong Reader,"Starts with the words on the link, so a spoken command finds it"
+apps.google-play.label,label,Google Play,,20,,Google Play,The words on the link. Which app it means is only spoken
+apps.google-play,screen-reader,Google Play: {app},,none: spoken only,{app},Google Play: LessWrong Reader,"Starts with the words on the link, so a spoken command finds it"
+apps.support-link.label,label,Support,,20,,Support,The words on the link. Which app it means is only spoken
+apps.support-link,screen-reader,Support: {app},,none: spoken only,{app},Support: LessWrong Reader,"Starts with the words on the link, so a spoken command finds it"
+apps.privacy-link.label,label,Privacy policy,,20,,Privacy policy,The words on the link. Which app it means is only spoken
+apps.privacy-link,screen-reader,Privacy policy: {app},,none: spoken only,{app},Privacy policy: LessWrong Reader,"Starts with the words on the link, so a spoken command finds it"
+app-privacy.title,title,{app} privacy policy,,50,{app},LessWrong Reader privacy policy,
+app-support.title,title,{app} support,,50,{app},LessWrong Reader support,
+mail.chat-began.subject,notification,A chat began,,60,,A chat began,"Once for each chat, at the first message. Never a word of the visitor"
+mail.chat-began.body,notification,A chat began on {time}.,,100,{time},"A chat began on Wednesday, September 30, 11:05 AM.","Time format: Tuesday, December 29, 2:05 PM, Pacific time"
+mail.summary.subject,notification,Chat summary: {chat},,60,{chat},Chat summary: c-4821,Never a visitor's words in the subject
+mail.summary.who,notification,"{name}, {kind}",,160,{name} {kind},"Dana Example, business owner",The kind comes from the four rows below
+mail.summary.who-none,notification,"No name given, {kind}",,100,{kind},"No name given, business owner",In place of the line above
+mail.summary.kind.owner,notification,business owner,,20,,business owner,
+mail.summary.kind.hiring,notification,hiring,,20,,hiring,
+mail.summary.kind.app-user,notification,app user,,20,,app user,
+mail.summary.kind.other,notification,other,,20,,other,
+mail.summary.need,notification,Needs: {need},,220,{need},Needs: Stop typing every order twice.,
+mail.summary.fact,notification,{label}: {fact},,260,{label} {fact},"Today: Paper order forms, typed in at night.","One line for each known fact, in the order of the nine rows below"
+mail.summary.label.today,notification,Today,,12,,Today,
+mail.summary.label.people,notification,People,,12,,People,
+mail.summary.label.devices,notification,Devices,,12,,Devices,
+mail.summary.label.timeline,notification,Timeline,,12,,Timeline,
+mail.summary.label.budget,notification,Budget,,12,,Budget,
+mail.summary.label.question,notification,Question,,12,,Question,
+mail.summary.label.role,notification,Role,,12,,Role,
+mail.summary.label.app,notification,App,,12,,App,
+mail.summary.label.problem,notification,Problem,,12,,Problem,
+mail.summary.unknown,notification,Still unknown: {list}.,,200,{list},"Still unknown: budget, timeline.",Left out when nothing is open
+mail.summary.reach,notification,Reach them: {address},,200,{address},"Reach them: dana@example.com, 555-0100",Only an address or number that the visitor wrote
+mail.summary.reach-none,notification,They left no email address or phone number.,,100,,They left no email address or phone number.,In place of the line above
+mail.summary.reply-by,notification,Reply by: {day},,60,{day},"Reply by: Wednesday, September 30","The end of the second business day, Pacific time. Left out when there is no way to reply"
+mail.summary.read,notification,To read the chat: carthas-chat chats show {chat},,100,{chat},To read the chat: carthas-chat chats show c-4821,
+mail.summary.missing,notification,Chat {chat} ended without a summary. Read it with carthas-chat chats show {chat}.,,140,{chat},Chat c-4821 ended without a summary. Read it with carthas-chat chats show c-4821.,In place of all lines above
+mail.form.subject,notification,A message from Contact,,60,,A message from Contact,A reply goes to the visitor
+mail.form.body,notification,"From: {name} <{email}>
+
+{message}",,4400,{name} {email} {message},"From: Dana Example <dana@example.com>
+
+We type every order three times.",
+mail.offline.subject,notification,The chat is offline,,60,,The chat is offline,"Once for each automatic change, never for each failed request"
+mail.offline.count,notification,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,,160,,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,Only the owner learns a cause; the page never names one
+mail.offline.spending,notification,The chat reached its spending limit. It opens again on {day}. The form still works.,,160,{day},"The chat reached its spending limit. It opens again on Wednesday, September 30. The form still works.",As above
+mail.offline.trouble,notification,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,,160,,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,As above. No promise of when it returns
+mail.back.subject,notification,The chat is open again,,60,,The chat is open again,
+mail.back.body,notification,Visitors can start a chat again.,,100,,Visitors can start a chat again.,
+mail.no-copy.subject,notification,No chat copy for 20 days,,60,,No chat copy for 20 days,
+mail.no-copy.body,notification,The last copy was on {day}. Check that the computer that keeps it is on.,,120,{day},"The last copy was on Wednesday, September 30. Check that the computer that keeps it is on.",
+mail.no-copy.never,notification,The first copy has not arrived. Check that the computer that keeps it is on.,,120,,The first copy has not arrived. Check that the computer that keeps it is on.,In place of the line above when no copy was ever made

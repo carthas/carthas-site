@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 290">
+<g fill="var(--color-background-surface)" stroke="var(--color-line-divider)" stroke-width="1.5"><path d="M20 50H250V160H20Z"/><path d="M400 30H650V180H400Z"/></g>
+<path fill="var(--color-background-surface)" stroke="var(--color-accent-rest)" stroke-width="2.5" d="M800 50H1020V160H800Z"/>
+<g fill="none" stroke="var(--color-drawing-pink)" stroke-width="3" stroke-linecap="round"><path d="M264 92C292 78 304 108 330 94S362 84 386 96"/><path d="M264 120C290 132 306 104 334 118S364 128 386 114"/></g>
+<path stroke="var(--color-accent-rest)" stroke-width="5" d="M650 105H782"/><path fill="var(--color-accent-rest)" d="M780 94L798 105L780 116Z"/>
+<path fill="none" stroke="var(--color-line-divider)" stroke-width="2" stroke-dasharray="6 6" d="M525 180V222"/>
+<g fill="var(--color-drawing-pink)"><path d="M431 96H449V120H431ZM454 96H472V120H454ZM477 96H495V120H477ZM500 96H518V120H500ZM523 96H541V120H523ZM546 96H564V120H546Z"/></g>
+<g fill="none" stroke="var(--color-text-secondary)" stroke-width="1.5"><path d="M570 97H587V119H570ZM593 97H610V119H593Z"/></g>
+<g text-anchor="middle" font-size="18" font-weight="600" fill="var(--color-text-primary)"><text x="135" y="100">The website</text><text x="525" y="68">Held aside</text><text x="910" y="100">One complete copy</text><text x="525" y="246">If the signal drops first</text></g>
+<g text-anchor="middle" font-size="15" fill="var(--color-text-secondary)"><text x="135" y="125">essays and comments</text><text x="325" y="62">one at a time</text><text x="525" y="152">until every essay is there</text><text x="722" y="78">in one step</text><text x="910" y="125">opens without signal</text><text x="525" y="270">The parts are let go. The older copy stays as it was.</text></g>
+</svg>

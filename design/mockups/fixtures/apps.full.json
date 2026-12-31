@@ -1,0 +1,9 @@
+{
+  "screen": "apps",
+  "state": "full",
+  "app": "app",
+  "stores": [
+    "app-store",
+    "google-play"
+  ]
+}

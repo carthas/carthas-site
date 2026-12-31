@@ -1,0 +1,11 @@
+---
+import type { GetStaticPaths } from "astro";
+import Page from "../../layouts/Page.astro";
+import { projects } from "../../projects.ts";
+
+export const getStaticPaths = (() => projects.map(({ slug, screen }) => ({
+  params: { slug }, props: { screen },
+}))) satisfies GetStaticPaths;
+const { screen } = Astro.props;
+---
+<Page screen={screen} />

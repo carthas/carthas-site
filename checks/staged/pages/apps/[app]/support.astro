@@ -1,0 +1,9 @@
+---
+import Page from "../../../../../site/layouts/Page.astro";
+import app from "../../../../../design/mockups/fixtures/app.json" with { type: "json" };
+
+export function getStaticPaths() {
+  return [{ params: { app: app.name.toLowerCase().replaceAll(" ", "-") } }];
+}
+---
+<Page screen="app-support" />

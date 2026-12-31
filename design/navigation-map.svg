@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1162 642" width="1162" height="642" font-family="Helvetica, Arial, sans-serif" fill="#23211d">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6f6a60"/></marker></defs>
+<text x="26" y="34" font-size="18" font-weight="700">How the 14 pages lead to each other</text>
+<text x="26" y="56" font-size="13" fill="#57534a">Drawn from the 169 rows of navigation.csv. A line is a link in the page’s own content. Dashed pages wait for the first app.</text>
+<path d="M156 138.0 C189.0 138.0 189.0 138.0 222 138.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>launch to home</title></path>
+<path d="M352 142.4 C374 142.4 370 172.0 394 172.0 L768 172.0 C792 172.0 788 214.3 810 214.3" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>home to contact</title></path>
+<path d="M352 133.6 C385.0 133.6 385.0 230.0 418 230.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>home to services</title></path>
+<path d="M352 124.8 C385.0 124.8 385.0 130.7 418 130.7" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>home to work</title></path>
+<path d="M548 130.7 C581.0 130.7 581.0 130.7 614 130.7" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>work to case-study</title></path>
+<path d="M548 145.3 C581.0 145.3 581.0 230.0 614 230.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>work to project-preview</title></path>
+<path d="M744 138.0 C777.0 138.0 777.0 220.6 810 220.6" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>case-study to contact</title></path>
+<path d="M744 230.0 C777.0 230.0 777.0 233.1 810 233.1" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>project-preview to contact</title></path>
+<path d="M548 230.0 C570 230.0 566 179.0 590 179.0 L768 179.0 C792 179.0 788 226.9 810 226.9" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>services to contact</title></path>
+<path d="M548 314.7 C581.0 314.7 581.0 145.3 614 145.3" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>about to case-study</title></path>
+<path d="M548 329.3 C570 329.3 566 264.0 590 264.0 L768 264.0 C792 264.0 788 239.4 810 239.4" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>about to contact</title></path>
+<path d="M940 222.7 C973.0 222.7 973.0 138.0 1006 138.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>contact to contact-sent</title></path>
+<path d="M940 237.3 C973.0 237.3 973.0 230.0 1006 230.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>contact to contact-failed</title></path>
+<path d="M1136 230.0 C1166 230.0 1166 138.0 1136 138.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>contact-failed to contact-sent</title></path>
+<path d="M352 495.0 C382 495.0 382 151.2 352 151.2" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>not-found to home</title></path>
+<path d="M352 506.0 C385.0 506.0 385.0 145.3 418 145.3" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>not-found to work</title></path>
+<path d="M352 517.0 C374 517.0 370 356.0 394 356.0 L768 356.0 C792 356.0 788 245.7 810 245.7" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>not-found to contact</title></path>
+<path d="M548 406.7 C581.0 406.7 581.0 414.0 614 414.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>apps to app-support</title></path>
+<path d="M548 421.3 C581.0 421.3 581.0 506.0 614 506.0" fill="none" stroke="#6f6a60" stroke-width="1.3" marker-end="url(#end)"><title>apps to app-privacy</title></path>
+<rect x="26" y="116" width="130" height="44" rx="7" fill="#ffffff" stroke="#6f6a60"/>
+<text x="36" y="135" font-size="13.5" font-weight="700">launch</text>
+<text x="36" y="151" font-size="11" fill="#57534a">carthas.com is opened</text>
+<rect x="26" y="484" width="130" height="44" rx="7" fill="#ffffff" stroke="#6f6a60"/>
+<text x="36" y="503" font-size="13.5" font-weight="700">deep-link</text>
+<text x="36" y="519" font-size="11" fill="#57534a">any other address</text>
+<rect x="222" y="116" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="232" y="135" font-size="13.5" font-weight="700">home</text>
+<text x="232" y="151" font-size="11" fill="#57534a">page</text>
+<rect x="222" y="484" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="232" y="503" font-size="13.5" font-weight="700">not-found</text>
+<text x="232" y="519" font-size="11" fill="#57534a">page</text>
+<rect x="418" y="116" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="428" y="135" font-size="13.5" font-weight="700">work</text>
+<text x="428" y="151" font-size="11" fill="#57534a">page</text>
+<rect x="418" y="208" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="428" y="227" font-size="13.5" font-weight="700">services</text>
+<text x="428" y="243" font-size="11" fill="#57534a">page</text>
+<rect x="418" y="300" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="428" y="319" font-size="13.5" font-weight="700">about</text>
+<text x="428" y="335" font-size="11" fill="#57534a">page</text>
+<rect x="418" y="392" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60" stroke-dasharray="4 3"/>
+<text x="428" y="411" font-size="13.5" font-weight="700">apps</text>
+<text x="428" y="427" font-size="11" fill="#57534a">page</text>
+<rect x="614" y="116" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="624" y="135" font-size="13.5" font-weight="700">case-study</text>
+<text x="624" y="151" font-size="11" fill="#57534a">page, and another</text>
+<rect x="614" y="208" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="624" y="227" font-size="13.5" font-weight="700">project-preview</text>
+<text x="624" y="243" font-size="11" fill="#57534a">page</text>
+<rect x="614" y="392" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60" stroke-dasharray="4 3"/>
+<text x="624" y="411" font-size="13.5" font-weight="700">app-support</text>
+<text x="624" y="427" font-size="11" fill="#57534a">page</text>
+<rect x="614" y="484" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60" stroke-dasharray="4 3"/>
+<text x="624" y="503" font-size="13.5" font-weight="700">app-privacy</text>
+<text x="624" y="519" font-size="11" fill="#57534a">page</text>
+<rect x="810" y="208" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="820" y="227" font-size="13.5" font-weight="700">contact</text>
+<text x="820" y="243" font-size="11" fill="#57534a">page</text>
+<rect x="810" y="484" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="820" y="503" font-size="13.5" font-weight="700">privacy</text>
+<text x="820" y="519" font-size="11" fill="#57534a">page</text>
+<rect x="1006" y="116" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="1016" y="135" font-size="13.5" font-weight="700">contact-sent</text>
+<text x="1016" y="151" font-size="11" fill="#57534a">page</text>
+<rect x="1006" y="208" width="130" height="44" rx="7" fill="#e6ebf8" stroke="#6f6a60"/>
+<text x="1016" y="227" font-size="13.5" font-weight="700">contact-failed</text>
+<text x="1016" y="243" font-size="11" fill="#57534a">page, and another</text>
+<text x="26" y="580" font-size="13" fill="#57534a">112 rows are the header and footer of every page: Home, Work, Services, About, Contact, Privacy, the email address, and Apps once an app is listed.</text>
+<text x="26" y="600" font-size="13" fill="#57534a">17 rows are addresses. Every page but contact-failed has one, so any of them can be the first page a visitor sees.</text>
+<text x="26" y="620" font-size="13" fill="#57534a">3 rows lead back to an earlier page from contact, contact-sent or not-found, and 14 more leave the site: email, profiles, source code and stores.</text>
+</svg>

@@ -1,0 +1,16 @@
+motion,used_for,from,to,duration,curve,interruptible,reduced_motion
+tint,"Links, buttons and the theme switch under a pointer, a press or the keyboard focus",resting color,hover or pressed color; nothing moves or grows,motion.tint,motion.curve.out,yes,the color changes at once
+look-change,"Contact: the chat and the form changing places, and the delete question",opacity 1 and 0,"opacity 0 and 1, in the same place and at the same height",motion.look,motion.curve.out,yes,a cut
+message-in,"Contact: a new message, or the line that someone joined or left",opacity 0,"opacity 1, in its final place",motion.message,motion.curve.out,yes,a cut
+writing-dots,Contact: the AI agent is writing,three dots at opacity 0.35,"opacity 1 and back, each dot 200 ms after the one before; 4 rounds, then all rest at 1",motion.dots,motion.curve.soft,yes,three dots at rest
+hall-pass,Home: the papers turn into the finished record,progress 0,progress 1; backward on scrolling up,motion.hall.pass,motion.curve.linear,yes,none: the still drawing
+hall-glide,Home: the papers follow the scroll,progress shown now,"progress of the scroll, by the gap times 1 - e^(-t / motion.hall.glide), at most one full pass in motion.hall.pass",motion.hall.glide,motion.curve.linear,yes,none: the still drawing
+hall-outlines,Home: the sheets stay as outlines,"opacity 0 and size 84% at 70% of progress, each sheet 5.4% later",opacity 0.3 and size 90%,motion.hall.pass,motion.curve.linear,yes,none: solid sheets in the still drawing
+hall-words,Home: the two lines under the picture,"first line in the main text color, second in the second text color","the other way round, from 46% to 68% of progress",motion.hall.pass,motion.curve.linear,yes,none: both lines in the main text color
+hall-glint,Home: light crosses the finished record,"two bands at the record's left edge, opacity 0, at 83% of progress","300 units to the right at 99%, opacity 0.3 at the middle",motion.hall.pass,motion.curve.linear,yes,none: the still drawing
+hall-silk,Home: the pink silk drifts,phase 4.35,"phase 4.35 + 8 pi, then again without a seam",motion.hall.silk,motion.curve.linear,yes,none: the still drawing
+hall-feeds,Home: lightning strikes the diamond,"a new strike at opacity 1, on ticks 110 ms apart, the lower side 61 ms later","opacity 0.42 by night, 0.6 by day",motion.hall.feeds,motion.curve.linear,yes,none: the strike at clock zero in the still drawing
+hall-flare,Home: the diamond flares on a strike,"radius 52 units, opacity 0.85","radius 30 units, opacity 0",motion.hall.feeds,motion.curve.linear,yes,none: the still drawing
+hall-pulse,"Home: each strike sends one pulse down the beam, in place of the steady highlights","18 units from the beam's start, 40 units long, opacity 1","824 units along, 10 units long, opacity 0",motion.hall.pulse,motion.curve.linear,yes,none: the still drawing
+hall-float,"Home: sheets, fragments and record rise and fall",0 units,"6.5, 3 and 5.5 units and back, tilt under 1 degree; repeats",motion.hall.float,motion.curve.soft,yes,none: the still drawing
+hall-settle,Home: a motion file that failed or came late,opening pose,finished still,motion.hall.settle,motion.curve.out,no,a cut

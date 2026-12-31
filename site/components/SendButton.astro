@@ -1,0 +1,17 @@
+---
+import { words } from "../words.ts";
+
+// Chat never waits on Send, so its button has no loading state.
+type Props =
+  | { id: "contact.chat-send"; loading?: never }
+  | { id: "contact.send" | "contact-failed.send-again"; loading?: boolean };
+const { id, loading = false } = Astro.props;
+// Keep focus while waiting. A pending form control must not trigger another native submit.
+const type = id !== "contact.chat-send" && !loading ? "submit" : "button";
+---
+<button
+  data-element={id}
+  class="primary-button send"
+  type={type}
+  aria-disabled={loading ? "true" : undefined}
+>{words(id)}</button>

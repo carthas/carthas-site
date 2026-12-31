@@ -1,0 +1,9 @@
+---
+import TextBlock from "../../../site/components/TextBlock.astro";
+import TextLink from "../../../site/components/TextLink.astro";
+import { input } from "../input.ts";
+
+export const partial = true;
+---
+{input.hostile.map(raw =>
+  <TextBlock id={raw} variant="body"><TextLink id={raw} variant="sentence" href={"/work/?q=" + raw}>{raw}</TextLink></TextBlock>)}

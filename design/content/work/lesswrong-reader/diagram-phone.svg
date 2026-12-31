@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 560" role="img" aria-labelledby="p-t">
+<title id="p-t">How a download becomes one complete copy, or leaves the older copy alone</title>
+<g fill="var(--s)" stroke="var(--l)" stroke-width="1.5"><path d="M50 10H270V90H50Z"/><path d="M50 180H270V310H50Z"/></g>
+<path fill="var(--s)" stroke="var(--a)" stroke-width="2.5" d="M50 400H270V480H50Z"/>
+<g fill="none" stroke="var(--k)" stroke-width="3" stroke-linecap="round"><path d="M148 100C134 118 164 132 150 148S142 162 150 170"/><path d="M172 100C186 118 158 132 170 148S178 162 170 170"/></g>
+<path stroke="var(--a)" stroke-width="5" d="M160 310V382"/><path fill="var(--a)" d="M149 380L160 398L171 380Z"/>
+<g fill="var(--k)"><path d="M69 226H87V250H69ZM92 226H110V250H92ZM115 226H133V250H115ZM138 226H156V250H138ZM161 226H179V250H161ZM184 226H202V250H184Z"/></g>
+<g fill="none" stroke="var(--m)" stroke-width="1.5"><path d="M208 227H225V249H208ZM231 227H248V249H231Z"/></g>
+<g text-anchor="middle" font-size="17" font-weight="600" fill="var(--i)"><text x="160" y="46">The website</text><text x="160" y="210">Held aside</text><text x="160" y="436">One complete copy</text><text x="160" y="516">If the signal drops first</text></g>
+<g text-anchor="middle" font-size="15" fill="var(--m)"><text x="160" y="70">essays and comments</text><text x="160" y="284">until every essay is there</text><text x="160" y="460">opens without signal</text><text x="160" y="540">the older copy stays as it was</text></g>
+<g font-size="15" fill="var(--m)"><text x="192" y="140">one at a time</text><text x="180" y="350">in one step</text></g>
+</svg>

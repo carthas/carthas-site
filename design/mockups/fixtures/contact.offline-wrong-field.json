@@ -1,0 +1,7 @@
+{
+  "screen": "contact",
+  "state": "offline-wrong-field",
+  "form": {
+    "email": "sam.example"
+  }
+}

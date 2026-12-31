@@ -1,0 +1,10 @@
+{
+  "screen": "contact-failed",
+  "state": "error-sending",
+  "form": {
+    "name": "Sam Example",
+    "email": "sam@example.com",
+    "message": "We retype every order into two systems."
+  },
+  "reason": "sending"
+}

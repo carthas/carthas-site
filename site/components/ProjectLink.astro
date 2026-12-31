@@ -1,0 +1,11 @@
+---
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  id: "work.project-case-study" | "work.project-preview" | "case-study.next-case-study";
+  project: { slug: string; name: string };
+}
+const { id, project } = Astro.props;
+---
+<a data-element={id} class="large-link" href={link(`/work/${project.slug}/`)}>{words(id, { project: project.name })}</a>

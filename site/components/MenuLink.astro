@@ -1,0 +1,19 @@
+---
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  screen: string;
+  name: "work" | "services" | "about" | "contact";
+}
+const { screen, name } = Astro.props;
+const section = screen === "case-study" || screen === "project-preview" ? "work"
+  : screen === "contact-sent" || screen === "contact-failed" ? "contact" : screen;
+const current = name !== section ? undefined : screen === name ? "page" : "true";
+---
+<a
+  data-element={`${screen}.menu-${name}`}
+  class="menu-link"
+  href={link(`/${name}/`)}
+  aria-current={current}
+>{words(`common.menu-${name}`)}</a>

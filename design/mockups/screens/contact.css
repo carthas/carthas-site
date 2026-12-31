@@ -1,0 +1,21 @@
+.contact-page {margin-inline:auto;gap:var(--space-4);padding-top:var(--space-8)}
+.message-list>div {display:flex;flex-direction:column-reverse;min-width:0}
+.message-list ol {flex-shrink:0;min-height:100%}
+.chat-field {align-content:end}
+.chat-field textarea.written {height:var(--size-field-chat-max)}
+.chat-field .chat-length {order:1}
+.contact-panel .chat [aria-disabled=true] {pointer-events:none}
+.message-list .message.event {max-width:100%}
+.message-list .message {width:fit-content}
+main .message-list {max-inline-size:none}
+.contact-panel :is(.form,.chat) {min-width:0}
+.contact-panel .chat {gap:var(--space-4)}
+.contact-panel .message-list time {white-space:normal}
+.contact-panel .delete-question a {color:var(--color-text-primary)}
+.contact-panel .delete-question a:hover {color:var(--color-accent-rest)}
+.chat .text-hint {flex:none}
+/* The form sizes the common row. Keep the scrolling list inside it in every engine. */
+.contact-panel .chat {height:auto;min-height:0;max-height:none;align-self:stretch}
+.chat .message-list {position:relative;min-height:var(--size-field-area);flex:1}
+.chat .message-list>div {position:absolute;inset:0 var(--space-2)}
+.chat .chat-write,.chat .delete-question {flex:none}

@@ -1,0 +1,1930 @@
+{
+  "$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+  "$description": "Values that do not change with the theme. Format: Design Tokens Community Group, 2025.10.",
+  "raw": {
+    "$type": "color",
+    "$description": "Raw colors. Screens and components never use these names; light and dark tokens point to them.",
+    "ink": {
+      "950": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0235,
+            0.0235,
+            0.0471
+          ],
+          "hex": "#06060c"
+        }
+      },
+      "900": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.051,
+            0.0549,
+            0.098
+          ],
+          "hex": "#0d0e19"
+        }
+      },
+      "850": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.051,
+            0.0627,
+            0.1255
+          ],
+          "hex": "#0d1020"
+        }
+      },
+      "800": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1255,
+            0.1333,
+            0.2275
+          ],
+          "hex": "#20223a"
+        }
+      },
+      "750": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1686,
+            0.1804,
+            0.302
+          ],
+          "hex": "#2b2e4d"
+        }
+      },
+      "700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2078,
+            0.2196,
+            0.3529
+          ],
+          "hex": "#35385a"
+        }
+      },
+      "650": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2314,
+            0.2627,
+            0.3451
+          ],
+          "hex": "#3b4358"
+        }
+      },
+      "400": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4157,
+            0.4314,
+            0.5882
+          ],
+          "hex": "#6a6e96"
+        }
+      },
+      "200": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7059,
+            0.7216,
+            0.8157
+          ],
+          "hex": "#b4b8d0"
+        }
+      },
+      "50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.9529,
+            0.9804
+          ],
+          "hex": "#f2f3fa"
+        }
+      }
+    },
+    "paper": {
+      "0": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "50": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9294,
+            0.9412,
+            0.9608
+          ],
+          "hex": "#edf0f5"
+        }
+      },
+      "100": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.9255,
+            0.9373,
+            0.9569
+          ],
+          "hex": "#eceff4"
+        }
+      },
+      "200": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8627,
+            0.8863,
+            0.9255
+          ],
+          "hex": "#dce2ec"
+        }
+      },
+      "300": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7255,
+            0.7608,
+            0.8235
+          ],
+          "hex": "#b9c2d2"
+        }
+      },
+      "500": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4353,
+            0.4784,
+            0.5765
+          ],
+          "hex": "#6f7a93"
+        }
+      }
+    },
+    "blue": {
+      "300": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4549,
+            0.8314,
+            1.0
+          ],
+          "hex": "#74d4ff"
+        }
+      },
+      "200": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4902,
+            0.898,
+            1.0
+          ],
+          "hex": "#7de5ff"
+        }
+      },
+      "400": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3647,
+            0.7412,
+            0.9098
+          ],
+          "hex": "#5dbde8"
+        }
+      },
+      "700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0392,
+            0.3608,
+            0.7059
+          ],
+          "hex": "#0a5cb4"
+        }
+      },
+      "650": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0431,
+            0.3882,
+            0.7608
+          ],
+          "hex": "#0b63c2"
+        }
+      },
+      "800": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0314,
+            0.2902,
+            0.5686
+          ],
+          "hex": "#084a91"
+        }
+      },
+      "ink": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0235,
+            0.0745,
+            0.1098
+          ],
+          "hex": "#06131c"
+        }
+      }
+    },
+    "clear": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "alpha": 0,
+        "hex": "#000000"
+      },
+      "$description": "nothing: one theme draws a part that the other leaves out"
+    },
+    "pink": {
+      "400": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.3098,
+            0.6196
+          ],
+          "hex": "#ff4f9e"
+        }
+      },
+      "200": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.698,
+            0.8706
+          ],
+          "hex": "#ffb2de"
+        }
+      },
+      "700": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7686,
+            0.0706,
+            0.3725
+          ],
+          "hex": "#c4125f"
+        }
+      },
+      "800": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5765,
+            0.0471,
+            0.2902
+          ],
+          "hex": "#930c4a"
+        }
+      }
+    },
+    "hall-night": {
+      "glow": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.498,
+            0.7137,
+            1.0
+          ],
+          "hex": "#7fb6ff"
+        }
+      },
+      "glow-center": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.498,
+            0.7137,
+            1.0
+          ],
+          "alpha": 0.95,
+          "hex": "#7fb6ff"
+        }
+      },
+      "wall": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0784,
+            0.0863,
+            0.1647
+          ],
+          "hex": "#14162a"
+        }
+      },
+      "throat": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.102,
+            0.0471,
+            0.1333
+          ],
+          "hex": "#1a0c22"
+        }
+      },
+      "upper-left": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1373,
+            0.149,
+            0.2353
+          ],
+          "hex": "#23263c"
+        }
+      },
+      "lower-left": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0353,
+            0.0392,
+            0.0706
+          ],
+          "hex": "#090a12"
+        }
+      },
+      "upper-right": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0824,
+            0.0902,
+            0.1647
+          ],
+          "hex": "#15172a"
+        }
+      },
+      "lower-right": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "hex": "#000000"
+        }
+      },
+      "charge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.3725,
+            0.7216,
+            1.0
+          ],
+          "hex": "#5fb8ff"
+        }
+      },
+      "core": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.949,
+            0.9843,
+            1.0
+          ],
+          "hex": "#f2fbff"
+        }
+      },
+      "fragment": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.8157,
+            0.8941
+          ],
+          "hex": "#ffd0e4"
+        }
+      }
+    },
+    "hall-day": {
+      "glow": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "wall": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.7961,
+            0.8275,
+            0.8784
+          ],
+          "hex": "#cbd3e0"
+        }
+      },
+      "throat": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            0.9608,
+            0.9804
+          ],
+          "hex": "#fff5fa"
+        }
+      },
+      "upper-left": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.2275,
+            0.2431,
+            0.3333
+          ],
+          "hex": "#3a3e55"
+        }
+      },
+      "lower-left": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0431,
+            0.0471,
+            0.0824
+          ],
+          "hex": "#0b0c15"
+        }
+      },
+      "upper-right": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1373,
+            0.149,
+            0.2275
+          ],
+          "hex": "#23263a"
+        }
+      },
+      "lower-right": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0196,
+            0.0235,
+            0.0471
+          ],
+          "hex": "#05060c"
+        }
+      },
+      "charge": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.5608,
+            0.7961,
+            1.0
+          ],
+          "hex": "#8fcbff"
+        }
+      },
+      "core": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "hex": "#ffffff"
+        }
+      },
+      "fragment": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.4784,
+            0.0314,
+            0.2196
+          ],
+          "hex": "#7a0838"
+        }
+      },
+      "beam": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0784,
+            0.5176,
+            0.949
+          ],
+          "hex": "#1484f2"
+        }
+      },
+      "beam-core": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.8471,
+            0.9412,
+            1.0
+          ],
+          "hex": "#d8f0ff"
+        }
+      },
+      "halo": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.1176,
+            0.5843,
+            1.0
+          ],
+          "hex": "#1e95ff"
+        }
+      },
+      "strike-blade": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.0431,
+            0.3882,
+            0.8392
+          ],
+          "hex": "#0b63d6"
+        }
+      },
+      "strike-core": {
+        "$value": {
+          "colorSpace": "srgb",
+          "components": [
+            0.6627,
+            0.8392,
+            1.0
+          ],
+          "hex": "#a9d6ff"
+        }
+      }
+    }
+  },
+  "font": {
+    "family": {
+      "$type": "fontFamily",
+      "text": {
+        "$value": [
+          "Space Grotesk",
+          "Space Grotesk Fallback",
+          "system-ui",
+          "sans-serif"
+        ],
+        "$description": "The one font of the site. The CARTHAS name is a drawing, so Michroma is never loaded.",
+        "$extensions": {
+          "com.carthas": {
+            "file": "space-grotesk-latin-wght.woff2",
+            "weights": "300 700",
+            "display": "swap",
+            "fallback": [
+              {
+                "weights": "300 500",
+                "local": [
+                  "Arial",
+                  "Roboto",
+                  "Helvetica Neue"
+                ],
+                "size_adjust": "109.4%",
+                "ascent": "89.9%",
+                "descent": "26.7%",
+                "line_gap": "0%"
+              },
+              {
+                "weights": "501 700",
+                "local": [
+                  "Arial Bold",
+                  "Roboto",
+                  "Helvetica Neue"
+                ],
+                "size_adjust": "102.3%",
+                "ascent": "96.2%",
+                "descent": "28.5%",
+                "line_gap": "0%"
+              }
+            ],
+            "why": "The fallback is stretched to the same size, so nothing moves when the font arrives."
+          }
+        }
+      }
+    }
+  },
+  "type": {
+    "$type": "typography",
+    "$description": "One entry for each text style. A size with phone_size changes under breakpoint.phone; one with fluid_size grows with the window between two sizes.",
+    "display": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 5.25,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.2625,
+          "unit": "rem"
+        },
+        "lineHeight": 1
+      },
+      "$description": "The headline on Home",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "fluid_size": {
+            "min": {
+              "value": 2.5,
+              "unit": "rem"
+            },
+            "middle_vw": 8.2,
+            "max": {
+              "value": 5.25,
+              "unit": "rem"
+            },
+            "cap_vw": 12.5
+          },
+          "letter_spacing_em": -0.05
+        }
+      }
+    },
+    "title": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 4.75,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.2375,
+          "unit": "rem"
+        },
+        "lineHeight": 1.03
+      },
+      "$description": "The title of every page but Home and Contact",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "fluid_size": {
+            "min": {
+              "value": 2.5,
+              "unit": "rem"
+            },
+            "middle_vw": 6.8,
+            "max": {
+              "value": 4.75,
+              "unit": "rem"
+            },
+            "cap_vw": 12.5
+          },
+          "letter_spacing_em": -0.05
+        }
+      }
+    },
+    "title-small": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 2.375,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.10687,
+          "unit": "rem"
+        },
+        "lineHeight": 1.05
+      },
+      "$description": "The title of Contact, where the chat needs the height",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "phone_size": {
+            "value": 2.125,
+            "unit": "rem"
+          },
+          "letter_spacing_em": -0.045
+        }
+      }
+    },
+    "statement": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 2.375,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.07125,
+          "unit": "rem"
+        },
+        "lineHeight": 1.15
+      },
+      "$description": "The two statements on Home, project names on Work, service names and closing questions",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "fluid_size": {
+            "min": {
+              "value": 1.625,
+              "unit": "rem"
+            },
+            "middle_vw": 3.5,
+            "max": {
+              "value": 2.375,
+              "unit": "rem"
+            }
+          },
+          "letter_spacing_em": -0.03
+        }
+      }
+    },
+    "number": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 3.5,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.175,
+          "unit": "rem"
+        },
+        "lineHeight": 1.1
+      },
+      "$description": "A measured number on a case study",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": -0.05
+        }
+      }
+    },
+    "paragraph": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.375,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "The problem, limits, result and meaning of a case study",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "phone_size": {
+            "value": 1.25,
+            "unit": "rem"
+          },
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "subheading": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.25,
+          "unit": "rem"
+        },
+        "fontWeight": 560,
+        "letterSpacing": {
+          "value": -0.0125,
+          "unit": "rem"
+        },
+        "lineHeight": 1.3
+      },
+      "$description": "A decision or a step",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": -0.01
+        }
+      }
+    },
+    "list": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.1875,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "Planned points and lists of who it fits",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "phone_size": {
+            "value": 1.125,
+            "unit": "rem"
+          },
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "intro": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.125,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.55
+      },
+      "$description": "The sentence under a title",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "phone_size": {
+            "value": 1.0625,
+            "unit": "rem"
+          },
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "body": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.0625,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.55
+      },
+      "$description": "Running text",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "name": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.0625,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.55
+      },
+      "$description": "A project's name under its title, and In planning",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "section": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.0625,
+          "unit": "rem"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.4
+      },
+      "$description": "The quiet heading above a part of a page",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "link": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1.0625,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.4
+      },
+      "$description": "A link that stands alone, such as See our work",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "message": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "Messages, the words in a field and lines in the chat",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "notice": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 1,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "The line that the chat is offline",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "button": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "The words on a button",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "menu": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "The menu",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "phone_size": {
+            "value": 0.875,
+            "unit": "rem"
+          },
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "note": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.9375,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "Captions, prompts and the line on how numbers were measured",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "label": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.875,
+          "unit": "rem"
+        },
+        "fontWeight": 500,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "A field's label and the quiet buttons of the chat",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "problem": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.875,
+          "unit": "rem"
+        },
+        "fontWeight": 600,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "A line beside a wrong field, and the line that sending failed",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "hint": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.875,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "The line about the AI agent and the reply promise",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    },
+    "small": {
+      "$value": {
+        "fontFamily": "{font.family.text}",
+        "fontSize": {
+          "value": 0.8125,
+          "unit": "rem"
+        },
+        "fontWeight": 400,
+        "letterSpacing": {
+          "value": 0.0,
+          "unit": "rem"
+        },
+        "lineHeight": 1.5
+      },
+      "$description": "Footer, who wrote a message, and the characters left",
+      "$extensions": {
+        "com.carthas": {
+          "scales_with": "the browser's text size (rem)",
+          "letter_spacing_em": 0
+        }
+      }
+    }
+  },
+  "space": {
+    "$type": "dimension",
+    "$description": "Distances. The number is the step, not the size.",
+    "1": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "2": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      }
+    },
+    "3": {
+      "$value": {
+        "value": 6,
+        "unit": "px"
+      }
+    },
+    "4": {
+      "$value": {
+        "value": 8,
+        "unit": "px"
+      }
+    },
+    "5": {
+      "$value": {
+        "value": 12,
+        "unit": "px"
+      }
+    },
+    "6": {
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "7": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      }
+    },
+    "8": {
+      "$value": {
+        "value": 24,
+        "unit": "px"
+      }
+    },
+    "9": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      }
+    },
+    "10": {
+      "$value": {
+        "value": 36,
+        "unit": "px"
+      }
+    },
+    "11": {
+      "$value": {
+        "value": 48,
+        "unit": "px"
+      }
+    },
+    "12": {
+      "$value": {
+        "value": 72,
+        "unit": "px"
+      }
+    },
+    "13": {
+      "$value": {
+        "value": 96,
+        "unit": "px"
+      }
+    },
+    "page": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      },
+      "$description": "side padding of every page",
+      "$extensions": {
+        "com.carthas": {
+          "phone": {
+            "value": 18,
+            "unit": "px"
+          }
+        }
+      }
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "$description": "Sizes that do not follow the words",
+    "target": {
+      "$value": {
+        "value": 44,
+        "unit": "px"
+      },
+      "$description": "smallest press area, both ways"
+    },
+    "page": {
+      "$value": {
+        "value": 70,
+        "unit": "rem"
+      },
+      "$description": "widest page"
+    },
+    "column": {
+      "text": {
+        "$value": {
+          "value": 39,
+          "unit": "rem"
+        },
+        "$description": "text of a case study"
+      },
+      "work": {
+        "$value": {
+          "value": 52.75,
+          "unit": "rem"
+        },
+        "$description": "the list on Work"
+      },
+      "decisions": {
+        "$value": {
+          "value": 56.25,
+          "unit": "rem"
+        },
+        "$description": "the decisions of a case study"
+      },
+      "contact": {
+        "$value": {
+          "value": 36.5,
+          "unit": "rem"
+        },
+        "$description": "the chat and the form"
+      },
+      "intro": {
+        "$value": {
+          "value": 38,
+          "unit": "rem"
+        },
+        "$description": "the sentence under a title"
+      }
+    },
+    "icon": {
+      "$value": {
+        "value": 18,
+        "unit": "px"
+      },
+      "$description": "a sign inside a round button"
+    },
+    "round": {
+      "$value": {
+        "value": 34,
+        "unit": "px"
+      },
+      "$description": "the visible circle of the theme switch"
+    },
+    "round-small": {
+      "$value": {
+        "value": 29,
+        "unit": "px"
+      },
+      "$description": "the visible circle of the pause button"
+    },
+    "mark": {
+      "$value": {
+        "value": 28,
+        "unit": "px"
+      },
+      "$description": "the logo in the top bar"
+    },
+    "name": {
+      "$value": {
+        "value": 127,
+        "unit": "px"
+      },
+      "$description": "width of the CARTHAS name in the top bar; its height follows"
+    },
+    "bullet": {
+      "$value": {
+        "value": 10,
+        "unit": "px"
+      },
+      "$description": "the diamond before a planned point"
+    },
+    "dot": {
+      "$value": {
+        "value": 7,
+        "unit": "px"
+      },
+      "$description": "one writing dot"
+    },
+    "underline": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      },
+      "$description": "thickness of an underline"
+    },
+    "underline-offset": {
+      "$value": {
+        "value": 4,
+        "unit": "px"
+      },
+      "$description": "words to their underline"
+    },
+    "field": {
+      "$value": {
+        "value": 46,
+        "unit": "px"
+      },
+      "$description": "lowest field and the Send button beside it"
+    },
+    "field-area": {
+      "$value": {
+        "value": 7.375,
+        "unit": "rem"
+      },
+      "$description": "the form's message field"
+    },
+    "field-chat-min": {
+      "$value": {
+        "value": 11,
+        "unit": "rem"
+      },
+      "$description": "the chat's message box is never narrower; when large words leave less, Send goes under it"
+    },
+    "field-chat-max": {
+      "$value": {
+        "value": 8.875,
+        "unit": "rem"
+      },
+      "$description": "the chat's message box grows to this, then scrolls"
+    },
+    "chat-min": {
+      "$value": {
+        "value": 20,
+        "unit": "rem"
+      },
+      "$description": "the chat keeps at least this height"
+    },
+    "chat-around": {
+      "$value": {
+        "value": 13.75,
+        "unit": "rem"
+      },
+      "$description": "what stands above and under the chat on a page"
+    },
+    "diagram-tall": {
+      "$value": {
+        "value": 20,
+        "unit": "rem"
+      },
+      "$description": "widest tall drawing"
+    },
+    "number-column": {
+      "$value": {
+        "value": 12,
+        "unit": "rem"
+      },
+      "$description": "narrowest column of a number"
+    },
+    "project-column": {
+      "$value": {
+        "value": 16.25,
+        "unit": "rem"
+      },
+      "$description": "the number or In planning beside a project on Work"
+    },
+    "photo": {
+      "$value": {
+        "value": 17.5,
+        "unit": "rem"
+      },
+      "$description": "width of the photo on About"
+    },
+    "hidden": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      },
+      "$description": "a line that only a screen reader meets"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "$description": "Everything is square except the round buttons and the writing dots",
+    "none": {
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      }
+    },
+    "round": {
+      "$value": {
+        "value": 9999,
+        "unit": "px"
+      }
+    }
+  },
+  "border": {
+    "$type": "dimension",
+    "$description": "Line widths",
+    "line": {
+      "$value": {
+        "value": 1,
+        "unit": "px"
+      },
+      "$description": "dividers, fields and round buttons"
+    },
+    "strong": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "the outline of a wrong field"
+    },
+    "contrast": {
+      "$value": {
+        "value": 3,
+        "unit": "px"
+      },
+      "$description": "the outline of a wrong field in a contrast theme"
+    }
+  },
+  "focus": {
+    "$type": "dimension",
+    "$description": "The focus mark",
+    "width": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      }
+    },
+    "offset": {
+      "$value": {
+        "value": 2,
+        "unit": "px"
+      },
+      "$description": "space between the control and the mark"
+    }
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "$description": "Window widths where the layout changes. The generator writes them into the rules, because CSS cannot read a variable there.",
+    "phone": {
+      "$value": {
+        "value": 40,
+        "unit": "rem"
+      },
+      "$description": "at this width and under, 640 pixels at the usual text size: phone layout"
+    },
+    "drawing": {
+      "$value": {
+        "value": 60,
+        "unit": "rem"
+      },
+      "$description": "at this width and under, 960 pixels at the usual text size: the tall form of a system drawing, so its smallest words never fall under 13 pixels"
+    },
+    "hall-narrow": {
+      "$value": {
+        "value": 680,
+        "unit": "px"
+      },
+      "$description": "at this width and under: the picture on Home is cropped to 900 by 450"
+    },
+    "hall-small": {
+      "$value": {
+        "value": 440,
+        "unit": "px"
+      },
+      "$description": "at this width and under: 900 by 465"
+    },
+    "hall-edge": {
+      "$value": {
+        "value": 1040,
+        "unit": "px"
+      },
+      "$description": "above this width: silk and beam run to the window's edges"
+    }
+  },
+  "hall": {
+    "$type": "number",
+    "$description": "Numbers of the picture on Home, in the drawing's own units",
+    "width": {
+      "$value": 1040
+    },
+    "height": {
+      "$value": 300
+    },
+    "thread": {
+      "$value": 1,
+      "$description": "a thread of silk; must stay under 3.4 pixels on screen"
+    },
+    "thread-shine": {
+      "$value": 1.4,
+      "$description": "every eighth thread"
+    },
+    "pulse-night": {
+      "$value": 5,
+      "$description": "width of a pulse on the beam by night"
+    },
+    "pulse-day": {
+      "$value": 4,
+      "$description": "the same by day"
+    },
+    "strike-rest-night": {
+      "$value": 0.42,
+      "$description": "a strike fades to this by night"
+    },
+    "strike-rest-day": {
+      "$value": 0.6,
+      "$description": "the same by day"
+    },
+    "strike-core-night": {
+      "$value": 0.42,
+      "$description": "core of a strike, as a part of its width, by night"
+    },
+    "strike-core-day": {
+      "$value": 0.2,
+      "$description": "the same by day"
+    },
+    "opening-strength": {
+      "$value": 0.26,
+      "$description": "the record before the papers arrive"
+    },
+    "opening-size": {
+      "$value": 0.83,
+      "$description": "its size then"
+    },
+    "opening-shift": {
+      "$value": -42,
+      "$description": "and how far left it stands"
+    },
+    "outline": {
+      "$value": 0.3,
+      "$description": "strength of the sheets' outlines at rest"
+    },
+    "glint": {
+      "$value": 0.3,
+      "$description": "strongest point of the light on the record"
+    }
+  },
+  "motion": {
+    "$type": "duration",
+    "$description": "Times and curves. The names are those of the states plan and the accessibility plan.",
+    "tint": {
+      "$value": {
+        "value": 120,
+        "unit": "ms"
+      },
+      "$description": "color change on a link or button"
+    },
+    "look": {
+      "$value": {
+        "value": 160,
+        "unit": "ms"
+      },
+      "$description": "chat and form change places"
+    },
+    "message": {
+      "$value": {
+        "value": 160,
+        "unit": "ms"
+      },
+      "$description": "a new message appears"
+    },
+    "dots": {
+      "$value": {
+        "value": 1200,
+        "unit": "ms"
+      },
+      "$description": "one round of the writing dots; four rounds are 4,800 ms"
+    },
+    "dots-step": {
+      "$value": {
+        "value": 200,
+        "unit": "ms"
+      },
+      "$description": "each dot starts this long after the one before"
+    },
+    "curve": {
+      "linear": {
+        "$type": "cubicBezier",
+        "$value": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "$description": "follows a clock or the scroll"
+      },
+      "out": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.2,
+          0,
+          0,
+          1
+        ],
+        "$description": "starts at once and settles"
+      },
+      "soft": {
+        "$type": "cubicBezier",
+        "$value": [
+          0.45,
+          0,
+          0.55,
+          1
+        ],
+        "$description": "there and back"
+      }
+    },
+    "hall": {
+      "pass": {
+        "$value": {
+          "value": 900,
+          "unit": "ms"
+        },
+        "$description": "shortest time for a full pass of the papers; the scroll sets the pace"
+      },
+      "glide": {
+        "$value": {
+          "value": 110,
+          "unit": "ms"
+        },
+        "$description": "time constant of the glide after the scroll"
+      },
+      "silk": {
+        "$value": {
+          "value": 28800,
+          "unit": "ms"
+        },
+        "$description": "one round of the silk"
+      },
+      "feeds": {
+        "$value": {
+          "value": 400,
+          "unit": "ms"
+        },
+        "$description": "fade of a strike and its flare"
+      },
+      "feeds-tick": {
+        "$value": {
+          "value": 110,
+          "unit": "ms"
+        },
+        "$description": "time between chances for a new strike"
+      },
+      "feeds-side": {
+        "$value": {
+          "value": 61,
+          "unit": "ms"
+        },
+        "$description": "the lower side follows the upper one"
+      },
+      "pulse": {
+        "$value": {
+          "value": 620,
+          "unit": "ms"
+        },
+        "$description": "one pulse along the beam"
+      },
+      "float": {
+        "$value": {
+          "value": 4800,
+          "unit": "ms"
+        },
+        "$description": "one rise and fall"
+      },
+      "settle": {
+        "$value": {
+          "value": 600,
+          "unit": "ms"
+        },
+        "$description": "ease to the finished still"
+      }
+    },
+    "wait": {
+      "connect": {
+        "$value": {
+          "value": 5000,
+          "unit": "ms"
+        },
+        "$description": "before an unanswered chat shows offline"
+      },
+      "lost": {
+        "$value": {
+          "value": 10000,
+          "unit": "ms"
+        },
+        "$description": "before a lost connection shows offline, counted on screen"
+      },
+      "retry": {
+        "$value": {
+          "value": 1000,
+          "unit": "ms"
+        },
+        "$description": "before the first of four tries in those 10 seconds"
+      },
+      "retry-second": {
+        "$value": {
+          "value": 2000,
+          "unit": "ms"
+        },
+        "$description": "before the second"
+      },
+      "retry-third": {
+        "$value": {
+          "value": 4000,
+          "unit": "ms"
+        },
+        "$description": "before the third"
+      },
+      "retry-fourth": {
+        "$value": {
+          "value": 7000,
+          "unit": "ms"
+        },
+        "$description": "before the fourth"
+      },
+      "answer": {
+        "$value": {
+          "value": 20000,
+          "unit": "ms"
+        },
+        "$description": "before a missing answer shows offline"
+      },
+      "again-first": {
+        "$value": {
+          "value": 15000,
+          "unit": "ms"
+        },
+        "$description": "before the first try while offline"
+      },
+      "again-second": {
+        "$value": {
+          "value": 30000,
+          "unit": "ms"
+        },
+        "$description": "before the second"
+      },
+      "again": {
+        "$value": {
+          "value": 60000,
+          "unit": "ms"
+        },
+        "$description": "between all later tries"
+      },
+      "send": {
+        "$value": {
+          "value": 8000,
+          "unit": "ms"
+        },
+        "$description": "before a Send without an answer counts as failed"
+      },
+      "delete": {
+        "$value": {
+          "value": 10000,
+          "unit": "ms"
+        },
+        "$description": "before a deletion without an answer shows offline"
+      },
+      "picture": {
+        "$value": {
+          "value": 1000,
+          "unit": "ms"
+        },
+        "$description": "before a late photo or picture of the app shows its description"
+      },
+      "motion-file": {
+        "$value": {
+          "value": 10000,
+          "unit": "ms"
+        },
+        "$description": "before Home stops waiting for its motion"
+      },
+      "writing-said": {
+        "$value": {
+          "value": 5000,
+          "unit": "ms"
+        },
+        "$description": "before contact.writing is said"
+      },
+      "writing-said-again": {
+        "$value": {
+          "value": 15000,
+          "unit": "ms"
+        },
+        "$description": "before it is said a second and last time"
+      },
+      "after-focus": {
+        "$value": {
+          "value": 700,
+          "unit": "ms"
+        },
+        "$description": "from a focus move to the spoken line that follows it"
+      },
+      "typing-rest": {
+        "$value": {
+          "value": 1000,
+          "unit": "ms"
+        },
+        "$description": "rest after typing before the characters left are said"
+      },
+      "spoken-stays": {
+        "$value": {
+          "value": 10000,
+          "unit": "ms"
+        },
+        "$description": "time a line stays in contact.spoken"
+      }
+    }
+  }
+}

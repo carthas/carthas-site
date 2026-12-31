@@ -1,0 +1,37 @@
+[
+  [
+    "agent",
+    "greeting",
+    ""
+  ],
+  [
+    "you",
+    "We retype every order into two systems.",
+    "2:04 PM"
+  ],
+  [
+    "agent",
+    "Who retypes the orders, and on which devices?",
+    "2:05 PM"
+  ],
+  [
+    "you",
+    "Two people in the office, on laptops.",
+    "2:06 PM"
+  ],
+  [
+    "agent",
+    "Two people copy each order on their laptops. Is that right? How can we reach you?",
+    "2:07 PM"
+  ],
+  [
+    "you",
+    "Yes. Write to sam@example.com.",
+    "2:08 PM"
+  ],
+  [
+    "agent",
+    "thanks",
+    "2:08 PM"
+  ]
+]

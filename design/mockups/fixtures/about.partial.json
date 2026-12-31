@@ -1,0 +1,9 @@
+{
+  "screen": "about",
+  "state": "partial",
+  "portrait": true,
+  "profiles": [
+    "github",
+    "linkedin"
+  ]
+}

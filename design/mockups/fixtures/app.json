@@ -1,0 +1,23 @@
+{
+  "name": "Pocket Tally",
+  "purpose": "Count stock on your phone, even without a signal.",
+  "collects": "Pocket Tally keeps the item names and counts you enter on this phone.",
+  "goes_to": "Nothing leaves the phone. We receive no copy of your lists.",
+  "delete": "To erase every count, delete the app from your phone.",
+  "privacy_date": "December 29, 2026",
+  "questions": [
+    [
+      "How do I correct a count?",
+      "Tap the number, enter the right count and choose Save."
+    ],
+    [
+      "Can I count without a signal?",
+      "Yes. Everything you need is on your phone."
+    ],
+    [
+      "Can I move a list to a new phone?",
+      "No. Write down the counts you need before changing phones."
+    ]
+  ],
+  "devices": "Pocket Tally runs on phones with iOS 18 or Android 12 and newer."
+}

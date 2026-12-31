@@ -1,0 +1,10 @@
+---
+import { link } from "../link.ts";
+import { words, type WordKey } from "../words.ts";
+
+interface Props {
+  id: Extract<WordKey, `${string}get-started`>;
+}
+const { id } = Astro.props;
+---
+<a data-element={id} class="primary-button" href={link("/contact/")}>{words(id)}</a>
