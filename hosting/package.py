@@ -14,6 +14,8 @@ from hosting.tools import WRANGLER
 
 BUNDLE = Path(".tools/release")
 CONFIG = Path("wrangler.toml")
+# An excluded path is matched before an included one, so no request reaches the program.
+FILES_ONLY = ["/api/*", "!/*"]
 
 
 def fingerprint(root):
@@ -103,7 +105,11 @@ def configure(root, baseline, *, preview=False):
     (root / ("baseline.mjs" if baseline else "index.mjs")).rename(entry)
     config["main"] = "module/worker.mjs"
     config["no_bundle"] = True
+    # Previews are public. Once production runs the form, they must still serve files only.
+    if preview:
+        config["assets"]["run_worker_first"] = FILES_ONLY
     if baseline:
+        config["assets"]["run_worker_first"] = ["/api/*"]
         config["previews"]["observability"] = {
             "enabled": True,
             "head_sampling_rate": 1,

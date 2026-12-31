@@ -1,15 +1,15 @@
 """Hosting row: exercise the shipped artifacts in the Workers runtime before upload."""
 
-from base64 import b64encode
 from datetime import date, timedelta
-from hashlib import sha256
 from http.client import HTTPConnection
+from itertools import product
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tomllib
+from types import SimpleNamespace
 from urllib.parse import parse_qs
 from uuid import UUID
 
@@ -49,7 +49,7 @@ def test_AC_app_99_payload(bundle, tmp_path, monkeypatch):
 
     altered = tmp_path / "wrangler.toml"
     checked = package.CONFIG.read_text()
-    altered.write_text(checked.replace("/api/*", "/*"))
+    altered.write_text(checked.replace(', "!/*"', ""))
     monkeypatch.setattr(package, "CONFIG", altered)
     with pytest.raises(ValueError, match="runtime"):
         package.verify(bundle, revision, preview=True)
@@ -64,10 +64,20 @@ def test_AC_app_99_payload(bundle, tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="runtime"):
         package.verify(bundle, revision)
     package.verify(bundle, revision, preview=True)
+    shutil.copytree(bundle, tmp_path / "later")
     package.configure(bundle, False, preview=True)
     deployed = json.loads((bundle / "wrangler.json").read_bytes())
     assert deployed["compatibility_date"] == candidate.isoformat()
-    assert deployed["assets"]["run_worker_first"] == ["/api/*"]
+    assert deployed["assets"]["run_worker_first"] == ["/api/*", "!/*"]
+
+    # Production will run the form one day. A public preview of that release must still not.
+    altered.write_text(checked.replace(', "!/*"', ""))
+    manifest = json.loads((tmp_path / "later/manifest.json").read_bytes())
+    manifest["runtime"] = package.runtime(tomllib.loads(altered.read_text()))
+    (tmp_path / "later/manifest.json").write_text(json.dumps(manifest))
+    package.configure(tmp_path / "later", False, preview=True)
+    deployed = json.loads((tmp_path / "later/wrangler.json").read_bytes())
+    assert deployed["assets"]["run_worker_first"] == ["/api/*", "!/*"]
 
 
 @pytest.fixture(scope="module")
@@ -79,18 +89,25 @@ def server(bundle, tmp_path_factory):
         yield port
 
 
+HOSTS = {
+    "pr-1-carthas-site.example.workers.dev": True,
+    "carthas-site.example.workers.dev": True,
+    "carthas.com": False,
+}
+
+
 def test_AC_app_82_84_96_98(server):
     """AC-app-36: check every route and preview host, not only Home's policy."""
     config = tomllib.loads(package.CONFIG.read_text())
-    assert not config["workers_dev"] and "preview_urls" not in config
+    # One address until carthas.com moves here. "preview_urls" stays with the provider.
+    assert config["workers_dev"] is True and "preview_urls" not in config
     assert config["previews"] == {}
-    assert config["assets"]["run_worker_first"] == ["/api/*"]
+    assert config["assets"]["run_worker_first"] == ["/api/*", "!/*"]
     assert "routes" not in config and "route" not in config
     expected = policy.approved_head()
     for name, screen in build.routes():
         path = "/" + name.removesuffix("index.html") if screen != "not-found" else "/not-published/"
-        for preview in (True, False):
-            host = "pr-1-carthas-site.example.workers.dev" if preview else "carthas.com"
+        for host, preview in HOSTS.items():
             status, h, body = edge.get(server, path, {"Host": host, "Sec-Fetch-Mode": "navigate"})
             assert status == (404 if screen == "not-found" else 200)
             assert body == (build.DIST / name).read_bytes()
@@ -114,7 +131,8 @@ def test_AC_app_82_84_96_98(server):
         assert edge.get(server, path)[0] == 404
     for headers in ({}, {"Sec-Fetch-Mode": "navigate"}):
         status, h, _ = edge.get(server, "/api/contact", headers)
-        assert status == 404 and h["cache-control"] == "no-store" and "set-cookie" not in h
+        # The missing page comes from the files, so it answers without the program's no-store.
+        assert status == 404 and "no-store" not in h["cache-control"] and "set-cookie" not in h
 
 
 def test_AC_app_38(server):
@@ -160,8 +178,66 @@ def test_AC_app_38(server):
         policy.validate(body, actual.replace("sha256-", "sha256-X"), expected)
 
 
+def program_runs(root):
+    """Replace the packaged program by one that says it ran, then try every request shape."""
+    (root / "module/worker.mjs").write_text(
+        'export default { fetch: () => new Response("ran", { status: 299, headers: { "x-ran": "1" } }) };'
+    )
+    pages = ["/" + name.removesuffix("index.html") for name, _ in build.routes()]
+    paths = [
+        *pages,
+        "/api",
+        "/api/",
+        "/api/contact",
+        "/api/contact/",
+        "/api/contact?a=1",
+        "/api/chat/live",
+        "/API/contact",
+        "/%61pi/contact",
+        "//api/contact",
+        "/./api/contact",
+        "/a/../api/contact",
+        "/work/api/contact",
+        "/_image?href=//carthas.com/a.png",
+        "/_next/image?url=x",
+        "/index.html",
+        "/work",
+        "/not-published/",
+        "/%0a",
+        "/a%2fb",
+    ]
+    methods = ("GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "PROPFIND")
+    extras = ({}, {"Sec-Fetch-Mode": "navigate"}, {"Upgrade": "websocket", "Connection": "Upgrade"})
+    ran, asked = set(), 0
+    with edge.local_worker(root) as (port, _):
+        for host, method, path, extra in product(HOSTS, methods, paths, extras):
+            client = HTTPConnection("127.0.0.1", port, timeout=10)
+            try:
+                client.request(method, path, headers={"Host": host, **extra})
+                response = client.getresponse()
+                asked += 1
+                if response.getheader("x-ran") or response.status == 299:
+                    ran.add((method, path))
+            finally:
+                client.close()
+    assert asked == len(HOSTS) * len(methods) * len(paths) * len(extras)
+    return ran
+
+
+def test_AC_app_96_files_only(bundle, tmp_path):
+    """No request to a preview or the first deployment starts a program, the baseline apart."""
+    for preview in (True, False):
+        root = shutil.copytree(bundle, tmp_path / f"files-{preview}")
+        package.configure(root, False, preview=preview)
+        assert program_runs(root) == set()
+    # The same requests do start it on the baseline, so an empty result above is not blindness.
+    root = shutil.copytree(bundle, tmp_path / "baseline")
+    package.configure(root, True)
+    assert ("POST", "/api/contact") in program_runs(root)
+
+
 def test_AC_app_100_probe_separation(bundle, server, tmp_path):
-    """The same local POST succeeds only on the baseline handler, never on the inactive default."""
+    """The same local POST succeeds only on the baseline handler. Elsewhere the files refuse it."""
     root = tmp_path / "release"
     shutil.copytree(bundle, root)
     package.configure(root, True)
@@ -169,6 +245,7 @@ def test_AC_app_100_probe_separation(bundle, server, tmp_path):
     config = json.loads((root / "wrangler.json").read_bytes())
     assert "observability" not in config
     logs = config["previews"]["observability"]
+    assert config["assets"]["run_worker_first"] == ["/api/*"]
     assert logs["enabled"] and logs["head_sampling_rate"] == 1 and logs["logs"]["invocation_logs"]
     client = HTTPConnection("127.0.0.1", server, timeout=10)
     try:
@@ -179,8 +256,8 @@ def test_AC_app_100_probe_separation(bundle, server, tmp_path):
             {"Content-Type": "application/x-www-form-urlencoded"},
         )
         response = client.getresponse()
-        assert response.status == 404 and response.getheader("X-Baseline-Cold") is None
-        assert response.getheader("Cache-Control") == "no-store" and response.getheader("Set-Cookie") is None
+        assert response.status == 405 and response.getheader("X-Baseline-Cold") is None
+        assert response.getheader("Set-Cookie") is None
     finally:
         client.close()
     with edge.local_worker(root) as (port, _):
@@ -195,133 +272,217 @@ def test_AC_app_100_probe_separation(bundle, server, tmp_path):
             client.close()
 
 
-def test_AC_app_99_before_write(bundle, tmp_path, monkeypatch):
-    """A passed build cannot outlive its Access check or a main change during preflight."""
+@pytest.fixture
+def published(bundle, monkeypatch):
+    """Answer the release's own HTTPS requests from local servers, by host name."""
+    served = {}
+
+    def connect(host, timeout):
+        if host not in served:
+            raise OSError("No such address")
+        return HTTPConnection("127.0.0.1", served[host], timeout=timeout)
+
+    monkeypatch.setattr(release, "HTTPSConnection", connect)
+    monkeypatch.setattr(release, "BUNDLE", bundle)
+    monkeypatch.setattr(release.time, "sleep", lambda seconds: None)
+    return served
+
+
+def test_AC_app_84_public_address(bundle, server, published, tmp_path):
+    """Accept only the sealed page, its policy, noindex and a form post that reaches no program."""
+    host = "carthas-site.example.workers.dev"
+    published[host] = server
+    release.check_page(host, wait=0)
+    release.check_page(host, "older", wait=0)
+    with pytest.raises(RuntimeError, match="OSError"):
+        release.check_page("missing.example.workers.dev", wait=0)
+    # carthas.com serves the same files without noindex.
+    published["carthas.com"] = server
+    with pytest.raises(RuntimeError, match="no noindex"):
+        release.check_page("carthas.com", wait=0)
+
+    faults = {
+        "another page": ("dist/index.html", b"</body>", b"<!-- --></body>"),
+        "another content policy": ("dist/_headers", b"form-action 'self'", b"form-action *"),
+    }
+    for fault, (name, old, new) in faults.items():
+        root = shutil.copytree(bundle, tmp_path / fault)
+        package.configure(root, False)
+        content = (root / name).read_bytes()
+        assert old in content
+        (root / name).write_bytes(content.replace(old, new))
+        with edge.local_worker(root) as (port, _):
+            published[host] = port
+            with pytest.raises(RuntimeError, match=fault):
+                release.check_page(host, wait=0)
+            release.check_page(host, "older", wait=0)
+
+    root = shutil.copytree(bundle, tmp_path / "runs")
+    package.configure(root, True)
+    with edge.local_worker(root) as (port, _):
+        published[host] = port
+        for kind, fault in (
+            ("current", "a program answers"),
+            ("older", "a program answers"),
+            ("inactive", "another page"),
+        ):
+            with pytest.raises(RuntimeError, match=fault):
+                release.check_page(host, kind, wait=0)
+        release.check_page(host, runs=True, wait=0)
+
+
+def test_AC_app_93_inactive(published, tmp_path):
+    """The original version is one page of files, so a rollback to it is public but runs nothing."""
+    root = tmp_path / "inactive"
+    shutil.copytree("hosting/inactive", root / "dist")
+    (root / "wrangler.json").write_text(
+        json.dumps(
+            {"name": "carthas-site", "compatibility_date": "2026-12-17", "assets": {"directory": "dist"}}
+        )
+    )
+    host = "carthas-site.example.workers.dev"
+    with edge.local_worker(root) as (port, _):
+        published[host] = port
+        release.check_page(host, "inactive", wait=0)
+        assert b'<meta name="robots" content="noindex">' in edge.get(port, "/")[2]
+
+
+@pytest.fixture
+def remote(bundle, tmp_path, monkeypatch):
+    """A publish run with Cloudflare and GitHub replaced by recorded answers."""
     revision, previous = subprocess.check_output(
         ["git", "rev-list", "--max-count=2", "HEAD"], text=True
     ).splitlines()
     # Cloudflare’s Get Preview Deployment example has unrelated ID and URL prefixes.
-    old = "497f6eca-6276-4993-bfeb-53cbbbba6f08"
-    event = tmp_path / "push.json"
-    event.write_text(
-        json.dumps(
-            {
-                "repository": {
-                    "default_branch": "main",
-                    "private": False,
-                    "fork": False,
-                },
-                "ref": "refs/heads/main",
-            }
-        )
-    )
-    for name, value in {
-        "GITHUB_REF": "refs/heads/main",
-        "GITHUB_SHA": revision,
-        "GITHUB_EVENT_PATH": str(event),
-        "GITHUB_EVENT_NAME": "push",
-        "STAGE": "active",
-        "ACCESS_TEAM": "example",
-    }.items():
-        monkeypatch.setenv(name, value)
+    old, new = "497f6eca-6276-4993-bfeb-53cbbbba6f08", str(UUID(revision[:32]))
     suffix = "-carthas-site.example.workers.dev"
-    metadata = {
-        "": {
-            "subdomain": {
-                "preview_url_suffix": suffix,
-                "enabled": False,
-                "previews_enabled": True,
-            }
-        },
-        "/previews/guard": {
-            "name": "guard",
-            "slug": "guard",
-            "urls": ["https://guard" + suffix],
-        },
-        "/previews/guard/deployments/latest": {
-            "id": old,
-            "urls": ["https://9387e76d" + suffix],
-        },
+    state = SimpleNamespace(
+        revision=revision,
+        previous=previous,
+        old=old,
+        new=new,
+        suffix=suffix,
+        main=revision,
+        subdomain={"preview_url_suffix": suffix, "enabled": True, "previews_enabled": True},
+        history=[(old, "main-" + previous, "")],
+        writes=[],
+        checked=[],
+    )
+    payload = {
+        "repository": {"default_branch": "main", "private": False, "fork": False},
+        "ref": "refs/heads/main",
+        "inputs": {},
     }
-    deployment = metadata["/previews/guard/deployments/latest"]
+
+    def start(event, stage, operation=None, **env):
+        payload["inputs"]["operation"] = operation
+        path = tmp_path / "event.json"
+        path.write_text(json.dumps(payload))
+        for name, value in {
+            "GITHUB_REF": "refs/heads/main",
+            "GITHUB_SHA": revision,
+            "GITHUB_EVENT_PATH": str(path),
+            "GITHUB_EVENT_NAME": event,
+            "STAGE": stage,
+            **env,
+        }.items():
+            monkeypatch.setenv(name, value)
+        root = shutil.copytree(bundle, tmp_path / f"run-{len(list(tmp_path.iterdir()))}")
+        monkeypatch.setattr(release, "BUNDLE", root)
+        return release.publish(*release.plan())
+
+    def info():
+        answer = {"subdomain": dict(state.subdomain)}
+        state.main = state.after_info
+        return answer
+
+    def cloud(*args):
+        state.writes.append(args)
+        if args[0] == "preview":
+            name, digest = args[args.index("--name") + 1], args[args.index("--message") + 1]
+            tag = args[args.index("--tag") + 1]
+            return json.dumps(
+                {
+                    "preview": {"name": name, "slug": name, "urls": [f"https://{name}{suffix}"]},
+                    "deployment": {
+                        "id": old,
+                        "urls": ["https://9387e76d" + suffix],
+                        "annotations": {"workers/tag": tag, "workers/message": digest},
+                    },
+                }
+            )
+        if args[0] == "rollback":
+            restored = next(item for item in state.history if item[0] == args[1])
+            state.history.insert(0, (restored[0], restored[1], args[-1]))
+        else:
+            state.history.insert(0, (new, args[args.index("--tag") + 1], ""))
+
+    state.start, state.after_info = start, revision
+    monkeypatch.setattr(release, "worker_info", info)
+    monkeypatch.setattr(release, "recent", lambda: state.history[:2])
+    monkeypatch.setattr(release, "github", lambda path: {"object": {"sha": state.main}})
+    monkeypatch.setattr(release, "cloud", cloud)
+    monkeypatch.setattr(
+        release,
+        "check_page",
+        lambda host, kind="current", *, runs=False: state.checked.append((host, kind, runs)),
+    )
+    return state
+
+
+def test_AC_app_99_before_write(remote):
+    """A passed build cannot outlive wrong address settings or a main change during preflight."""
     for url in (
-        "http://9387e76d" + suffix,
-        "https://9387e76d" + suffix + ".example.com",
+        "http://9387e76d" + remote.suffix,
+        "https://9387e76d" + remote.suffix + ".example.com",
         "https://other.example.com",
     ):
         with pytest.raises(ValueError, match="deployment address"):
-            baseline.deployment_host({**deployment, "urls": [url]}, suffix)
-    monkeypatch.setattr(release, "worker_info", lambda path="", **kw: metadata[path])
-    monkeypatch.setattr(release, "recent", lambda: [(old, "main-" + previous, "")])
-    monkeypatch.setattr(release, "github", lambda path: {"object": {"sha": current}})
-    monkeypatch.setattr(release, "cloud", lambda *args: pytest.fail("Unapproved write"))
-    for fault in ("public", "wrong-team", "stale"):
-        current = revision
-
-        def challenge(host):
-            nonlocal current
-            if host == "9387e76d" + suffix:
-                if fault == "public":
-                    return 200, ""
-                if fault == "wrong-team":
-                    return (
-                        302,
-                        f"https://other.cloudflareaccess.com/cdn-cgi/access/login/{host}",
-                    )
-                current = previous
-            return (
-                302,
-                f"https://example.cloudflareaccess.com/cdn-cgi/access/login/{host}?redirect_url=%2F",
-            )
-
-        monkeypatch.setattr(release, "anonymous_head", challenge)
-        monkeypatch.setattr(release, "BUNDLE", shutil.copytree(bundle, tmp_path / fault))
-        planned = release.plan()
-        with pytest.raises(
-            ValueError if fault == "stale" else RuntimeError,
-            match="Cloudflare Access|active public main",
-        ):
-            release.publish(*planned)
+            baseline.deployment_host({"id": remote.old, "urls": [url]}, remote.suffix)
+    good = dict(remote.subdomain)
+    for change in ({"previews_enabled": False}, {"preview_url_suffix": "-other.example.workers.dev"}):
+        remote.subdomain = {**good, **change}
+        with pytest.raises(ValueError, match="URL settings"):
+            remote.start("push", "active")
+    remote.subdomain, remote.after_info = good, remote.previous
+    with pytest.raises(ValueError, match="active public main"):
+        remote.start("push", "active")
+    assert remote.writes == [] and remote.checked == []
 
 
-def test_AC_app_100_first_package(bundle, tmp_path, monkeypatch, capsys):
-    """First must read evidence for this deployment, not accept a copied peak or a different payload."""
-    manifest = (bundle / "manifest.json").read_bytes()
-    revision = json.loads(manifest)["revision"]
-    digest = sha256(manifest).hexdigest()
-    deployment = {
-        "id": str(UUID(revision[:32])),
-        "annotations": {
-            "workers/tag": "baseline-" + revision,
-            "workers/message": digest,
-        },
-    }
-    monkeypatch.setattr(
-        release,
-        "worker_info",
-        lambda path: {"/previews/baseline/deployments/latest": deployment}[path],
+def test_AC_app_100_first_package(remote):
+    """Every write is followed by a look at the address it changed, with the right expectation."""
+    host = remote.suffix.removeprefix("-")
+    boot = {"BOOTSTRAP": remote.old, "EXPECTED": remote.old}
+    remote.history = [(remote.new, "main-" + remote.previous, "")]
+    with pytest.raises(ValueError, match="original inactive version"):
+        remote.start("workflow_dispatch", "bootstrap", "first", **boot)
+    assert remote.writes == []
+
+    remote.history = [(remote.old, "", "")]
+    for operation, name, runs in (("baseline", "baseline", True), ("preview", "candidate", False)):
+        remote.checked.clear()
+        address = remote.start("workflow_dispatch", "bootstrap", operation, **boot)
+        assert address == f"https://{name}{remote.suffix}/"
+        assert remote.checked == [
+            (name + remote.suffix, "current", runs),
+            ("9387e76d" + remote.suffix, "current", runs),
+        ]
+    remote.checked.clear()
+    assert remote.start("workflow_dispatch", "bootstrap", "first", **boot) == f"https://{host}/"
+    pair = {"BOOTSTRAP": remote.old, "EXPECTED": remote.new, "TARGET": remote.old}
+    remote.start("workflow_dispatch", "bootstrap", "rollback", **pair)
+    remote.start(
+        "workflow_dispatch", "bootstrap", "undo", **{**pair, "EXPECTED": remote.old, "TARGET": remote.new}
     )
-    monkeypatch.setattr(
-        release,
-        "recent",
-        lambda: pytest.fail("Entered rollout with unverified evidence"),
-    )
-    monkeypatch.setattr(release, "BUNDLE", shutil.copytree(bundle, tmp_path / "first"))
-    summary_only = {
-        "revision": revision,
-        "peakMs": 1,
-        "cold": True,
-        "count": 50,
-        "dailyRequests": 100_000,
-        "dailyWrites": 100_000,
-        "storeBytes": 1_000_000_000,
-        "startupMs": 1_000,
-    }
-    for raw in (json.dumps(summary_only).encode(), manifest[:-1]):
-        monkeypatch.setenv("FIRST_LIMITS", b64encode(raw).decode())
-        with pytest.raises(ValueError, match="^First release held; review the private evidence$") as error:
-            release.publish("first", revision, "main")
-        assert error.value.__suppress_context__ and capsys.readouterr() == ("", "")
-    deployment["annotations"]["workers/message"] = sha256(manifest[:-1]).hexdigest()
-    with pytest.raises(ValueError, match="checked revision and package"):
-        release.publish("first", revision, "main")
+    assert remote.checked == [(host, "current", False), (host, "inactive", False), (host, "current", False)]
+    assert [args[0] for args in remote.writes] == ["preview", "preview", "deploy", "rollback", "rollback"]
+
+    # Restoring an older release cannot be compared with this package's page.
+    remote.history = [
+        (remote.new, "main-" + remote.revision, ""),
+        (remote.old, "main-" + remote.previous, ""),
+    ]
+    remote.checked.clear()
+    remote.start("workflow_dispatch", "active", "rollback", **pair)
+    assert remote.checked == [(host, "older", False)]

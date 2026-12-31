@@ -1,7 +1,8 @@
 name = "carthas-site"
 main = "worker/index.ts"
 compatibility_date = "2026-12-17"
-workers_dev = false
+# On until carthas.com moves to this Worker, then off.
+workers_dev = true
 send_metrics = false
 
 [previews]
@@ -11,4 +12,7 @@ directory = "./dist"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
 not_found_handling = "404-page"
-run_worker_first = ["/api/*"]
+# Wrangler adds a program of its own when none is named, so the settings keep ours and route
+# around it: the second entry wins over the first and sends every path to the files. Remove it
+# for carthas.com only, together with a form that refuses every other host.
+run_worker_first = ["/api/*", "!/*"]
