@@ -10,6 +10,7 @@ import subprocess
 
 from playwright.async_api import async_playwright
 
+from checks import cases
 from checks.inputs import DESIGN, SITE, table
 from checks.toolchain import ASTRO, TOOLS
 from design.tools import render
@@ -17,7 +18,7 @@ from design.tools import render
 BUILT = {
     name
     for r in table("build-plan.csv")
-    if r["part"] in ("shared", "contact-parts")
+    if r["part"] in ("shared", "contact-parts", "work-parts")
     for name in r["covers"].split()
 }
 SAMPLES = render.read_cells()
@@ -29,6 +30,7 @@ CASES = [
 ]
 
 STAGED = Path(".tools/staged")
+EXAMPLES = (DESIGN / "components/examples").resolve().as_uri()
 # Characters and pieces that could end a text or an attribute, start an element or decode twice.
 PIECES = ["a", "&", "<", ">", '"', "'", "/", "=", "&amp;", "&#", ";", "<script>", "</a>"]
 # The longest message the wire contract accepts. Both readers of it count UTF-16 units.
@@ -143,6 +145,7 @@ def stage():
         "refusals": refusals(),
         "drafts": DRAFTS,
         "typed": TYPED,
+        "cases": cases.read(),
     }
     STAGED.parent.mkdir(exist_ok=True)
     STAGED.with_suffix(".json").write_text(json.dumps(data))
@@ -190,7 +193,8 @@ def site_cells(cells):
         # The sheet gives some parts a height, as their page would.
         for own, demo in re.findall(r'class="([\w-]+) (demo-[\w-]+)"', sample):
             markup = markup.replace(f'class="{own}"', f'class="{own} {demo}"', 1)
-        yield name, state, attrs, markup
+        # The example pictures stand in for the later photo and screens; the missing one never loads.
+        yield name, state, attrs, markup.replace('src="/example/', f'src="{EXAMPLES}/')
 
 
 async def readings(work, cells, chrome_options):

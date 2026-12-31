@@ -1,0 +1,13 @@
+---
+interface Props {
+  number: { value: string; label: string };
+  /** Compact stands alone in a project's row. The default is one item of the list that Numbers draws. */
+  compact?: boolean;
+}
+const { number, compact = false } = Astro.props;
+const Tag = compact ? "p" : "li";
+---
+<Tag
+  data-element={compact ? "work.project-number" : undefined}
+  class={compact ? "number compact" : "number"}
+><strong>{number.value}</strong>{" "}{number.label}</Tag>

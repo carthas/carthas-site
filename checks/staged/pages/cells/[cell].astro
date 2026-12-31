@@ -3,22 +3,30 @@ import BrandLink from "../../../../site/components/BrandLink.astro";
 import ChatLength from "../../../../site/components/ChatLength.astro";
 import ContactPanel from "../../../../site/components/ContactPanel.astro";
 import DeleteQuestion from "../../../../site/components/DeleteQuestion.astro";
+import Diagram from "../../../../site/components/Diagram.astro";
 import EmailLink from "../../../../site/components/EmailLink.astro";
 import FieldProblem from "../../../../site/components/FieldProblem.astro";
 import MenuLink from "../../../../site/components/MenuLink.astro";
 import Message from "../../../../site/components/Message.astro";
 import MessageList from "../../../../site/components/MessageList.astro";
 import NoticeLine from "../../../../site/components/NoticeLine.astro";
+import Number from "../../../../site/components/Number.astro";
 import PageFooter from "../../../../site/components/PageFooter.astro";
 import PageHeading from "../../../../site/components/PageHeading.astro";
+import PairList from "../../../../site/components/PairList.astro";
 import PauseButton from "../../../../site/components/PauseButton.astro";
+import PictureBox from "../../../../site/components/PictureBox.astro";
+import PlainList from "../../../../site/components/PlainList.astro";
 import PrimaryLink from "../../../../site/components/PrimaryLink.astro";
 import ProjectLink from "../../../../site/components/ProjectLink.astro";
+import ProjectRow from "../../../../site/components/ProjectRow.astro";
 import QuietButton from "../../../../site/components/QuietButton.astro";
 import SectionHeading from "../../../../site/components/SectionHeading.astro";
 import SendButton from "../../../../site/components/SendButton.astro";
 import SkipLink from "../../../../site/components/SkipLink.astro";
 import StatementLink from "../../../../site/components/StatementLink.astro";
+import StatusLabel from "../../../../site/components/StatusLabel.astro";
+import Steps from "../../../../site/components/Steps.astro";
 import TextBlock from "../../../../site/components/TextBlock.astro";
 import TextField from "../../../../site/components/TextField.astro";
 import TextLink from "../../../../site/components/TextLink.astro";
@@ -26,6 +34,7 @@ import ThemeSwitch from "../../../../site/components/ThemeSwitch.astro";
 import TopBar from "../../../../site/components/TopBar.astro";
 import WritingDots from "../../../../site/components/WritingDots.astro";
 import { words } from "../../../../site/words.ts";
+import preview from "../../../../design/content/work/home-inspection-app/index.json" with { type: "json" };
 import reader from "../../../../design/content/work/lesswrong-reader/index.json" with { type: "json" };
 import { input } from "../../input.ts";
 
@@ -46,6 +55,7 @@ const blocks = {
 };
 const person = "Alex Example";
 const block = variant as keyof typeof blocks;
+const missing = "/example/missing.svg";
 ---
 {name === "skip-link" && <div class="demo-room"><SkipLink screen="home" /></div>}
 {name === "top-bar" && <TopBar screen="work" />}
@@ -104,3 +114,21 @@ const block = variant as keyof typeof blocks;
 {part === "notice-line.send-problem" && <NoticeLine id="contact.send-problem" />}
 {name === "chat-length" && <ChatLength left={variant === "over" ? -12 : 200} />}
 {name === "delete-question" && <DeleteQuestion asks={variant === "open" ? "open" : undefined} />}
+{name === "project-row" &&
+  <ul class="projects" role="list"><ProjectRow project={variant === "planning" ? preview : reader} /></ul>}
+{part === "number.large" && <ul role="list"><Number number={reader.numbers[0]!} /></ul>}
+{part === "number.compact" && <Number number={reader.numbers[0]!} compact />}
+{name === "status-label" && <StatusLabel variant={variant === "page" ? "page" : "row"} />}
+{name === "plain-list" && <PlainList id="project-preview.planned" points={sample} />}
+{part === "pair-list.decisions" && <PairList variant="decisions" pairs={reader.decisions.slice(0, 2)} />}
+{part === "pair-list.questions" && <PairList variant="questions" pairs={[{ heading: sample[0]!, reason: sample[1]! }]} />}
+{name === "step" && <Steps />}
+{name === "diagram" && <Diagram project={reader} />}
+{part === "picture-box.photo" &&
+  <PictureBox id="about.photo" words={sample[0]!} picture={{ day: state === "default" ? "/example/photo.svg" : missing }} />}
+{part === "picture-box.app-screen" && <div class="demo-screen"><PictureBox
+  id="case-study.pictures"
+  words={sample[0]!}
+  picture={{ day: state === "default" ? "/example/app-screen.svg" : missing }}
+  caption={sample[1]}
+/></div>}

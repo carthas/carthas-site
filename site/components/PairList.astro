@@ -1,0 +1,12 @@
+---
+interface Props {
+  variant: "decisions" | "questions";
+  pairs: readonly { heading: string; reason: string }[];
+}
+const { variant, pairs } = Astro.props;
+// Decisions stand under a heading of their own. Questions stand right under the page's title.
+const [id, Heading] = variant === "decisions" ? ["case-study.decisions", "h3"] : ["app-support.questions", "h2"];
+---
+<ul data-element={id} class="pair-list" role="list">{
+  pairs.map(({ heading, reason }) => <li><Heading>{heading}</Heading><p>{reason}</p></li>)
+}</ul>

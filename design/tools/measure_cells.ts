@@ -84,7 +84,7 @@ type Reading = {
         if (sign) pair('sign', getComputedStyle(sign).color, style.backgroundColor);
       }
     }
-    const on = cell.querySelector('[data-on]') || cell.querySelector('h1,h2,h3,p,li,dt') || cell.firstElementChild!;
+    const on = cell.querySelector('[data-on]') || cell.querySelector('h1,h2,h3,p,li') || cell.firstElementChild!;
     const style = getComputedStyle(on);
     const r = on.getBoundingClientRect();
     if (style.outlineStyle !== 'none' && style.outlineWidth !== '0px') {

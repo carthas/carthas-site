@@ -1,0 +1,10 @@
+---
+import { words } from "../words.ts";
+
+interface Props {
+  variant: "page" | "row";
+}
+const { variant } = Astro.props;
+const id = variant === "page" ? "project-preview.status" : "work.project-status";
+---
+<p data-element={id} class={variant === "page" ? "status-label page-status" : "status-label"}>{words(id)}</p>

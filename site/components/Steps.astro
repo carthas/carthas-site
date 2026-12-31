@@ -1,0 +1,8 @@
+---
+import { words } from "../words.ts";
+
+const steps = ["services.how-plan", "services.how-build", "services.how-run"] as const;
+---
+<ol class="steps" role="list">{
+  steps.map(id => <li data-element={id} class="step"><h3>{words(`${id}.name`)}</h3><p>{words(id)}</p></li>)
+}</ol>

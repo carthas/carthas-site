@@ -1,0 +1,22 @@
+---
+import { longDate } from "../dates.ts";
+import { words } from "../words.ts";
+import Number from "./Number.astro";
+import TextBlock from "./TextBlock.astro";
+
+interface Props {
+  project: {
+    numbers?: readonly { value: string; label: string }[];
+    measured_on?: string;
+    measured_note?: string;
+  };
+}
+const { numbers = [], measured_on = "", measured_note = "" } = Astro.props.project;
+---
+{/* Numbers with no day or method stop the build, and a day or method with no numbers is not shown. */}
+{numbers.length > 0 && <>
+  <ul data-element="case-study.numbers" class="numbers" role="list">{numbers.map(number => <Number number={number} />)}</ul>
+  <TextBlock id="case-study.numbers-measured" variant="note">{
+    words("case-study.numbers-measured", { date: longDate(measured_on), note: measured_note })
+  }</TextBlock>
+</>}

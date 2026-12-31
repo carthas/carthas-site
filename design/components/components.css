@@ -97,14 +97,14 @@ p { text-wrap: pretty; }
 
 /* plain-list, pair-list, step */
 .plain-list { display: grid; gap: var(--space-5); font: var(--type-list); }
-.plain-list li { display: grid; grid-template-columns: var(--size-bullet) 1fr; gap: var(--space-7); }
+.plain-list li { display: grid; grid-template-columns: var(--size-bullet) minmax(0, 1fr); gap: var(--space-7); }
 .plain-list li::before { content: ""; width: var(--size-bullet); aspect-ratio: 1; margin-top: calc((1lh - var(--size-bullet)) / 2); background: var(--color-accent-rest); rotate: 45deg; }
 .pair-list { width: 100%; max-width: var(--size-column-decisions); margin-inline: auto; }
-.pair-list > div { display: grid; grid-template-columns: 2fr 3fr; gap: var(--space-4) var(--space-8); padding-block: var(--space-8); border-top: var(--border-line) solid var(--color-line-divider); }
-.pair-list dt, .step h3 { font: var(--type-subheading); letter-spacing: var(--type-subheading-spacing); text-wrap: balance; }
-.pair-list dd { color: var(--color-text-secondary); }
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-9); counter-reset: step; }
-.step { display: grid; align-content: start; gap: var(--space-4); counter-increment: step; }
+.pair-list li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-4) var(--space-8); padding-block: var(--space-8); border-top: var(--border-line) solid var(--color-line-divider); }
+.pair-list :is(h2, h3), .step h3 { font: var(--type-subheading); letter-spacing: var(--type-subheading-spacing); text-wrap: balance; }
+.pair-list p { color: var(--color-text-secondary); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-9); counter-reset: step; }
+.step { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-4); counter-increment: step; }
 .step::before { content: counter(step) / ""; color: var(--color-accent-rest); font: var(--type-subheading); }
 .step p { color: var(--color-text-secondary); }
 
@@ -126,7 +126,7 @@ body > main { flex: 1; }
   .top-bar ul { margin-left: calc(0px - var(--space-4)); }
   body > .top-bar nav { flex-basis: 100%; }
   body > .top-bar ul { justify-content: space-between; column-gap: 0; margin-right: calc(0px - var(--space-4)); }
-  .pair-list > div, .steps { grid-template-columns: 1fr; }
+  .pair-list li, .steps { grid-template-columns: minmax(0, 1fr); }
   .part { margin-top: var(--space-11); }
 }
 @keyframes appear { from { opacity: 0; } }
@@ -160,35 +160,49 @@ body > main { flex: 1; }
 
 /* @part work */
 .projects { max-width: var(--size-column-work); margin-inline: auto; }
-.project-row { display: grid; grid-template-columns: 1fr var(--size-project-column); gap: var(--space-2) var(--space-10); padding-block: var(--space-9); border-top: var(--border-line) solid var(--color-line-divider); }
+.project-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-project-column); gap: var(--space-2) var(--space-10); padding-block: var(--space-9); border-top: var(--border-line) solid var(--color-line-divider); }
+.project-row:has(.number) { align-items: center; }
+.project-row h2 { line-height: 1; }
 .project-row .number, .project-row .status-label { grid-column: 2; grid-row: 1 / span 2; }
 .project-row .status-label { margin-top: var(--space-4); }
-.number { display: grid; justify-items: center; align-content: start; gap: var(--space-4); text-align: center; }
+.number { display: flex; flex-direction: column; gap: var(--space-4); text-align: center; }
 .number strong { color: var(--color-accent-rest); font: var(--type-number); letter-spacing: var(--type-number-spacing); }
-.number.compact { justify-items: start; gap: 0; color: var(--color-text-secondary); font: var(--type-note); text-align: start; }
+.number.compact { gap: 0; color: var(--color-text-secondary); font: var(--type-note); text-align: start; }
 .number.compact strong { font: var(--type-statement); letter-spacing: var(--type-statement-spacing); }
-.numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-number-column)), 1fr)); gap: var(--space-10); }
+/* A flex item is never narrower than its value, so a long value takes a wider column instead of running into the next. */
+.numbers { display: flex; flex-wrap: wrap; gap: var(--space-10); }
+.numbers .number { flex: 1 1 var(--size-number-column); max-width: 100%; }
 .diagram svg { width: 100%; }
 .diagram .tall { display: none; }
-.picture-box .frame { display: grid; background: var(--color-background-surface); border: var(--border-line) solid var(--color-line-divider); }
-.picture-box .frame > * { grid-area: 1 / 1; }
-.picture-box img { width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.picture-box .frame { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: clip; background: var(--color-background-surface); border: var(--border-line) solid var(--color-line-divider); }
+/* The shape is on a layer of its own, since Safari would not let a clipped frame with a shape grow with long words. */
+.picture-box .frame::before { content: ""; align-self: start; }
+.picture-box .frame::before, .picture-box .frame > * { grid-area: 1 / 1; }
+.picture-box svg { position: absolute; width: 100%; height: 100%; }
+/* Browsers draw a sign and a border of a fixed size for a picture that fails. Laid out 50 times too large and drawn
+   at a fiftieth, they vanish and leave the words. Out of the flow, a picture of another shape cannot stretch the frame. */
+.picture-box img { position: absolute; z-index: 1; top: 0; left: 0; width: 5000%; max-width: none; height: 5000%; object-fit: cover; color: transparent; scale: .02; transform-origin: 0 0; }
+:root[data-theme=dark] .by-day, :root[data-theme=light] .by-night { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .by-day { display: none; } }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) .by-night { display: none; } }
 .picture-box .words { place-self: center; padding: var(--space-7); color: var(--color-text-secondary); font: var(--type-note); text-align: center; animation: appear var(--motion-tint) var(--motion-curve-out) var(--motion-wait-picture) both; }
 .picture-box.photo { width: var(--size-photo); max-width: 100%; }
-.picture-box.photo .frame { aspect-ratio: 4 / 5; }
-.picture-box.app-screen .frame { aspect-ratio: 9 / 19.5; }
+.picture-box.photo .frame::before { aspect-ratio: 4 / 5; }
+.picture-box.app-screen .frame::before { aspect-ratio: 9 / 19.5; }
 .picture-box figcaption { margin-top: var(--space-4); color: var(--color-text-secondary); font: var(--type-note); }
-.pictures { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-8); }
+.pictures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-8); }
 @media (max-width: {breakpoint.phone}) {
-  .project-row { grid-template-columns: 1fr; }
+  .project-row { grid-template-columns: minmax(0, 1fr); }
   .project-row .number, .project-row .status-label { grid-area: auto; margin-top: var(--space-4); }
-  .pictures { grid-template-columns: 1fr; }
+  .pictures { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: {breakpoint.drawing}) {
   .diagram .wide { display: none; }
   .diagram .tall { display: block; max-width: var(--size-diagram-tall); margin-inline: auto; }
 }
+/* As with the picture on Home, a drawing keeps its own colors on its own ground. A theme would change its words alone. */
+@media (forced-colors: active) { .diagram, .picture-box .frame { forced-color-adjust: none; } .diagram { background: var(--color-background-page); } }
 
 /* @part contact */
 .contact-panel { display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--size-chat-min); }
