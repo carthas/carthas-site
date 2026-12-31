@@ -1,0 +1,22 @@
+---
+import { words } from "../words.ts";
+import QuietButton from "./QuietButton.astro";
+
+interface Props {
+  /** The question is open, or waits for the service once Delete is pressed. */
+  asks?: "open" | "waiting";
+}
+const { asks } = Astro.props;
+const stays = "contact.clear-chat.stays";
+const question = "contact.clear-question";
+---
+{asks
+  ? <div class="delete-question" role="group" aria-labelledby={question}>
+      <span id={question} data-element={question}>{words(question)}</span>
+      <QuietButton id="contact.clear-confirm" loading={asks === "waiting"} />
+      <QuietButton id="contact.clear-keep" loading={asks === "waiting"} />
+    </div>
+  : <div class="delete-question">
+      <span id={stays}>{words(stays)}</span>
+      <QuietButton id="contact.clear-chat" />
+    </div>}

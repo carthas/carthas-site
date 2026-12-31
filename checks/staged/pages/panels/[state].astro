@@ -1,0 +1,15 @@
+---
+import ContactPanel from "../../../../site/components/ContactPanel.astro";
+import SpokenLine from "../../../../site/components/SpokenLine.astro";
+import { input } from "../../input.ts";
+
+export const partial = true;
+export function getStaticPaths() {
+  return Object.entries(input.panels).map(([state, panel]) => ({ params: { state }, props: { panel } }));
+}
+const { panel } = Astro.props;
+---
+<ContactPanel
+  look={panel.look} chat={panel.chat} offline={panel.offline} values={panel.values} problems={panel.problems} failed={panel.failed}
+/>
+<SpokenLine />

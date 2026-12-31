@@ -1,0 +1,21 @@
+---
+import { words } from "../words.ts";
+
+type Reason = "name" | "email" | "message-empty" | "message-long" | "sending";
+type Props =
+  | { id: "contact.offline" | "contact.send-problem"; reason?: never; over?: never }
+  | { id: "contact-failed.reason"; reason: Exclude<Reason, "message-long">; over?: never }
+  | { id: "contact-failed.reason"; reason: "message-long"; over: number };
+const { id, reason, over } = Astro.props;
+const text = !reason ? words(id)
+  : reason === "message-long" ? words(`${id}.${reason}`, { count: over }) : words(`${id}.${reason}`);
+// Without scripts, the refused page opens on the field to fix, or on this line when no field is wrong.
+const opens = reason === "sending";
+---
+<p
+  id={id}
+  data-element={id}
+  class:list={["notice-line", id !== "contact.offline" && "send-problem"]}
+  tabindex={opens || id === "contact.offline" ? "-1" : undefined}
+  autofocus={opens}
+>{text}</p>

@@ -24,10 +24,14 @@ type Reading = {
     const r = e.getBoundingClientRect();
     const round = (n: number) => Math.round(n * 1000) / 1000;
     const element = e.dataset.element!;
+    // Part of a message can be scrolled out of its frame. Its box ends where the frame cuts it.
+    const frame = e.parentElement!.closest('.message-list')?.getBoundingClientRect();
+    const top = Math.max(r.top, frame?.top ?? r.top);
+    const height = Math.max(0, Math.min(r.bottom, frame?.bottom ?? r.bottom) - top);
     // The hidden field, the skip link and the spoken line are meant to have no box in the layout.
-    const visible = r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' &&
+    const visible = r.width > 0 && height > 0 && getComputedStyle(e).visibility !== 'hidden' &&
       !/\.(trap|skip-link|spoken)$/.test(element);
-    return { element, visible, x: round(r.x), y: round(r.y + scrollY), width: round(r.width), height: round(r.height) };
+    return { element, visible, x: round(r.x), y: round(top + scrollY), width: round(r.width), height: round(height) };
   }),
   cells: (cells: HTMLElement[]) => cells.map(cell => {
     const out: Reading = { cell: cell.id, problems: [], pairs: [] };

@@ -505,7 +505,7 @@ class Page:
         out += self.item(
             "chat-message",
             esc(draft),
-            "written" if len(draft) > 100 else "",
+            "",
             "textarea",
             f'rows="1" aria-describedby="contact.agent-note" aria-label="{say("contact.chat-message")}" placeholder="{say("contact.chat-message.empty")}"',
         )

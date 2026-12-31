@@ -1,0 +1,60 @@
+---
+import { fields, type Entry, type Field } from "../contact.ts";
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+import DeleteQuestion from "./DeleteQuestion.astro";
+import Message from "./Message.astro";
+import MessageList from "./MessageList.astro";
+import NoticeLine from "./NoticeLine.astro";
+import SendButton from "./SendButton.astro";
+import TextBlock from "./TextBlock.astro";
+import TextField from "./TextField.astro";
+import UnseenField from "./UnseenField.astro";
+import WritingDots from "./WritingDots.astro";
+
+interface Props {
+  /** The look that shows. The other one keeps its place and its height, out of reach. */
+  look: "chat" | "form";
+  /** Left out while no chat is promised, such as before its launch. */
+  chat?: {
+    messages: readonly Entry[];
+    writing?: boolean;
+    draft?: string;
+    /** A person can join, once the Carthas app works. */
+    joinable?: boolean;
+    asks?: "open" | "waiting";
+  };
+  /** The line that the chat is offline. Without a chat to miss, there is none. */
+  offline?: boolean;
+  values?: Partial<Record<Field, string>>;
+  problems?: readonly Field[];
+  sending?: boolean;
+  failed?: boolean;
+}
+const { look, chat, offline = false, values = {}, problems = [], sending = false, failed = false } = Astro.props;
+const about = [...(offline ? ["contact.offline"] : []), "contact.prompts"];
+---
+<div class="contact-panel" data-look={look}>
+  {chat && <section class="chat" inert={look !== "chat"}>
+    <TextBlock id="contact.agent-note" variant="hint" describes>{words(chat.joinable ? "contact.agent-note.later" : "contact.agent-note")}</TextBlock>
+    <MessageList>{chat.messages.map(entry => <Message entry={entry} />)}{chat.writing && <WritingDots />}</MessageList>
+    <div class="chat-write">
+      <TextField id="contact.chat-message" value={chat.draft} hints={["contact.agent-note"]} />
+      <SendButton id="contact.chat-send" />
+    </div>
+    {chat.messages.some(entry => entry.by === "visitor") && <DeleteQuestion asks={chat.asks} />}
+  </section>}
+  <form class="form" method="post" action={link("/api/contact")} inert={look !== "form"}>
+    {offline && <NoticeLine id="contact.offline" />}
+    <TextBlock id="contact.prompts" variant="note" describes>{words("contact.prompts")}</TextBlock>
+    {fields.map(field => <TextField
+      id={`contact.${field}`} value={values[field]} problem={problems.includes(field)} hints={field === "message" ? about : []}
+    />)}
+    <UnseenField screen="contact" />
+    <div class="send-row">
+      <SendButton id="contact.send" loading={sending} />
+      {failed && <NoticeLine id="contact.send-problem" />}
+      <TextBlock id="contact.reply-promise" variant="hint">{words("contact.reply-promise")}</TextBlock>
+    </div>
+  </form>
+</div>

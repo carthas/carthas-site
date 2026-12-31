@@ -1,0 +1,7 @@
+---
+import TextField from "../../../site/components/TextField.astro";
+import { input } from "../input.ts";
+
+export const partial = true;
+---
+{input.drafts.map(draft => <section><TextField id="contact.chat-message" value={draft} /><TextField id="contact.message" value={draft} problem /></section>)}

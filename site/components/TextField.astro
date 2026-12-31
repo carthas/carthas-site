@@ -1,0 +1,43 @@
+---
+import { room, type Field } from "../contact.ts";
+import { words } from "../words.ts";
+import ChatLength from "./ChatLength.astro";
+import FieldProblem from "./FieldProblem.astro";
+
+interface Props {
+  id: "contact.chat-message" | `${"contact" | "contact-failed"}.${Field}`;
+  value?: string;
+  /** Marks the field to fix. Contact says why beside the label; the refused page says it above the form. */
+  problem?: boolean;
+  /** Ids of the lines that describe the field wherever it stands. */
+  hints?: readonly string[];
+}
+const { id, value = "", problem = false, hints = [] } = Astro.props;
+const chat = id === "contact.chat-message";
+const refused = id.startsWith("contact-failed.");
+const field = id.slice(id.indexOf(".") + 1) as Field;
+const left = room(value);
+const reason = refused ? "contact-failed.reason" : `${id}-problem`;
+const described = [...(problem ? [reason] : []), ...hints, ...(chat ? ["contact.chat-length"] : [])].join(" ");
+const invalid = problem || (chat && left < 0);
+// The parser drops one line break after the opening tag, so a message that starts with one needs another.
+const text = "\n" + value;
+---
+<div class:list={["text-field", chat && "chat-field"]}>
+  <label class={chat ? "spoken-line" : undefined} for={id}>{words(id)}</label>
+  {problem && !refused && <FieldProblem field={field} over={-left} />}
+  {chat ? <textarea
+      id={id} data-element={id} rows="1" placeholder={words("contact.chat-message.empty")}
+      aria-invalid={invalid ? "true" : undefined} aria-describedby={described}
+    >{text}</textarea>
+  : field === "message" ? <textarea
+      id={id} data-element={id} name="message" required
+      aria-invalid={invalid ? "true" : undefined} aria-describedby={described || undefined} autofocus={refused && problem}
+    >{text}</textarea>
+  : <input
+      id={id} data-element={id} name={field} type={field === "email" ? "email" : "text"} value={value} required
+      autocomplete={field} autocapitalize={field === "name" ? "words" : "none"}
+      aria-invalid={invalid ? "true" : undefined} aria-describedby={described || undefined} autofocus={refused && problem}
+    >}
+  {chat && <ChatLength left={left} />}
+</div>

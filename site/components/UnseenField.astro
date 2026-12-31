@@ -1,0 +1,7 @@
+---
+interface Props {
+  screen: "contact" | "contact-failed";
+}
+const { screen } = Astro.props;
+---
+<input data-element={`${screen}.trap`} class="unseen-field" name="website" tabindex="-1" aria-hidden="true" autocomplete="off">
