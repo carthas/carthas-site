@@ -60,7 +60,6 @@ def approved_head():
     # Read the approved sheet here, not through the site's code, so a wrong page cannot approve itself.
     _, _, sheet = (DESIGN / "tokens/generated/site.css").read_text().partition("*/")
     css = sheet.strip().replace("/fonts/space-grotesk-latin-wght.woff2", "/" + font_file(), 1)
-    css += ".top-bar>.round-button:only-child{margin-left:auto}"
     scripts = [subprocess.check_output(["node", "site/theme.ts"]).decode()]
     return {"style": [css], "script": scripts}
 

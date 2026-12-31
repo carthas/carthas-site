@@ -11,12 +11,10 @@ import { font, icons } from "./files.ts";
 import { link, siteOrigin } from "./link.ts";
 import { themeScript } from "./theme.ts";
 
-const css = sheet
+export const styles = sheet
   .replace(/^\/\*[^]*?\*\/\s*/, "").trim()
   .replace("/fonts/space-grotesk-latin-wght.woff2", font);
-if (/<\/style/i.test(css) || !css.includes(font)) throw new Error("Invalid generated sheet");
-// Keep the switch in its final position even before the brand and navigation slots are filled.
-export const styles = css + ".top-bar>.round-button:only-child{margin-left:auto}";
+if (/<\/style/i.test(styles) || !styles.includes(font)) throw new Error("Invalid generated sheet");
 
 export const theme = themeScript();
 

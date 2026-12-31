@@ -1,4 +1,10 @@
 ---
+import PageHeading from "../components/PageHeading.astro";
 import Page from "../layouts/Page.astro";
+import { words } from "../words.ts";
 ---
-<Page screen="about" />
+<Page screen="about">
+  <div class="page-top">
+    <PageHeading screen="about">{words("about.title")}</PageHeading>
+  </div>
+</Page>

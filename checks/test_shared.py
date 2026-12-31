@@ -2,10 +2,10 @@
 
 import asyncio
 from html.parser import HTMLParser
-import json
+import tomllib
 from urllib.parse import urlsplit
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 import pytest
 
 from checks import components, policy
@@ -61,13 +61,13 @@ class Links(HTMLParser):
 
 def test_AC_app_10_footer_listing(parts):
     """Every layout with every ordered list of up to two listing flags, including an empty catalogue."""
-    site = json.loads((DESIGN / "mockups/fixtures/site.json").read_text())
+    profile = tomllib.loads((DESIGN / "copy/profile.toml").read_text())
     for case, markup in zip(components.CASES, parts["footers"], strict=True):
         screen = case["screen"]
         expected = [(f"{screen}.footer-privacy", ROUTES["privacy"])]
         if any(app["listed"] for app in case["apps"]):
             expected.append((f"{screen}.footer-apps", ROUTES["apps"]))
-        expected.append((f"{screen}.footer-email", "mailto:" + site["email"]))
+        expected.append((f"{screen}.footer-email", "mailto:" + profile["email"]))
         assert Links(markup).links == expected, case
 
 
@@ -112,18 +112,6 @@ def test_AC_app_78_escaping(staged):
         expected += [("p", [("data-element", raw), ("class", "text-body")]), ("a", link), raw]
     assert len(components.HOSTILE) == 13 + 13**2 + 13**3
     assert seen == expected
-
-
-@pytest.fixture(scope="module", params=["chromium", "firefox", "webkit"])
-def engine(request, chrome_options):
-    with sync_playwright() as play:
-        name = request.param
-        options = chrome_options if name == "chromium" else {}
-        browser = getattr(play, name).launch(**options)
-        try:
-            yield browser
-        finally:
-            browser.close()
 
 
 @pytest.fixture

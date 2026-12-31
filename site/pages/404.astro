@@ -1,4 +1,10 @@
 ---
+import PageHeading from "../components/PageHeading.astro";
 import Page from "../layouts/Page.astro";
+import { words } from "../words.ts";
 ---
-<Page screen="not-found" noindex />
+<Page screen="not-found" noindex>
+  <div class="page-top">
+    <PageHeading screen="not-found">{words("not-found.title")}</PageHeading>
+  </div>
+</Page>

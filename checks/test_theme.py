@@ -4,14 +4,13 @@ import gzip
 import json
 from itertools import product
 import subprocess
-from urllib.parse import urlsplit
 
 import pytest
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import expect
 
 from checks import build, inputs
+from checks.local import ORIGIN, serve
 
-ORIGIN = "https://carthas.test"
 THEMES = ("light", "dark")
 WORDS = json.loads((inputs.SITE / "data/generated/en.json").read_text())
 
@@ -26,17 +25,6 @@ def page_color(theme):
 
 
 COLORS = {theme: page_color(theme) for theme in THEMES}
-
-
-@pytest.fixture(scope="module", params=["chromium", "firefox", "webkit"])
-def engine(request, chrome_options):
-    with sync_playwright() as play:
-        options = chrome_options if request.param == "chromium" else {}
-        browser = getattr(play, request.param).launch(**options)
-        try:
-            yield browser
-        finally:
-            browser.close()
 
 
 @pytest.fixture(scope="module")
@@ -56,14 +44,6 @@ def probes(tmp_path_factory):
         check=True,
     )
     return out
-
-
-def serve(route):
-    url = urlsplit(route.request.url)
-    path = url.path.lstrip("/") + ("index.html" if url.path.endswith("/") else "")
-    if url.hostname != "carthas.test" or path not in build.inventory():
-        return route.abort()
-    route.fulfill(path=build.DIST / path)
 
 
 def saved(theme):

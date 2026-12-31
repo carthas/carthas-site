@@ -25,7 +25,7 @@ mac-framework-sha256 = "1e6862848fc47c7aeb2057ade0255cb310282029927a477b69516519
 
 [tool.pytest.ini_options]
 testpaths = ["checks", "design/tools"]
-pythonpath = ["."]
+pythonpath = [".", "design/tools"]
 
 [tool.black]
 line-length = 110

@@ -112,11 +112,20 @@ p { text-wrap: pretty; }
 .page-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-7); margin-top: var(--space-13); padding-block: var(--space-4); color: var(--color-text-secondary); font: var(--type-small); }
 .page-footer div { display: flex; flex-wrap: wrap; gap: 0 var(--space-7); }
 
+/* The page frame. Only a real page has a main directly in its body, so the component sheets keep their own flow. */
+body:has(> main) { display: flex; flex-direction: column; min-height: 100svh; }
+body > :is(header, main, footer) { width: 100%; }
+body > main { flex: 1; }
+.page-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); justify-items: center; margin-bottom: var(--space-11); padding-top: var(--space-10); text-align: center; }
+.page-top h1 { max-width: var(--size-column-work); }
+
 @media (max-width: {breakpoint.phone}) {
   .top-bar .brand-link { flex: 1 0 60%; }
   .top-bar nav { order: 1; }
   .top-bar .menu-link { padding-inline: var(--space-4); }
   .top-bar ul { margin-left: calc(0px - var(--space-4)); }
+  body > .top-bar nav { flex-basis: 100%; }
+  body > .top-bar ul { justify-content: space-between; column-gap: 0; margin-right: calc(0px - var(--space-4)); }
   .pair-list > div, .steps { grid-template-columns: 1fr; }
   .part { margin-top: var(--space-11); }
 }

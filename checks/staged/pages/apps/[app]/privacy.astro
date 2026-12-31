@@ -1,9 +1,15 @@
 ---
+import PageHeading from "../../../../../site/components/PageHeading.astro";
 import Page from "../../../../../site/layouts/Page.astro";
+import { words } from "../../../../../site/words.ts";
 import app from "../../../../../design/mockups/fixtures/app.json" with { type: "json" };
 
 export function getStaticPaths() {
   return [{ params: { app: app.name.toLowerCase().replaceAll(" ", "-") } }];
 }
 ---
-<Page screen="app-privacy" />
+<Page screen="app-privacy" names={{ app: app.name }}>
+  <div class="page-top">
+    <PageHeading screen="app-privacy">{words("app-privacy.title", { app: app.name })}</PageHeading>
+  </div>
+</Page>

@@ -1,7 +1,6 @@
 """Exercise the page slots and shared head."""
 
 import json
-from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
 import pytest
@@ -20,20 +19,6 @@ def browser(chrome_options):
             yield chrome
         finally:
             chrome.close()
-
-
-@pytest.fixture(scope="module")
-def slots(staged):
-    files = {build.DIST / path: name for path, name in build.routes()}
-    # The test-only root stands for the refused POST body, never a public GET.
-    files[staged / "index.html"] = "contact-failed"
-    app = json.loads((inputs.DESIGN / "mockups/fixtures/app.json").read_text())
-    slug = app["name"].lower().replace(" ", "-")
-    for row in inputs.table("navigation.csv"):
-        if row["id"].startswith("address-app"):
-            route = urlsplit(row["deep_link"]).path.lstrip("/").replace("<app>", slug)
-            files[staged / route / "index.html"] = row["to"]
-    return files
 
 
 def test_AC_app_26_slots(browser, slots):

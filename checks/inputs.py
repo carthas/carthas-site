@@ -5,6 +5,7 @@ import csv
 import json
 from pathlib import Path
 import re
+import tomllib
 
 DESIGN = Path("design")
 SITE = Path("site")
@@ -66,6 +67,8 @@ def inputs():
     )
     for name, content in [("en.json", deck), ("en-rules.json", rules)]:
         yield data / name, (json.dumps(content, ensure_ascii=False, indent=2) + "\n").encode()
+    profile = tomllib.loads((DESIGN / "copy/profile.toml").read_text(encoding="utf-8"))
+    yield data / "profile.json", (json.dumps(profile, indent=2) + "\n").encode()
     for name in (
         "site.css",
         "home.css",

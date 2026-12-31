@@ -1,6 +1,6 @@
-body {min-height:100svh;display:flex;flex-direction:column;overflow-x:clip;overflow-wrap:anywhere}
-body>*,main>* {width:100%;min-width:0}
-main.page {flex:1;overflow:visible}
+body {overflow-x:clip;overflow-wrap:anywhere}
+main>* {width:100%;min-width:0}
+main.page {overflow:visible}
 main :is(p,div,figure,ul,li,section,h1,h2,h3,a,ol,span),footer>* {min-width:0;max-inline-size:100%}
 main .reading-text,main .case {max-inline-size:var(--size-column-text)}
 main .text-intro {max-inline-size:var(--size-column-intro)}
@@ -8,9 +8,7 @@ main .projects {max-inline-size:var(--size-column-work)}
 main .contact-page {max-inline-size:var(--size-column-contact)}
 main .message {max-inline-size:86%}
 main .pair-list {max-inline-size:var(--size-column-decisions)}
-.page-top,.case,.reading-text,.wide-part,.lines,.services,.steps>li,.contact-page,.form,.contact-panel,.number,.frame,.column,.stack {display:grid;grid-template-columns:minmax(0,1fr)}
-.page-top {gap:var(--space-6);justify-items:center;text-align:center;padding-top:var(--space-10);margin-bottom:var(--space-11)}
-.page-top h1 {max-width:var(--size-column-work)}
+.case,.reading-text,.wide-part,.lines,.services,.steps>li,.contact-page,.form,.contact-panel,.number,.frame,.column,.stack {display:grid;grid-template-columns:minmax(0,1fr)}
 .wide-part,.close,.stack {gap:var(--space-7)}
 .wide-part>.section-heading,.wide-part>.text-note {text-align:center}
 .case {gap:var(--space-6);margin-inline:auto}
@@ -33,8 +31,6 @@ main .pair-list {max-inline-size:var(--size-column-decisions)}
 .message,.writing-dots i {animation:none}
 @media (max-width:{breakpoint.phone}) {
  .project-row,.steps,.pictures,.pair-list>div {grid-template-columns:minmax(0,1fr)}
- .top-bar nav {flex-basis:100%}
- .top-bar ul {margin-right:calc(0px - var(--space-4));justify-content:space-between;column-gap:0}
 }
 
 .text-link span {max-width:100%}
