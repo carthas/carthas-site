@@ -17,7 +17,37 @@ To edit with automatic reload, on this computer only:
 npx astro dev
 ```
 
-The server prints its local address, on port 4173. Stop it with Ctrl+C. Edits to the exported words, project records, templates and styles reload the page. A change to `design/` needs the export below first. When Astro detects a coding agent it leaves the server running in the background: add `--ignore-lock` and stop the server by its port. `npx astro preview` serves the last build instead. Neither server applies `_headers`, adds a missing trailing slash or runs the Worker. The gate checks all three on the local Workers runtime. The build replaces `dist/` each time. Keep local files elsewhere. Set `ASTRO_TELEMETRY_DISABLED=1` to keep Astro from sending usage data; the gate always does.
+The server prints its local address, on port 4173. Stop it with Ctrl+C. [Edit a page](#edit-a-page) says what reloads by itself. When Astro detects a coding agent it leaves the server running in the background: add `--ignore-lock` and stop the server by its port. `npx astro preview` serves the last build instead. Neither server applies `_headers`, adds a missing trailing slash or runs the Worker. The gate checks all three on the local Workers runtime. The build replaces `dist/` each time. Keep local files elsewhere. Set `ASTRO_TELEMETRY_DISABLED=1` to keep Astro from sending usage data; the gate always does.
+
+## Edit a page
+
+Every change, a typo included, goes through a branch and a reviewed pull request.
+
+1. **Start a branch** from the current main and run `npx astro dev`. Leave it running and keep the page open: it reloads after each edit below. Nothing outside this computer can open it.
+2. **Edit the source**, never a generated file:
+
+   | To change | Edit | Then run |
+   | --- | --- | --- |
+   | Fixed words | `text` in `design/copy/en.csv`, and `longest_example` when it repeats the words | the export |
+   | A project | `design/content/work/<slug>/index.json` | nothing |
+   | A page or a part of one | the template in `site/pages/`, `site/layouts/` or `site/components/` | nothing |
+   | Colors, sizes and other styles | `design/tokens/*.tokens.json` or `design/components/components.css` | `uv run --locked python design/tools/generate.py`, then the export |
+
+   The export is `uv run --locked python -m checks.inputs --write`. Restart the server after a change to the theme switch, the font or an icon: it reads those once, when it starts.
+3. **Bring the design along.** The design prototype repeats the words, project records and styles, and the gate refuses an old one. Redraw it, naming the pages you changed from `design/screens.csv`, or leave out `--only` for all of them:
+
+   ```sh
+   export PATH="$PWD/node_modules/.bin:$PATH"
+   uv run --locked python design/tools/render_screens.py --only work services
+   ```
+
+   A style can also change the component measurements. Follow the [design instructions](design/README.md#reproduce-from-the-repository-root) for those.
+4. **Compare.** `git diff` shows the edit and every generated file it moved. To see both versions side by side, check out main in a second folder with `git worktree add ../carthas-main origin/main`, run `npm ci` there, and serve it with `npx astro dev --port 4174`.
+5. **Open the pull request** after [the gate](#every-change) passes, with the source and generated files in one signed commit; main refuses unsigned ones. Read its **Files changed** tab. Once [hosting](hosting/README.md) is active, also open the preview it publishes for the pull request and compare that with the live site. Merge only after the review and the required checks.
+
+**In the web editor.** GitHub's editor can make the same change: open the source file, edit it, and choose to create a branch and a pull request. It cannot run commands or show the page. Unless only a template changed, check the branch out on a computer and do steps 2 to 4 there before merging.
+
+**Undo.** Before a commit, `git restore <file>` puts a file back. After a merge, press **Revert** on the merged pull request, or run `git revert` on a new branch. Either one opens a second pull request with the same review, checks and preview, and it takes the generated files back with the source. Never push to main or rewrite its history. To take a bad release down before the revert is ready, use [recovery](hosting/README.md#hosted-checks-only-after-explicit-authorization).
 
 ## Every change
 
