@@ -1,2 +1,92 @@
-# carthas-site
-The Carthas website, built with Astro
+# Carthas site
+
+This is the [design hand-off](design/README.md), local scaffold, shared page components and shared chat format. The page slots have a working theme switch but no other content. A separate local Worker implements the chat store. [Hosting and recovery](hosting/README.md) are gated separately. The production API is inactive, and the package has no live domain binding.
+
+## Build and preview
+
+Use the Node version in `pyproject.toml` from the repository root. Install the locked packages once and again when `package-lock.json` changes. `.npmrc` keeps package install scripts off. Then build the static files:
+
+```sh
+npm ci
+npx astro build
+```
+
+To edit with automatic reload, on this computer only:
+
+```sh
+npx astro dev
+```
+
+The server prints its local address, on port 4173. Stop it with Ctrl+C. Edits to the exported words, project records, templates and styles reload the page. A change to `design/` needs the export below first. When Astro detects a coding agent it leaves the server running in the background: add `--ignore-lock` and stop the server by its port. `npx astro preview` serves the last build instead. Neither server applies `_headers`, adds a missing trailing slash or runs the Worker. The gate checks all three on the local Workers runtime. The build replaces `dist/` each time. Keep local files elsewhere. Set `ASTRO_TELEMETRY_DISABLED=1` to keep Astro from sending usage data; the gate always does.
+
+## Every change
+
+Use the hand-off’s macOS arm64 image with uv, Git history, Python 3.14.3 and the pinned Node and Chrome versions. The format tests also need a JDK and `kotlinc` and `kotlin` on PATH (compiler pin in `pyproject.toml`, tested with Temurin 25.0.2+10). Run:
+
+```sh
+uv sync --locked
+uv run --locked python -m playwright install firefox webkit
+uv run --locked python -m checks.build
+```
+
+Install the Playwright browsers once and again when their pin changes. The check rejects stale inputs, installs the locked packages, runs the Astro build, verifies the output inventory independently against the navigation and project records, then runs pytest. Never rely on a successful process exit alone.
+
+- `checks/` checks the templates, browser code and Worker as separate strict TypeScript projects, rejects direct presentation literals and checks the switch with and without scripts in Chrome, Firefox and WebKit. The empty light and dark backgrounds are a smoke test of the page ground.
+- `design/tools/` runs with the same pytest invocation, including `design/tools/check`, the broken samples, browser probes and the separate TypeScript order check. After building, use `uv run --locked pytest` with a test path for a focused rerun.
+- `package.json` and `package-lock.json` hold the exact versions of Astro, its checker, the TypeScript compiler and the Node declarations, with an integrity digest for each of the 362 locked packages. `[tool.carthas]` in `pyproject.toml` holds the Node version and the other tool pins. The gate also uses npm for an isolated locked Wrangler installation and tests the release tree with local Workers. The two locks stay separate so that the job holding the deployment key never installs Astro. Lighthouse belongs to the performance gate. `uv.lock` pins the Python tools.
+
+## Shared page components
+
+Use the Astro components in `site/components/`. The frame and individual pages are separate build steps; the examples under `checks/` never enter `dist/`.
+
+- **Navigation.** `SkipLink`, `BrandLink`, `MenuLink`, `TopBar`, `EmailLink` and `PageFooter`. Put Skip first and use the same screen id for `PageHeading` so its fragment targets the heading. The bar marks Work on project pages and Contact on form outcomes as the current section (`aria-current="true"`). Only an exact page match gets `aria-current="page"`. Pass the app records to `PageFooter`; the default empty list leaves Apps out.
+- **Text and links.** `PageHeading`, `SectionHeading`, `TextBlock`, `TextLink`, `ProjectLink` and `StatementLink`. Give each its `elements.csv` id and put its content in the slot. Wrap large links in their level-two headings where the screen calls for them. Keep paragraph widths and bar gutters in the page layout. Use `StatementLink`’s muted state only for the less prominent line during motion, not the still.
+- **Buttons.** `ThemeSwitch`, `PauseButton`, `PrimaryLink`, `SendButton` and `QuietButton`. The generated Home sheet styles the Pause control inside the picture. The Contact sheet styles hints and chat and form controls. Keep `contact.clear-chat.stays` on the description beside Delete this chat. Pending actions keep focus with `aria-disabled`; event handlers must also ignore them. The chat Send button has no loading state.
+
+Run `uv run --locked pytest -q checks/test_shared.py` after the build. `checks/staged/` is a second Astro configuration that draws the real components with the approved cell examples into `.tools/staged/`. `checks/components.py` measures them with the generated styles and font, in both themes and at both text sizes: no word is cut off, each control is at least 44 by 44, and each color pair is one that `design/tokens/contrast.csv` lists. The look is compared [by eye with the guide drawings](design/acceptance.md#visual-comparisons), once for each build; no test compares pictures.
+
+## Shared chat format
+
+The [wire contract](design/contact/message-format.md) belongs to this repository. Edit only its two tables and shared samples, then regenerate and check from the root:
+
+```sh
+uv run --locked python design/tools/make_message_code.py design/contact chat/generated
+uv run --locked pytest -q checks/test_messages.py
+```
+
+Commit the source change and the generated files together. The tests fetch the two Kotlin serialization jars from Maven Central into `.tools/` on first use and verify the pinned SHA-256 values on every run. No phone build or running service is required.
+
+- The browser imports `chat/generated/visitor_format.ts` only. The service imports `chat/generated/message_format.ts`, which reuses the visitor types, rules and decoder. Neither module is included in the static pages.
+- Use `decode(text, direction)` with the connection’s actual direction, never one supplied by a message. Dispatch only an `ok` result’s `frame`, not the original JSON. A nonempty events page also returns its last `cursor`, including skipped events. Apply it after accepting the page. The verdict-only `read(text)` is for structural checks, not dispatch. `supportsExactNumbers` must be true before starting browser chat.
+- For the app, take `message-format.csv`, `message-parts.csv` and `message-samples.json` from `design/contact/` and `MessageFormat.kt` and `manifest.json` from `chat/generated/` at one reviewed commit. Record that commit in the receiving repository, verify the four SHA-256 entries and version, and keep these files read-only there. The manifest is independent of Git history.
+- `chat/v1.lock` freezes the original field and event fingerprints, not a second schema. The check pins the lock itself and compares the current tables without an older checkout. Do not refresh the lock to make a breaking change pass. When publishing an extended contract, review `uv run --locked python -m checks.messages` against the lock before advancing its baseline and pin. A major change needs a separate version and the transition in the wire contract.
+
+## Local chat store
+
+Run `uv run --locked pytest -s checks/test_store.py` from the root. The gate and standalone checks use the same isolated `npm ci` from `hosting/wrangler.lock`, including Miniflare, esbuild and ws. It checks SHA-512 on download and cache hits without running package install scripts. It generates the Worker declarations from `worker/chat.jsonc`, checks the separate Node client, explores the real store through six actions, and exercises the service with local workerd, two SQLite-backed Durable Objects and disposable signing keys. The full gate additionally compiles the Worker and runs the original design checker. No SQL, credentials, phone app, network service or model access is needed to run the built checks. `checks/worker/service.ts` is a test-only entrypoint: its funding, pairing-link and recovery controls must never be deployed. The static preview does not run the Worker.
+
+- `chat` owns the live connections and the content. `outside` must be a separate object, outside the chat restore target. The private binding is the trust boundary, not a public inventory endpoint. Use KV operations only. Under the chat object's serialization barrier, local transitions journal their outside change, apply it once at the checked outside revision, then finish locally. Erasure waits for the outside decision before wiping. Only committed changes reach attached tabs and phones. A pending journal is resolved before serving after restart. Never replace a failed outside read with an empty inventory.
+- A restore changes the outside history first, then schedules a chat-only restore and restarts that object. Reconcile ownership, deletion scopes and revocations before reuse. A survivor missing from the restored chat image cannot authorize a replacement conversation under its old key. After a deletion notice expires, an older phone cursor gets a changed `ready.history` and must discard its copy before loading the current snapshot. The local gate supplies an earlier image to this reconciliation path; actual point-in-time restoration and CPU measurements require a later Cloudflare preview. Fetch explicit removals while the cursor is covered, otherwise reconcile every held id in pages of 100 against one revision.
+- The service accepts only the site origin on `/api/chat`. `SENDER_SECRET` is a protected Worker binding for daily sender fingerprints. Each connection keeps a sealed, address-free ticket for at most 24 hours. A new day changes its billing tags without resetting the rolling traffic windows. On a 25-hour Pacific day the last hour gets a new tag for the same amount. With no binding or verified credit, new chat is closed. There is no provider call, owner command, mail, push or nightly job in this build. The outside ledger reserves in integer billionths of a dollar. Only the later agent integration can establish pricing, funding and usage evidence; a missing settlement keeps the hold. Read the [launch gates](design/contact/launch.md) before enabling any work.
+- The [phone contract](design/contact/message-format.md) is staged. Link issuance, revocation, restore and committing checked results are private object operations, not public HTTP controls. For interoperability, a pairing POST with `challenge: true` requests a nonce. The proof POST sends `challenge`, `code`, `signature`, `installation`, `signing`, `alert`, `service`, `address`, `name`, `app`. Use unpadded base64url for random bytes, raw uncompressed P-256 public keys, SHA-256 fingerprints and 64-byte ECDSA signatures. Sign UTF-8 compact JSON arrays with ECDSA P-256/SHA-256: `[challenge, site, fingerprint(code), installation, signing, alert, service, address, name, app]` for pairing and `[random, site, phone]` for a live phone. `site` is the canonical HTTPS origin without a trailing slash. A receipt is not a login. Neither proof nor query goes in a URL. The last alert after revocation can convey the one-use emptying receipt; receiving that alert is not part of these local checks.
+
+## Inputs and boundaries
+
+Change the sources in `design/`. Use `copy/en.csv` for fixed words and `content/work/<slug>/index.json` for project records. No page needs Markdown. Follow the design regeneration instructions for changed inputs and export the application subset with:
+
+```sh
+uv run --locked python -m checks.inputs --write
+```
+
+Review and commit both sides. Remove obsolete outputs explicitly. The design export copies declared artwork, font and tokens and writes `site/data/generated/en.json` with plural forms intact. Its `en-rules.json` maps shared element names to their owning keys and gives the character limits for substituted text. Browser code in `site/assets/scripts/` imports `./generated/tokens.ts`. Do not edit generated files by hand.
+
+- Use `words(key, values)` from `site/words.ts` for plain English, including mail. Pass exactly the named fields as strings, except `count`, a nonnegative safe integer. Only 1 takes the singular. Templates call it directly, including for spoken labels: `<a href={link("/work/")}>{words("home.menu-work")}</a>` uses the shared Work label. Leave fixed words out of templates.
+- `checks/test_words.py` exercises the English examples, aliases and boundaries against the TypeScript reader. The gate also checks the voice rules and scans the deck, project records, templates, text assets and built pages for the retired wording in `design/acceptance.md`. A human still needs to read for paraphrases and inspect pictures before release.
+- `design/tools/theme.ts` is the switch source. The export copies it into `site/assets/scripts/generated/` for strict browser checking. The pinned Node runtime compiles it into every head, before the stylesheet. `node site/theme.ts` writes just the executable bytes to standard output, including the final newline, for hashing. No external script is served.
+- The generated site sheet already contains both palettes, Space Grotesk and its two metric-adjusted fallback ranges. The switch follows the device until a choice is saved. With storage blocked a choice lasts on that page only. With scripts disabled the switch is hidden.
+- Write pages in `site/pages/`, the shared frame in `site/layouts/` and parts in `site/components/`. Keep logic in TypeScript modules. Astro escapes text and attributes but accepts any address, so pass every `href` and `src` through `link(destination)`. `site/trusted.ts` alone supplies unescaped content: the generated CSS, the named decorative SVGs, the compiled switch and the search logo record. Only `Page.astro` and `Drawing.astro` may use it. `checks/templates.ts` reads each template with Astro’s own parser and refuses literal words, unchecked addresses, event handlers, spread attributes, client directives and unescaped markup elsewhere. The gate reads every address again in the built pages. Astro drops line breaks between inline elements: write `{" "}` where a space must stay.
+- `site/pages/` is the opening route list. `site/projects.ts` reads the project records and `site/pages/sitemap.xml.ts` lists the pages that may be indexed. `site/files.ts` fingerprints the font and five generated images. `Page.astro` declares the transparent SVG tab mark and ICO fallback, the separate phone tile and one shared link picture with its English description. Keep all three frames in the ICO but advertise only its 48-pixel size so Chrome prefers the adaptive SVG in tabs. Home alone declares the 512-pixel search logo in Organization JSON-LD. Extend that record when adding search metadata. After the pages, `astro.config.ts` writes `_headers` from `site/headers.ts`.
+- `checks/staged/` never builds into `dist/`. Its root stands for a refused POST body. Neither it nor the sample store pages are published.
+- `worker/index.ts` keeps the API inactive. The separate Preview-only probe sends no mail. `worker/store.ts` exports the local chat routes and both Durable Object classes. The front program can delegate just these routes to `route` after the opening gates. `chat/command/` is reserved for the Python owner command and its Swift helper.
+
+Code is MIT licensed. Site copy and artwork are not. See [LICENSE](LICENSE) and the [font notices](design/assets/LICENSE.md).
