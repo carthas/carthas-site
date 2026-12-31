@@ -1,0 +1,11 @@
+---
+import { link } from "../link.ts";
+
+interface Props {
+  id: string;
+  variant: "sentence" | "action" | "bar";
+  href: string;
+}
+const { id, variant, href } = Astro.props;
+---
+<a data-element={id} class={`text-link ${variant}`} href={link(href)}><slot /></a>

@@ -1,0 +1,8 @@
+---
+import { drawing, type Drawing } from "../trusted.ts";
+
+interface Props {
+  name: Drawing;
+}
+---
+<Fragment set:html={drawing(Astro.props.name)} />

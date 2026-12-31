@@ -1,0 +1,43 @@
+---
+import ThemeSwitch from "../components/ThemeSwitch.astro";
+import { icons } from "../files.ts";
+import { link, siteOrigin } from "../link.ts";
+import { organization, styles, theme, themeColors } from "../trusted.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  screen: string;
+  noindex?: boolean;
+}
+const { screen, noindex = false } = Astro.props;
+const picture = siteOrigin + icons.share;
+const alt = words("common.share-picture");
+---
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    {noindex && <meta name="robots" content="noindex">}
+    <script is:inline set:html={theme} />
+    {themeColors.map(({ media, content }) => <meta name="theme-color" media={media} content={content}>)}
+    {/* Chrome picks the fixed ICO over the adaptive SVG if we advertise its 16 or 32 px frames. */}
+    <link rel="icon" href={link(icons.fallback)} type="image/x-icon" sizes="48x48">
+    <link rel="icon" href={link(icons.tab)} type="image/svg+xml" sizes="any">
+    <link rel="apple-touch-icon" href={link(icons.touch)} type="image/png" sizes="180x180">
+    <meta property="og:image" content={link(picture)}>
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content={alt}>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content={link(picture)}>
+    <meta name="twitter:image:alt" content={alt}>
+    {screen === "home" && <script is:inline type="application/ld+json" set:html={organization} />}
+    <style is:inline set:html={styles} />
+  </head>
+  <body>
+    <header class="top-bar page"><ThemeSwitch screen={screen} /></header>
+    <main data-screen={screen}><slot /></main>
+  </body>
+</html>

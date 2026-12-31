@@ -1,0 +1,12 @@
+---
+import PageFooter from "../../../../site/components/PageFooter.astro";
+import site from "../../../../design/mockups/fixtures/site.json" with { type: "json" };
+import { input } from "../../input.ts";
+
+export const partial = true;
+export function getStaticPaths() {
+  return input.footers.map((props, index) => ({ params: { index: String(index) }, props }));
+}
+const { screen, apps } = Astro.props;
+---
+<PageFooter screen={screen} email={site.email} apps={apps} />

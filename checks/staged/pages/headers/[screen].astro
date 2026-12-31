@@ -1,0 +1,11 @@
+---
+import TopBar from "../../../../site/components/TopBar.astro";
+import { input } from "../../input.ts";
+
+export const partial = true;
+export function getStaticPaths() {
+  return [...new Set(input.footers.map(({ screen }) => screen))].map(screen => ({ params: { screen } }));
+}
+const { screen } = Astro.params;
+---
+<TopBar screen={screen} />

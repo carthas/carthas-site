@@ -1,0 +1,13 @@
+/.venv/
+/.tools/
+/.wrangler/
+/dist/
+/public/
+/site/public/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+/.astro/
+/node_modules/
+/design/components/sheets/
+/design/mockups/pictures/

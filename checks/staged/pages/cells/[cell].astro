@@ -1,0 +1,70 @@
+---
+import BrandLink from "../../../../site/components/BrandLink.astro";
+import EmailLink from "../../../../site/components/EmailLink.astro";
+import MenuLink from "../../../../site/components/MenuLink.astro";
+import PageFooter from "../../../../site/components/PageFooter.astro";
+import PageHeading from "../../../../site/components/PageHeading.astro";
+import PauseButton from "../../../../site/components/PauseButton.astro";
+import PrimaryLink from "../../../../site/components/PrimaryLink.astro";
+import ProjectLink from "../../../../site/components/ProjectLink.astro";
+import QuietButton from "../../../../site/components/QuietButton.astro";
+import SectionHeading from "../../../../site/components/SectionHeading.astro";
+import SendButton from "../../../../site/components/SendButton.astro";
+import SkipLink from "../../../../site/components/SkipLink.astro";
+import StatementLink from "../../../../site/components/StatementLink.astro";
+import TextBlock from "../../../../site/components/TextBlock.astro";
+import TextLink from "../../../../site/components/TextLink.astro";
+import ThemeSwitch from "../../../../site/components/ThemeSwitch.astro";
+import TopBar from "../../../../site/components/TopBar.astro";
+import { words } from "../../../../site/words.ts";
+import reader from "../../../../design/content/work/lesswrong-reader/index.json" with { type: "json" };
+import { input } from "../../input.ts";
+
+export const partial = true;
+export function getStaticPaths() {
+  return Object.entries(input.samples).map(([cell, sample]) => ({ params: { cell }, props: { sample } }));
+}
+
+// Only the words of the component examples enter here. Demo containers and forced states stay outside site/.
+const { sample } = Astro.props;
+const [name, variant, state] = Astro.params.cell.split(".");
+const part = `${name}.${variant}`;
+const selected = state === "selected";
+const loading = state === "loading";
+const blocks = {
+  intro: "home.intro", paragraph: "case-study.problem", body: "services.pricing", quiet: "case-study.ownership",
+  name: "case-study.name", note: "case-study.numbers-measured", hint: "contact.agent-note", small: "work.copyright",
+};
+const block = variant as keyof typeof blocks;
+---
+{name === "skip-link" && <div class="demo-room"><SkipLink screen="home" /></div>}
+{name === "top-bar" && <TopBar screen="work" />}
+{name === "brand-link" && <BrandLink screen="work" />}
+{name === "menu-link" && <MenuLink screen={selected ? "services" : "work"} name="services" />}
+{part === "round-button.theme" && <ThemeSwitch screen="work" />}
+{part === "round-button.pause" && <div class="hall-picture demo-inline"><PauseButton paused={selected} /></div>}
+{part === "page-heading.display" && <PageHeading screen="home">{words("home.headline")}</PageHeading>}
+{part === "page-heading.small" && <PageHeading screen="contact">{words("contact.title")}</PageHeading>}
+{part === "page-heading.title" &&
+  <PageHeading screen="case-study">{words("case-study.title", { title: reader.title })}</PageHeading>}
+{part === "section-heading.reading" && <div class="reading-text">
+  <SectionHeading id="privacy.statement" variant="reading">{words("privacy.statement.form-heading")}</SectionHeading>
+  <TextBlock id="privacy.statement" variant="body">{sample[1]}</TextBlock>
+</div>}
+{part === "section-heading.quiet" &&
+  <SectionHeading id="case-study.problem-heading" variant="quiet">{words("case-study.problem-heading")}</SectionHeading>}
+{part === "section-heading.statement" &&
+  <SectionHeading id="home.closing-question" variant="statement">{words("home.closing-question")}</SectionHeading>}
+{name === "text-block" && <TextBlock id={blocks[block]} variant={block}>{sample[0]}</TextBlock>}
+{part === "primary-button.link" && <PrimaryLink id="home.get-started" />}
+{part === "primary-button.send" && <SendButton id="contact.send" loading={loading} />}
+{name === "quiet-button" && (loading ? <QuietButton id="contact.clear-confirm" loading /> : <QuietButton id="contact.clear-chat" />)}
+{part === "large-link.project" && <ProjectLink id="work.project-case-study" project={reader} />}
+{part === "large-link.statement" && (selected
+  ? <div><StatementLink which="first" /><br><StatementLink which="second" muted /></div>
+  : <StatementLink which="first" />)}
+{part === "text-link.sentence" &&
+  <p>{sample[0]}<EmailLink id="contact.email-address" variant="sentence" email={sample[1]} />{sample[2]}</p>}
+{part === "text-link.action" && <TextLink id="home.see-our-work" variant="action" href="/work/">{words("home.see-our-work")}</TextLink>}
+{part === "text-link.bar" && <TextLink id="home.footer-privacy" variant="bar" href="/privacy/">{words("home.footer-privacy")}</TextLink>}
+{name === "page-footer" && <PageFooter screen="home" email={sample[2]} />}

@@ -1,0 +1,13 @@
+---
+import { words } from "../words.ts";
+import TextLink from "./TextLink.astro";
+
+interface Props {
+  id: string;
+  variant: "bar" | "sentence";
+  email: string;
+}
+const { id, variant, email } = Astro.props;
+// An extra break opportunity at @ splits shaping runs even when the address fits on one line.
+---
+<TextLink id={id} variant={variant} href={`mailto:${email}`}>{words("common.email-link", { email })}</TextLink>

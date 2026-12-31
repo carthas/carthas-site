@@ -1,0 +1,17 @@
+---
+import { link } from "../link.ts";
+import { words } from "../words.ts";
+import Drawing from "./Drawing.astro";
+
+interface Props {
+  screen: string;
+}
+const { screen } = Astro.props;
+---
+<a
+  data-element={`${screen}.brand`}
+  class="brand-link"
+  href={link("/")}
+  aria-label={words("common.brand")}
+  aria-current={screen === "home" ? "page" : undefined}
+><Drawing name="mark" /><Drawing name="name" /></a>

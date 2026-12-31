@@ -1,0 +1,37 @@
+[project]
+name = "carthas-site"
+version = "0.0.0"
+requires-python = "==3.14.3"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "numpy==2.6.0",
+    "playwright==1.66.1",
+    "pytest==9.2.0",
+    "pyyaml==6.0.3",
+]
+
+[tool.carthas]
+node = "24.24.0"
+wrangler = "4.177.0"
+lighthouse = "13.9.1"
+
+[tool.carthas.chrome]
+version = "159.0.8154.113"
+testing-archive-sha256 = "0e0e58f94dc8e560097a479a38d4ca50371aef9f3b67e786c1184d1692ea31b8"
+testing-framework-sha256 = "25756460cf72c991ab3342571e0a48592f20848d05952c6a443795f3dfcc7aa9"
+mac-framework-sha256 = "1e6862848fc47c7aeb2057ade0255cb310282029927a477b69516519d20576e4"
+
+[tool.pytest.ini_options]
+testpaths = ["checks", "design/tools"]
+pythonpath = ["."]
+
+[tool.black]
+line-length = 110
+
+[tool.carthas.kotlin]
+compiler = "2.2.20"
+serialization = "1.9.0"
+core-sha256 = "1f0afa172110e45a7231ef1b44ae8fd84c1ebaff96f3fc3ad68ef8c48120b59c"
+json-sha256 = "d94cc34cae39246a1af74fda63f9c4812ce12216ef641d5fa3bbbb539a6922d8"

@@ -1,0 +1,12 @@
+---
+import { titleId } from "../elements.ts";
+
+interface Props {
+  screen: string;
+}
+const { screen } = Astro.props;
+const id = titleId(screen);
+const size = screen === "home" ? "page-heading display"
+  : screen === "contact" ? "page-heading small" : "page-heading";
+---
+<h1 data-element={id} class={size} id={id} tabindex="-1"><slot /></h1>

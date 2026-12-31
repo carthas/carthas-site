@@ -1,0 +1,8 @@
+---
+interface Props {
+  id: string;
+  variant: "intro" | "paragraph" | "body" | "quiet" | "name" | "note" | "hint" | "small";
+}
+const { id, variant } = Astro.props;
+---
+<p data-element={id} class={`text-${variant}`}><slot /></p>
