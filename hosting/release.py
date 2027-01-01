@@ -254,10 +254,10 @@ def preview_hosts(name, suffix, preview, deployment):
     return stable, immutable
 
 
-def preflight():
+def preflight(*, recovery):
     domain = worker_info()["subdomain"]
     suffix = domain["preview_url_suffix"]
-    if domain["previews_enabled"] is not True or not re.fullmatch(
+    if (not recovery and domain["previews_enabled"] is not True) or not re.fullmatch(
         r"-carthas-site\.[a-z0-9-]+\.workers\.dev", suffix
     ):
         raise ValueError("Unexpected Worker URL settings")
@@ -270,7 +270,7 @@ def verify_deployment(deployment, tag, digest):
         raise ValueError("Preview does not match the checked revision and package")
 
 
-def recent(target=None):
+def recent(target=None, *, deploying=False):
     deployments = json.loads(cloud("deployments", "list", "--json"))
     result = []
     for item in reversed(deployments):
@@ -281,8 +281,12 @@ def recent(target=None):
         label = (
             json.loads(cloud("versions", "view", uid, "--json")).get("annotations", {}).get("workers/tag", "")
         )
-        result.append((uid, label, item.get("annotations", {}).get("workers/message", "")))
-        if (target and uid == target) or (not target and len(result) == 2):
+        message = item.get("annotations", {}).get("workers/message", "")
+        result.append((uid, label, message))
+        # A delayed deploy must still see the original release after consecutive recoveries.
+        if deploying and not message.startswith(("rollback ", "undo ")):
+            deploying = False
+        if (target and uid == target) or (not target and not deploying and len(result) >= 2):
             break
     return result
 
@@ -303,22 +307,15 @@ def plan():
 def publish(mode, revision, alias):
     recovery = mode in RECOVERY
     target = os.getenv("TARGET")
-    if recovery:
-        url = worker_info()["subdomain"]["url"]
-        match = re.fullmatch(r"https://(carthas-site\.[a-z0-9-]+\.workers\.dev)/?", url)
-        if not match:
-            raise ValueError("Unexpected Worker address")
-        host = match[1]
-    else:
+    if not recovery:
         verify(BUNDLE, revision, preview=mode == "preview")
         digest = sha256((BUNDLE / "manifest.json").read_bytes()).hexdigest()
         configure(BUNDLE, mode == "baseline", preview=mode == "preview")
-        suffix = preflight()
-        host = suffix.removeprefix("-")
+    suffix = preflight(recovery=recovery)
     args = rollout(
         mode,
         revision,
-        recent(target if mode == "rollback" else None),
+        recent(target if mode == "rollback" else None, deploying=mode in {"deploy", "first"}),
         os.getenv("EXPECTED"),
         target,
         os.getenv("BOOTSTRAP"),
@@ -339,6 +336,7 @@ def publish(mode, revision, alias):
         matched = uid == args[1] if args[0] == "rollback" else label == f"main-{revision}"
         if not matched:
             raise RuntimeError("Unexpected active version; reconcile before retrying")
+        host = suffix.removeprefix("-")
         check_page(host, label.removeprefix("main-"), recovery=recovery)
     print(f"Completed {mode} for {revision}")
     return f"https://{host}/"
