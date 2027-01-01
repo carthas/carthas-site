@@ -3,7 +3,10 @@
 const loading = location.hash === "#prerender";
 if (loading) Object.defineProperty(document, "prerendering", { value: true, configurable: true });
 window.addEventListener("hashchange", () => {
-  if (location.hash === "#activate") {
+  if (location.hash === "#hide") {
+    // Observe the page's own close before Playwright tears down its socket routes on navigation.
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+  } else if (location.hash === "#activate") {
     Object.defineProperty(document, "prerendering", { value: false });
     document.dispatchEvent(new Event("prerenderingchange"));
   } else {

@@ -49,7 +49,6 @@ export class ChatView {
   }
 
   constructor(send: (text: string) => void, erase: () => void, entered: () => void) {
-    this.message.setAttribute("aria-describedby", "contact.offline contact.prompts");
     const hold = (event: Event) => {
       if (
         event.type === "pointerdown" &&

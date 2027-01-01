@@ -70,7 +70,8 @@ class Chat {
     document.addEventListener("visibilitychange", () => this.visible());
     window.addEventListener("pagehide", () => {
       this.suspended = true;
-      this.stop();
+      // Only a normal last-tab close ends the conversation and emails the current answers.
+      this.stop(1000);
     });
     window.addEventListener("pageshow", (event) => {
       if (!event.persisted) return;
@@ -122,15 +123,15 @@ class Chat {
     this.deadline = window.setTimeout(() => this.form(), delay);
   }
 
-  private disconnect() {
+  private disconnect(code?: number) {
     this.ready = this.welcomed = false;
     const old = this.socket;
     this.socket = undefined;
-    old?.close();
+    old?.close(code);
   }
 
-  private stop() {
-    this.disconnect();
+  private stop(code?: number) {
+    this.disconnect(code);
     this.stopWriting();
     this.lost = undefined;
     clearTimeout(this.deadline);

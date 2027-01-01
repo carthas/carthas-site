@@ -521,6 +521,10 @@ def test_AC_contact_offline_no_script_02(engine, launched):
             expect(message).to_be_visible(timeout=7000)
             expect(element(page, "contact.offline")).to_have_count(1)
             assert element(page, "contact.offline").is_visible() == scripts
+            hints = [words("prompts")]
+            if scripts:
+                hints.insert(0, words("offline"))
+            expect(message).to_have_accessible_description(" ".join(hints))
             assert not element(page, "contact.chat-message").is_visible()
             expect(element(page, "contact.email-address")).to_be_visible()
 
@@ -593,6 +597,15 @@ def test_AC_contact_full_joined_03(site, lifecycle):
     chat.tick(1000)
     chat.wait_requests(4)
     assert chat.requests[-1]["after"] == 5
+
+    # AC-contact-offline-06: validation must keep both hints even when activation followed page load.
+    chat.answer(dict(kind="offline", forget=False))
+    hints = words("offline") + " " + words("prompts")
+    chat.el("send").click()
+    expect(chat.form).to_have_accessible_description(words("message-problem.empty") + " " + hints)
+    chat.form.fill(DRAFT)
+    chat.el("send").click()
+    expect(chat.form).to_have_accessible_description(hints)
 
 
 def test_AC_UC_16_c_expired(chat):
@@ -742,3 +755,23 @@ def test_AC_contact_offline_not_sent_01(chat):
     for name, value in FORM.items():
         expect(chat.el(name)).to_have_value(value)
     assert len(chat.requests) == 1
+
+
+def test_AC_UC_15_i_pagehide(site, lifecycle):
+    """Only leaving the page signals normal closure to the store, not a fallback or reconnect."""
+    site.add_init_script(path=lifecycle)
+    chat = Contact(site.new_page())
+    chat.full()
+    codes = []
+    chat.socket.on_close(lambda code, reason: codes.append(code))
+    chat.answer(dict(kind="offline", forget=False))
+    expect(chat.form).to_be_visible()
+    assert codes == [None]
+    chat.tick(15_000)
+    chat.wait_requests(2)
+    chat.answer(welcome(2))
+    expect(chat.box).to_be_visible()
+    chat.socket.on_close(lambda code, reason: codes.append(code))
+    chat.page.goto(URL + "#hide")
+    expect(chat.page.locator("html")).to_have_attribute("data-lifecycle", "#hide")
+    assert codes == [None, 1000]
