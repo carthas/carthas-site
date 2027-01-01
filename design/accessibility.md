@@ -110,7 +110,7 @@ More rules:
 
 ## 7. The form alone
 
-Visitors meet the form when the chat is off, at its monthly limit, unavailable or not yet launched, or when scripts are off.
+Visitors meet the form when the chat is off, at a traffic limit, unavailable or not yet launched, or when scripts are off.
 
 - The offline line comes first, then the prompts, the fields, Send, the reply promise and the mail address.
 - Before the chat has launched, and with scripts off, the offline line is left out. Then nothing is said when the page opens.

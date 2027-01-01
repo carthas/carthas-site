@@ -190,7 +190,7 @@ async function longAnswer() {
   assert.ok(summary?.facts[1].value.endsWith("…"));
   const [mail] = await letter(words("mail.summary.subject", { chat: conversation }));
   assert.ok(mail.text.includes(`Need: ${details.replaceAll("\n", "\n  ")}\nFor: Dispatch`));
-  assert.match(mail.text, /No reply requested/);
+  assert.match(mail.text, /^No email address or phone number for a reply\.$/m);
   assert.doesNotMatch(mail.text, /Reply by:/);
   console.log(
     "AC-app-111: the phone excerpt fits and the owner receives the full answer including numeric ranges",
