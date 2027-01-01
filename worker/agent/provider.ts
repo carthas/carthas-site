@@ -17,7 +17,7 @@ export const holds = { answer: answerCost, summary: summaryCost };
 // Counted with the tokenizer.json published for this model revision. Another
 // text falls back to its bytes: that tokenizer is byte-level and changes no
 // text first, so a text never has more tokens than UTF-8 bytes.
-export const fixed = { print: "WPz7yRb_dPlYRXmEIQI9TYq8BGXcyAUKiInpx0dvbrw", tokens: 1425 };
+export const fixed = { print: "_YJH33TBHlsGIzO6gjjjRnPfGZTjfLp0QjB77L1k4jk", tokens: 1438 };
 // The published template adds at most three markers and one blank line to a turn.
 const turnTokens = 8;
 const formatTokens = 64;

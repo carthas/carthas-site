@@ -140,17 +140,26 @@ const mails = (text: string) =>
     .filter((found) => /^[^@]+@[^@]+\.[\p{L}\d-]{2,}$/u.test(found));
 
 export const longest = 900;
-export function mayLeave(text: string) {
+export function mayLeave(text: string, recap: Line[] = []) {
   const seen = flat(text);
   const withoutMail = seen.replace(mailLike, " ");
+  const visitor = recap.filter((line) => line.by === "visitor");
+  // The broad detector also catches URLs with user information. Only a
+  // plain mailbox copied from this chat is eligible for the recap exception.
+  const allowed = new Set(addresses);
+  const spoken = new Set(mails(text));
+  for (const line of visitor)
+    for (const mail of mails(line.text))
+      if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u.test(mail) && spoken.has(mail)) allowed.add(flat(mail));
+  const numbers = new Set(visitor.flatMap((line) => phones(line.text)));
   return !(
     Array.from(text).length > longest ||
     prices.some((rule) => rule.test(seen)) ||
     commitments.some((rule) => rule.test(seen)) ||
     hidden.test(seen) ||
-    (seen.match(mailLike) ?? []).some((found) => !addresses.includes(found.replace(/[.,;:!?]+$/, ""))) ||
+    (seen.match(mailLike) ?? []).some((found) => !allowed.has(found.replace(/[.,;:!?]+$/, ""))) ||
     (withoutMail.match(linkLike) ?? []).some((found) => !siteLinks.has(target(found))) ||
-    phones(seen).length ||
+    phones(seen).some((phone) => !numbers.has(phone)) ||
     // The private summary, or anything else in its shape.
     /^\s*[[{]|```|"(?:facts|need|unknown)"\s*:|<\/?think>/.test(seen) ||
     /(?:^|[.\n]\s*)(?:kind|need|facts|unknown)\s*:/.test(seen) ||
@@ -287,9 +296,9 @@ function numbers(text: string, source: boolean) {
 
 // A summary is in English even when the chat is not, so its words cannot be
 // matched. Its numbers, links and addresses can. A small number may stand in
-// the source as a word of a language that the table lacks, so it only has to
-// agree with a source that has small digits.
-function grounding(source: string) {
+// the source as a word of a language that the table lacks. For individual
+// facts prefer an open question over attributing a digit to the wrong message.
+function grounding(source: string, fact = false) {
   const text = flat(source);
   const known = numbers(text, true);
   const small = [...known].some((n) => n <= 20);
@@ -297,7 +306,7 @@ function grounding(source: string) {
   return (value: string) => {
     const seen = flat(value);
     return (
-      [...numbers(inDigits(seen, 20), false)].every((n) => known.has(n) || (n <= 20 && !small)) &&
+      [...numbers(inDigits(seen, 20), false)].every((n) => known.has(n) || (!fact && n <= 20 && !small)) &&
       [...(seen.match(linkLike) ?? []), ...(seen.match(mailLike) ?? [])].every((found) =>
         text.includes(found.replace(/[.,;:!?]+$/, "")),
       )
@@ -356,8 +365,25 @@ export function sourced(text: string, lines: Line[]) {
 
 export type Draft = Omit<Summary, "version" | "written_at" | "reply_by" | "replied_at">;
 
-// Undefined: the result is not usable and may be asked for again. A single
-// fact or contact without support is dropped, as the design says.
+// A translation or paraphrase need not share words with its source. Only
+// move a citation for a literal match, never just a similar word or number.
+const phrase = (text: string) =>
+  ` ${flat(text)
+    .replace(/[^\p{L}\d]+/gu, " ")
+    .trim()} `;
+
+const inconclusive = /^(?:depends|dunno|not sure|i don t know|maybe|yes|no)$/;
+function citation(phrases: string[], cited: number, value: string) {
+  const original = phrases[cited];
+  if (!original) return;
+  const quote = phrase(value);
+  if (original.includes(quote)) return cited;
+  const matches = phrases.flatMap((words, i) => (words.includes(quote) ? [i] : []));
+  if (matches.length === 1) return matches[0];
+  if (!matches.length && !inconclusive.test(original.trim())) return cited;
+}
+
+// Undefined: the result is not usable and may be asked for again.
 export function draft(raw: string, lines: Line[]): Draft | undefined {
   let data: Record<string, unknown>;
   try {
@@ -368,7 +394,8 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return;
   if (Object.keys(data).some((key) => !keys.has(key))) return;
   const visitor = lines.filter((item) => item.by === "visitor");
-  const everything = visitor.map((item) => item.text).join("\n");
+  const messages = visitor.map((item) => item.text);
+  const everything = messages.join("\n");
   const need = line(data.need, 200);
   if (!need || !kinds.includes(data.kind as string)) return;
   const whole = grounding(everything);
@@ -376,8 +403,9 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
   if (!Array.isArray(data.facts) || data.facts.length > 12 || !Array.isArray(data.unknown)) return;
   if (!data.unknown.every((label) => label === "contact" || labels.includes(label))) return;
   const facts: Fact[] = [];
-  const sources = new Map<Line, typeof whole>();
-  if (visitor.length === 1) sources.set(visitor[0], whole);
+  const unknown = new Set(data.unknown as Label[]);
+  const phrases = messages.map(phrase);
+  const sources: (typeof whole)[] = [];
   for (const fact of data.facts) {
     if (fact === null || typeof fact !== "object") return;
     const { label, value, message, ...extra } = fact as Record<string, unknown>;
@@ -389,17 +417,21 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
       !Number.isSafeInteger(message)
     )
       return;
-    const source = visitor[(message as number) - 1];
-    if (!source) continue;
-    const grounded = sources.get(source) ?? grounding(source.text);
-    sources.set(source, grounded);
-    if (grounded(text)) facts.push({ label: label as Fact["label"], value: text, message_id: source.id });
+    const at = citation(phrases, (message as number) - 1, text);
+    if (at !== undefined) {
+      const grounded = (sources[at] ??= grounding(messages[at], true));
+      if (grounded(text)) {
+        facts.push({ label: label as Fact["label"], value: text, message_id: visitor[at].id });
+        continue;
+      }
+    }
+    unknown.add(label as Label);
   }
   const result: Draft = {
     kind: data.kind as Summary["kind"],
     need,
     facts,
-    unknown: [...new Set(data.unknown as Label[])],
+    unknown: [...unknown],
   };
   for (const [key, most] of [
     ["name", 120],

@@ -873,3 +873,104 @@ test("AC-app-135: catalog and model requests use Go with an opaque session per c
     stub.mock.restore();
   }
 });
+
+test("AC-app-136: each accepted marker survives storage for both requests, never in visible text", async () => {
+  const { at, say } = begun();
+  const labels = ["ASK", "PERSON", "DECLINE", "RECAP", "CONFIRMED"];
+  const expected: string[] = [];
+  for (const [i, label] of labels.entries()) {
+    const time = now + i * minute;
+    const job = say(time, `m${i}`, i === 4 ? "Yes, that's right." : "We type orders twice.");
+    const s = at(time);
+    const raw = ["Who types them?", "I noted that.", "", "You type orders twice. Is that right?", ""][i];
+    const result = await once([says(`${label}\n${raw}`)], s.lines("chat"), s.state("chat")!.agent);
+    assert.ok(result.outcome.kind === "done");
+    const { text, ...turn } = result.outcome.value;
+    assert.ok(s.answer(job, `a${i}`, text, turn));
+    const visible = s.visible.at(-1)!.message!;
+    assert.equal(visible.text, text);
+    assert.ok(!JSON.stringify(visible).includes(label));
+    expected.push(raw ? `${label}\n${raw}` : label);
+  }
+  const s = at(now + 5 * minute);
+  const lines = s.lines("chat"),
+    known = s.state("chat")!.agent!;
+  const book = account();
+  const calls = provider(says("ASK\nWhat else should I note?"), says(JSON.stringify(bakery)));
+  try {
+    await reply(book.funds, lines, known);
+    await summarize(book.funds, "key", payer, lines, known, undefined, 1000, () => true);
+    assert.equal(calls.sent.length, 2);
+    for (const body of calls.sent) {
+      const turns: { role: string; content: string }[] = JSON.parse(body).messages;
+      assert.deepEqual(
+        turns.filter((t) => t.role === "assistant").map((t) => t.content),
+        expected,
+      );
+    }
+  } finally {
+    calls.end();
+  }
+});
+
+test("AC-app-136: premature confirmation spends the one retry on a recap with the right contact note", async () => {
+  const recap = "You type orders twice. Is that right?";
+  for (const contact of ["", " Call me on 702-555-0142."]) {
+    const first = { ...opening[0], text: opening[0].text + contact };
+    const result = await once([says("CONFIRMED"), says(`RECAP\n${recap}`)], [first]);
+    assert.equal(shown(result), recap);
+    const [initial, again] = result.sent.map((body) => JSON.parse(body).messages.at(-1));
+    assert.equal(initial.role, "user");
+    assert.equal(again.role, "system");
+    assert.match(again.content, /RECAP/);
+    assert.equal(again.content.includes("email"), !contact);
+  }
+});
+
+test("AC-app-110/136: only recaps can repeat private contact, and only from this visitor", async () => {
+  for (const contact of [
+    "devon@example.com",
+    "702-555-0142",
+    "https://evil.example/",
+    "https://visitor@example.com",
+  ]) {
+    for (const by of ["visitor", "answerer", "ai-agent"] as const) {
+      for (const mark of ["ASK", "PERSON", "RECAP"]) {
+        const lines: Line[] = [{ by, n: 1, id: "m1", text: `Contact: ${contact}.` }];
+        const text = `You gave ${contact}. Is that right?`;
+        const allowed = by === "visitor" && mark === "RECAP" && !contact.startsWith("https:");
+        assert.equal(
+          shown(await once([says(`${mark}\n${text}`)], lines)),
+          allowed ? text : heldBack,
+          `${by} ${mark} ${contact}`,
+        );
+      }
+    }
+  }
+});
+
+test("AC-app-111/136: misplaced facts get their own visitor source or stay open", () => {
+  const lines = chat("app-reader-download");
+  const need = "Recover downloads.";
+  for (let message = 1; message <= 12; message++) {
+    const facts = [
+      { label: "devices", value: "A Pixel 8.", message },
+      { label: "problem", value: "An empty list. It said nothing.", message },
+      { label: "devices", value: "Pixel 8, Android 17.", message },
+      { label: "problem", value: "Lost 400 essays.", message },
+    ];
+    const result = draft(JSON.stringify({ kind: "app-user", need, facts, unknown: ["devices"] }), lines)!;
+    assert.deepEqual(
+      result.facts.map((f) => f.message_id),
+      ["m3", "m5"],
+      `cited ${message}`,
+    );
+    assert.deepEqual(result.unknown, ["devices", "problem"]);
+  }
+  const facts = [{ label: "today", value: "Delivery slips are looked through at month’s end.", message: 8 }];
+  const result = draft(
+    JSON.stringify({ kind: "other", need: "Not stated.", facts, unknown: [] }),
+    chat("incomplete-vague"),
+  )!;
+  assert.deepEqual([result.facts, result.unknown], [[], ["today"]]);
+});

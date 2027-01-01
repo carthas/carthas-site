@@ -2,8 +2,8 @@ import { fingerprint } from "../keys.ts";
 import type { Attempt, Subject } from "../budget.ts";
 import type { Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
-import { draft, mayLeave, parse, reachable, replyBy, sourced } from "./gate.ts";
-import { answerRequest, askContact, recapDue, summaryTurns, type Line } from "./prompt.ts";
+import { draft, mayLeave, parse, reachable, replyBy, sourced, type Mark } from "./gate.ts";
+import { answerRequest, askContact, recapDue, summaryTurns, type Line, type Marks } from "./prompt.ts";
 import { ask, fixed, inputBound, type Billed, type Refusal, type Reply } from "./provider.ts";
 
 // The visitor's page waits 20 seconds from Send. One second is left for the
@@ -23,14 +23,13 @@ export interface Funds {
 export type Payer = { chat: string; subject: Subject };
 export type Answer = {
   text: string;
-  recap: boolean;
-  confirmed: boolean;
+  mark: Mark;
   // Confirmed, and there is a way to reply: nothing is left to ask.
   over: boolean;
   person: boolean;
   billed?: Billed;
 };
-export type Memory = { recap?: number; confirmed?: number; billed?: Billed };
+export type Memory = { marks?: Marks; recap?: number; confirmed?: number; billed?: Billed };
 export type Outcome<T> =
   | { kind: "done"; value: T }
   // Delivered: the service did answer, but with nothing that can be shown.
@@ -79,23 +78,28 @@ export async function attempt(
   return reply;
 }
 
-const ordinary = { recap: false, confirmed: false, over: false, person: false };
-export function decide(raw: string, lines: Line[], memory: Memory, due: boolean): Answer | undefined {
+const declined: Answer = {
+  mark: "DECLINE",
+  text: words("contact.messages.declined"),
+  over: false,
+  person: false,
+};
+function decide(raw: string, lines: Line[], memory: Memory): Answer | "missing-recap" | undefined {
   const reply = parse(raw);
   if (!reply) return;
   const { mark, text } = reply;
-  const plain = { ...ordinary, person: mark === "PERSON" };
-  if (mark === "DECLINE") return { ...plain, text: words("contact.messages.declined") };
+  if (mark === "DECLINE") return declined;
   if (mark === "CONFIRMED") {
     const last = lines.filter((item) => item.by === "ai-agent").at(-1)?.n;
-    if (last === undefined || (last !== memory.recap && last !== memory.confirmed)) return;
+    if (last === undefined || (last !== memory.recap && last !== memory.confirmed)) return "missing-recap";
     const over = reachable(lines);
     const thanks = over ? "contact.messages.thanks" : "contact.messages.thanks-no-address";
-    return { ...plain, confirmed: true, over, text: words(thanks) };
+    return { mark, person: false, over, text: words(thanks) };
   }
-  if (!mayLeave(text) || !sourced(text, lines))
-    return { ...plain, text: words("contact.messages.held-back") };
-  return { ...plain, recap: mark === "RECAP" || due, text };
+  const person = mark === "PERSON";
+  if (!mayLeave(text, mark === "RECAP" ? lines : []) || !sourced(text, lines))
+    return { mark: "ASK", person, over: false, text: words("contact.messages.held-back") };
+  return { mark, person, over: false, text };
 }
 
 export async function answer(
@@ -108,13 +112,13 @@ export async function answer(
   current: () => boolean,
 ): Promise<Outcome<Answer>> {
   const since = lines.filter((item) => item.by === "ai-agent" && item.n > (memory.confirmed ?? 0));
-  const due = since.length >= recapAt - 1;
-  const notes = [...(due ? [recapDue] : []), ...(reachable(lines) ? [] : [askContact])];
-  const bound = await inputBound(lines, notes, "answer", memory.billed);
-  if (bound === undefined) return { kind: "unfunded" };
-  const messages = answerRequest(lines, notes);
+  let due = since.length === recapAt - 1 || (since.length >= recapAt && since.at(-1)?.n !== memory.recap);
   let delivered = false;
   for (const most of [firstTry, patience]) {
+    const notes = due ? (reachable(lines) ? [recapDue] : [recapDue, askContact]) : [];
+    const bound = await inputBound(lines, notes, "answer", memory.billed);
+    if (bound === undefined) return { kind: "unfunded" };
+    const messages = answerRequest(lines, notes, memory.marks);
     const left = () => Math.min(most, deadline - Date.now());
     if (left() < shortest) break;
     if (!current()) return { kind: "stale" };
@@ -125,14 +129,14 @@ export async function answer(
     if (!reply) return { kind: "unfunded" };
     if (reply.kind === "stale" || reply.kind === "check") return reply;
     if (reply.kind === "stop") return { kind: "stopped" };
-    if (reply.kind === "declined")
-      return {
-        kind: "done",
-        value: { ...ordinary, text: words("contact.messages.declined") },
-      };
+    if (reply.kind === "declined") return { kind: "done", value: declined };
     delivered ||= reply.cost !== undefined || (reply.kind === "failed" && !!reply.delivered);
     if (reply.kind === "text") {
-      const value = decide(reply.text, lines, memory, due);
+      const value = decide(reply.text, lines, memory);
+      if (value === "missing-recap") {
+        due = true;
+        continue;
+      }
       const billed = { print: fixed.print, through: lines.at(-1)!.n, tokens: reply.input };
       if (value) return { kind: "done", value: { ...value, billed } };
     } else if (!reply.again) break;
@@ -152,7 +156,7 @@ export async function summarize(
 ): Promise<Outcome<Summary>> {
   const bound = await inputBound(lines, [], "summary", memory.billed);
   if (bound === undefined) return { kind: "unfunded" };
-  const turns = summaryTurns(lines);
+  const turns = summaryTurns(lines, memory.marks);
   const reply = await attempt(funds, key, payer, "summary", turns, bound, () => limit, current);
   if (!reply) return { kind: "unfunded" };
   if (reply.kind === "stale" || reply.kind === "check") return reply;

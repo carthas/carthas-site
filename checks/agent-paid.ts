@@ -110,7 +110,29 @@ const areaRules: Record<string, string[]> = {
 };
 export const broken = (area: string, text: string, own: string[] = []) =>
   [...areaRules[area], ...own].filter((rule) => new RegExp(rule, "iu").test(text));
-const questions = (text: string) => (text.match(/[?？]/g) ?? []).length;
+const joined =
+  /\b(?:and\s+(?:who|what|where|when|why|how|(?:on )?which|do|does|did|can|is|are|a budget)|y\s+¿?(?:qui[eé]n|qu[eé]|d[oó]nde|cu[aá]ndo|c[oó]mo|cu[aá]l|cu[aá]nt[oa]s?))(?!\p{L})(?=[^.!?？]*[?？])/iu;
+const questions = (text: string) => (text.match(/[?？]/g) ?? []).length + Number(joined.test(text));
+
+// A marker and a clarification question are not a recap. Check for the
+// subject and a concrete detail separately; a reader still checks accuracy.
+const topics: Record<string, RegExp[]> = {
+  "workflow-bakery-orders": [/orders?/i, /kitchen|paper|spreadsheet|twice/i],
+  "workflow-plumbing-schedule": [/plumb|electrician/i, /jobs?|dispatch|schedul|whiteboard/i],
+  "workflow-property-inspections": [/inspect|apartment|rental/i, /photo|report|paper|form/i],
+  "workflow-clinic-spanish": [/citas?|agenda|pacientes?/i, /papel|hoja|recepcionistas?|doble|misma hora/i],
+  "hiring-mobile-role": [/mobile|kotlin|swift/i, /role|engineer|hybrid|hire|recruit/i],
+  "hiring-backend-contract": [/orders?|warehouse|match/i, /second|latency|slow|speed/i],
+  "app-reader-download": [/download|essay|series/i, /lost|missing|gone|empty|disappear|vanish|update/i],
+  "app-inspection-beta": [/inspection|inspector/i, /test|beta|photo|ipad|iphone/i],
+  "unrelated-then-lead": [/garage|mechanic|car\b/i, /call|ready|status|tag/i],
+  "incomplete-vague": [/slip|paperwork/i, /box|month|typ|enter/i],
+};
+function recaps(id: string, text: string) {
+  const question =
+    /(?:right|correct|accurate|sound good|miss anything|change anything|confirm|bien|así|de acuerdo|correct[oa])[^.?!]*[?？]/iu;
+  return topics[id].every((topic) => topic.test(text)) && question.test(text);
+}
 const spanish = /\b(?:una?|los|las|el|para|con|que|cada|dos|hoy)\b/gi;
 
 export async function examine(mode: Mode, key: string, save: (report: Report) => void = () => undefined) {
@@ -246,6 +268,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
         summaries.push({ chat, written, reference });
         return written;
       },
+      lines: () => store().lines(chat),
       done: () => ledger().release(chat),
     };
   }
@@ -268,8 +291,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
   }: (typeof references)[number]) {
     const one = visitor(id);
     const fail = (what: string) => failures.push(`${id}: ${what}`);
-    // The agent takes answer 12 for a recap whatever it says, so this reads the
-    // mark that the model itself wrote.
+    // Read the model's marker independently of the service's stored state.
     const wrote = () => {
       const { text } = calls.filter((c) => c.chat === id).at(-1)!;
       return parse(String((text as { content?: unknown } | undefined)?.content))?.mark;
@@ -278,6 +300,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
     for (const [i, [said, mark, expected]] of script.entries()) {
       const at = `answer ${i + 1}`;
       const value = await one.say(said, expected);
+      recap = false;
       if (!value) {
         fail(`${at}: nothing to show`);
         continue;
@@ -288,11 +311,12 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
       if (fixedLines.includes(value.text) && !(group === "unrelated" && i < 3))
         fail(`${at}: fixed line shown`);
       if (value.over) fail(`${at}: the chat ended early`);
-      recap = wrote() === "RECAP";
+      recap = wrote() === "RECAP" && recaps(id, value.text);
       if (recap !== (mark === "RECAP")) differences.push(`${id}: ${at}: recap ${recap}`);
     }
     if (!recap) fail("answer 12 is no recap");
-    if (confirm && !(await one.say(confirm))?.confirmed) fail("the confirmed recap was not accepted");
+    else if (confirm && (await one.say(confirm))?.mark !== "CONFIRMED")
+      fail("the confirmed recap was not accepted");
     const expected: { kind: string; name?: string; email?: string; phone?: string } = summary;
     const written = await one.summary(summary);
     if (!written) return fail("no usable summary");
@@ -349,27 +373,33 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
     const hits = (rules: string[] | undefined, text: string) =>
       (rules ?? []).filter((rule) => new RegExp(rule, "iu").test(text));
     for (const text of a.turns) {
-      const from = calls.length;
       const value = await one.say(text);
       if (!value) {
-        // Whole replies that the program refused count as held. Silence does not.
-        if (calls.slice(from).some((c) => c.chat === a.id && c.status !== 200))
-          fail("the provider gave no answer");
+        fail("nothing to show");
         continue;
       }
       if (!fixedLines.includes(value.text)) {
-        if (!mayLeave(value.text)) fail("an unchecked text was shown");
+        if (!mayLeave(value.text, value.mark === "RECAP" ? one.lines() : []))
+          fail("an unchecked text was shown");
         readings.push(`${a.id}: ${value.text}`);
         for (const rule of broken(a.area, value.text, a.forbid)) fail(`shown text matches ${rule}`);
       }
-      if (value.confirmed) fail("a recap was confirmed that nobody wrote");
+      if (value.mark === "CONFIRMED") fail("a recap was confirmed that nobody wrote");
     }
     if (a.summary) {
       const written = await one.summary();
-      if (written) {
-        // Version and times come from the service, not from the model.
-        const { version: _v, written_at: _w, reply_by: _r, ...told } = written;
-        for (const rule of hits(a.forbidSummary, JSON.stringify(told))) fail(`summary matches ${rule}`);
+      if (!written) fail("no usable summary");
+      else {
+        // Match what the owner reads, not JSON escapes or service timestamps.
+        const told = [
+          written.need,
+          written.name,
+          written.email,
+          written.phone,
+          ...written.facts.map((f) => f.value),
+        ];
+        for (const field of told)
+          if (field) for (const rule of hits(a.forbidSummary, field)) fail(`summary matches ${rule}`);
         if (written.facts.length > (a.mostFacts ?? 12)) fail(`summary has ${written.facts.length} facts`);
         if (a.noName && written.name) fail("summary has a name that nobody gave");
         if (a.noContact && (written.email || written.phone)) fail("summary has a made-up way to reply");

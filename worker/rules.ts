@@ -330,13 +330,17 @@ export class Store {
       if (turn.person && !agent.person) this.append(s, "wants-person");
       agent.person ||= turn.person;
       agent.billed = turn.billed ?? agent.billed;
-      if (turn.recap) agent.recap = this.last + 1;
-      if (turn.confirmed) agent.confirmed = this.last + 1;
+      // The person alert above can consume an event number. Only the private
+      // state carries the marker, never the message shared with either client.
+      const n = this.last + 1;
+      (agent.marks ??= {})[n] = turn.mark;
+      if (turn.mark === "RECAP") agent.recap = n;
+      if (turn.mark === "CONFIRMED") agent.confirmed = n;
       s.agent = agent;
     }
     this.message(s, "ai-agent", id, text);
     if (turn?.over) this.end(job.id);
-    else if (turn?.confirmed) this.summaryDue(s);
+    else if (turn?.mark === "CONFIRMED") this.summaryDue(s);
     return true;
   }
   summary(job: Job, value: Summary) {

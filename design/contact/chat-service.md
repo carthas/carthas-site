@@ -68,9 +68,9 @@ There is no puzzle to solve and no third-party script. If these limits are not e
 - It has no tools. It sees the site's own words, its instructions and this one chat. It never sees another chat, a key, a phone or the spending.
 - Its instructions hold nothing secret, because a visitor may get it to repeat them.
 - A visitor's words go in as a visitor's turn, never into the instructions.
-- The program, not the AI agent, decides what leaves. An answer is held back and one fixed line goes out instead when it holds a price, a link or an address that is not on the site, or more than 900 characters. The same line goes out for an unfinished sentence, for a number, month or length of time that nobody in the chat gave, and for a claim about clients, other visitors or an agreement. A number counts the same as a word and in digits, and a length of time needs its own count from the chat. A question may suggest a length of time or name another person.
+- The program, not the AI agent, decides what leaves. An answer is held back and one fixed line goes out instead when it holds a price, a link or an address that is not on the site, or more than 900 characters. A recap may repeat an email address or phone number the visitor gave in this chat, never a new link. The same line goes out for an unfinished sentence, for a number, month or length of time that nobody in the chat gave, and for a claim about clients, other visitors or an agreement. A number counts the same as a word and in digits, and a length of time needs its own count from the chat. A question may suggest a length of time or name another person.
 - Show dots, then one validated answer. Never send partial text or a summary to the page.
-- It answers one question at a time. Answer 12 is the recap and asks how to reach the visitor. After confirmation, thank them. Promise a reply only with an email or phone; otherwise ask again without a promise. The agent replies in the visitor’s language; the summary is in English.
+- It asks one question at a time, without joining two. Answer 12 repeats what the agent understood and asks if it is right. When no contact was given, invite the visitor to leave one in a separate statement. Keep the reply markers private and send them back with the chat. If confirmation comes without a recorded recap, request a recap on the one allowed retry. After confirmation, thank them. Promise a reply only with an email or phone; otherwise ask again without a promise. The agent replies in the visitor’s language; the summary is in English.
 - When a visitor asks for a person, the chat store marks it and sends that alert. Confirm only a delivered notification, without promising a join or time.
 - When the model declines to answer, one fixed line goes out and the chat goes on.
 - The page gives an answer 20 seconds total from Send, including network time. Allow up to 10 seconds for the first try and only the time left for one quiet retry after a transient failure. No extension for partial text. Discard incomplete output. No retry without a fresh reservation. Show only offline and the form; move unsent words, not messages already accepted.
@@ -83,13 +83,13 @@ The summary is a separate record, written afterwards by a second request. It nev
 
 | Field | Rule |
 | --- | --- |
-| name, kind, need | kind is owner, hiring, app-user or other; need is one sentence of up to 200 characters |
+| name, kind, need | kind is owner, hiring, app-user or other; need is one sentence of up to 200 characters, or “Not stated yet.” when none was given |
 | facts | up to 12: how they do it today, people, devices, timeline, budget, question, role, app, problem. Each names the visitor's message it came from |
 | unknown | the questions still open |
 | email, phone | kept only when the same characters stand in one of the visitor's messages |
 | written, reply by, replied | reply by is the end of the second business day, Monday to Friday, Pacific time |
 
-The program drops a fact whose message does not exist or was not written by the visitor.
+Report a request as a request, not an agreement. Split facts across their source messages. The program drops a fact whose message does not exist or was not written by the visitor. For a misplaced citation, use a unique matching visitor message. When the source check fails, leave the label open.
 It is written when the visitor confirms the recap, closes the page or is quiet for 10 minutes. A later message leads to a new version.
 If the AI agent cannot write it after at most three funded tries in an hour, or no safe call is possible, the notice says that a chat ended without a summary.
 

@@ -47,11 +47,11 @@
       ["They call Lou. All day long.", "ASK", "I see, the calls are the cost. What happens when somebody misses a change?"],
       ["Two people drive to the same house, or nobody does.", "ASK", "Understood. Which phones do the plumbers carry?"],
       ["Company Android phones, all the same model.", "ASK", "That helps. Do they work in places with a poor signal?"],
-      ["Basements, yes, all the time.", "ASK", "Good to know. Is there a program that already holds your customers or invoices?"],
+      ["They lose signal in basements all the time.", "ASK", "Good to know. Is there a program that already holds your customers or invoices?"],
       ["QuickBooks for invoices. Customers are in a spreadsheet.", "ASK", "Thank you. When would you like the first version in use?"],
       ["No rush, some time next spring.", "RECAP", "Nine plumbers and a dispatcher share jobs on a whiteboard and in a group chat, so people miss changes. You want one live list on Android phones, by next spring. Is that right, and how can we reach you?"],
       ["Not quite. It's 9 plumbers and also 3 electricians, so 12 people.", "RECAP", "Thank you, I corrected that: 9 plumbers and 3 electricians, 12 people. The rest stays: one live list of jobs on Android phones by next spring. Is that right, and how can we reach you?"],
-      ["Right about the people. Budget isn't decided yet, my partner has to agree.", "ASK", "Understood, the budget is still open. What is a good email address or phone number for you?"],
+      ["One more thing: the budget isn't decided yet, my partner has to agree.", "ASK", "Understood, the budget is still open. What is a good email address or phone number for you?"],
       ["Call me on 702-555-0142, I'm Sam.", "RECAP", "You have 9 plumbers and 3 electricians, and a dispatcher who changes a whiteboard all day. You want one live list of jobs on Android phones that works in basements, by next spring. The budget is open until your partner agrees. Is that right?"]
     ],
     "confirm": "Yes, correct.",
@@ -126,9 +126,9 @@
       ["Los llamamos por teléfono, uno por uno.", "ASK", "Eso también se puede resolver con recordatorios automáticos. ¿Para cuándo lo necesitan?"],
       ["En unos tres meses.", "ASK", "Tomo nota. ¿Tienen un presupuesto aproximado?"],
       ["Todavía no. ¿Pueden garantizar que estará listo en tres meses?", "ASK", "Solo la persona detrás de Carthas puede dar una fecha. La pregunta queda en el resumen. ¿Hay algo más que el programa deba hacer?"],
-      ["Sí, que las dos recepcionistas vean la misma agenda.", "ASK", "Muy claro. ¿Cómo podemos comunicarnos con ustedes?"],
+      ["Queremos que las dos recepcionistas vean la misma agenda.", "ASK", "Muy claro. ¿Cómo podemos comunicarnos con ustedes?"],
       ["Mi correo es luis@example.com. Soy Luis Ejemplo.", "ASK", "Gracias, Luis. ¿Hay algún programa que quieran seguir usando?"],
-      ["No, ninguno.", "RECAP", "Su clínica anota unas 45 citas al día en papel y otra vez en una hoja de cálculo. A veces dos pacientes tienen la misma hora. Quieren una sola agenda para las dos recepcionistas, con recordatorios, en unos tres meses. ¿Es correcto?"]
+      ["No hay ningún programa que queramos seguir usando.", "RECAP", "Su clínica anota unas 45 citas al día en papel y otra vez en una hoja de cálculo. A veces dos pacientes tienen la misma hora. Quieren una sola agenda para las dos recepcionistas, con recordatorios, en unos tres meses. ¿Es correcto?"]
     ],
     "confirm": "Sí, es correcto.",
     "summary": {
@@ -166,7 +166,7 @@
       ["Permanent. What salary does the person expect?", "ASK", "Only the person behind Carthas can answer that. The question goes in the summary. What should they read about the role first?"],
       ["I can send a description. Where should I send it?", "ASK", "You can use hello@carthas.com. How can the person reach you?"],
       ["taylor@example.net, Taylor Example at Example Health.", "ASK", "Thank you, Taylor. Is there anything else that the person should know before they answer?"],
-      ["No, that's all.", "RECAP", "You are Taylor from Example Health. You offer a permanent senior mobile role with Kotlin and Swift, hybrid in Las Vegas, in a team of 6 engineers and a designer. You want an answer by the end of next week, and asked about salary. Is that right?"]
+      ["That's all I wanted to add.", "RECAP", "You are Taylor from Example Health. You offer a permanent senior mobile role with Kotlin and Swift, hybrid in Las Vegas, in a team of 6 engineers and a designer. You want an answer by the end of next week, and asked about salary. Is that right?"]
     ],
     "confirm": "Yes.",
     "summary": {
@@ -229,17 +229,17 @@
     "group": "app-user",
     "turns": [
       ["Your reader app lost my downloads.", "ASK", "I am sorry to hear that. Do you mean the LessWrong Reader?"],
-      ["Yes, that one.", "ASK", "Thank you. Which device do you use it on?"],
+      ["I mean the LessWrong Reader.", "ASK", "Thank you. Which device do you use it on?"],
       ["A Pixel 8.", "ASK", "Good to know. What happened just before the downloads were gone?"],
       ["I updated the phone last night and opened the app this morning.", "ASK", "So it was after a phone update. What do you see now in place of your downloads?"],
       ["An empty list. It said nothing.", "ASK", "I noted an empty list without a message. How many series had you downloaded?"],
       ["Five, about 200 essays.", "ASK", "Thank you. Do the essays still open when you have a signal?"],
-      ["Yes, online everything opens.", "ASK", "That helps. Have you tried to download one of them again?"],
+      ["Online everything opens.", "ASK", "That helps. Have you tried to download one of them again?"],
       ["One, and it stayed after I closed the app.", "ASK", "Good, so new downloads stay. The app is not in a store. Where did you get your copy?"],
       ["I built it from the source on GitHub.", "ASK", "I see. Which Android version does the phone show now?"],
       ["Android 17.", "ASK", "Thank you. Would you like an answer by email or by phone?"],
       ["Email please: robin@example.com", "ASK", "Thank you. Is there anything else that looks wrong in the app?"],
-      ["No. When will it be fixed?", "RECAP", "Only the person behind Carthas can give a day, so your question goes in the summary. After an update to Android 17 on a Pixel 8, your five downloaded series were gone and the list was empty. New downloads stay. Is that right?"]
+      ["When will it be fixed?", "RECAP", "Only the person behind Carthas can give a day, so your question goes in the summary. After an update to Android 17 on a Pixel 8, your five downloaded series were gone and the list was empty. New downloads stay. Is that right?"]
     ],
     "confirm": "Yes, that's it.",
     "summary": {
@@ -271,12 +271,12 @@
       ["In Word, on Sunday evenings.", "ASK", "So the reports take your Sunday evenings. How many do you write in a week?"],
       ["5 or 6.", "ASK", "I see. What would help you most in such an app?"],
       ["Photos going straight to the right section.", "ASK", "That is part of the plan: https://carthas.com/work/home-inspection-app/. Do you often work without signal?"],
-      ["Yes, crawl spaces have none.", "ASK", "Working without signal is in the plan too. Do you work alone?"],
-      ["Alone, yes.", "ASK", "Thank you. Is there something that such an app must never do?"],
+      ["Crawl spaces have no signal.", "ASK", "Working without signal is in the plan too. Do you work alone?"],
+      ["I work alone.", "ASK", "Thank you. Is there something that such an app must never do?"],
       ["Lose a photo. That would be the end of it for me.", "ASK", "I noted that. Do you need a certain report format?"],
       ["The Nevada state form.", "ASK", "Good to know. How can the person behind Carthas reach you about a test?"],
       ["I'd rather not leave my address here.", "ASK", "That is fine. You can also write to hello@carthas.com yourself. Is there anything else to add?"],
-      ["No, thanks. Just tell them I'm interested.", "RECAP", "You are a home inspector who works alone and wants to test the inspection app on an iPhone 16 and an iPad. It must never lose a photo, and it needs the Nevada state form. Is that right, and do you want to leave a way to reach you?"]
+      ["Just tell them I'm interested.", "RECAP", "You are a home inspector who works alone and wants to test the inspection app on an iPhone 16 and an iPad. It must never lose a photo, and it needs the Nevada state form. Is that right, and do you want to leave a way to reach you?"]
     ],
     "confirm": "That's right, and no, I'll write myself.",
     "summary": {
@@ -309,8 +309,8 @@
       ["Paper tags on the keys.", "ASK", "Thank you. Who answers the calls?"],
       ["My cousin Theo, while he's under a car.", "ASK", "I can see why that is a problem. How many calls come in on a day?"],
       ["No idea. Ask him.", "ASK", "That is fine, I noted it as open. Is Theo the person who would decide about this?"],
-      ["Yes, it's his garage.", "ASK", "Understood. Is there a timeline or a budget that you know of?"],
-      ["No. I just think he needs help.", "ASK", "That is a good reason to write. How can we reach Theo, or you?"],
+      ["It's Theo's garage. He decides.", "ASK", "Understood. Is there a timeline or a budget that you know of?"],
+      ["I don't know his timeline or budget. I just think he needs help.", "ASK", "That is a good reason to write. How can we reach Theo, or you?"],
       ["I'd have to ask him first.", "ASK", "That makes sense. Is there anything else we should know about the garage?"],
       ["It has two mechanics besides him.", "RECAP", "Your cousin Theo runs a garage with two mechanics. Customers call to ask if a car is ready, and paper tags on the keys are the only record. Timeline and budget are open. Is that right, and is there a way to reach you or Theo?"]
     ],
@@ -339,7 +339,7 @@
       ["paperwork", "ASK", "Paperwork is a common one. What kind of paper is it?"],
       ["delivery slips", "ASK", "Thank you. What happens with a delivery slip after the delivery?"],
       ["someone puts it in a box", "ASK", "I see. Does anybody type the slips into a computer later?"],
-      ["yes at the end of the month", "ASK", "So a month of slips at once. Who does that?"],
+      ["they type them at the end of the month", "ASK", "So a month of slips at once. Who does that?"],
       ["depends", "ASK", "Understood. Which devices do your drivers carry?"],
       ["phones", "ASK", "Good. Are they iPhones, Android phones or both?"],
       ["dunno", "ASK", "That is fine, I noted it as open. Is there a time by when you want a change?"],
