@@ -14,6 +14,8 @@ from hosting.tools import WRANGLER
 
 BUNDLE = Path(".tools/release")
 CONFIG = Path("wrangler.toml")
+# An excluded path is matched before an included one, so no request reaches the program.
+FILES_ONLY = ["/api/*", "!/*"]
 
 
 def fingerprint(root):
@@ -101,9 +103,19 @@ def configure(root, baseline, *, preview=False):
     entry = root / "module/worker.mjs"
     entry.parent.mkdir()
     (root / ("baseline.mjs" if baseline else "index.mjs")).rename(entry)
+    # An older release can look right at every address, so each answer names its own revision.
+    headers = root / DIST / "_headers"
+    rules = headers.read_text()
+    if not rules.startswith("/*\n"):
+        raise ValueError("The first header rule must cover every path")
+    headers.write_text(rules.replace("/*\n", f"/*\n  X-Release: {manifest['revision']}\n", 1))
     config["main"] = "module/worker.mjs"
     config["no_bundle"] = True
+    # Previews are public. Once production runs the form, they must still serve files only.
+    if preview:
+        config["assets"]["run_worker_first"] = FILES_ONLY
     if baseline:
+        config["assets"]["run_worker_first"] = ["/api/*"]
         config["previews"]["observability"] = {
             "enabled": True,
             "head_sampling_rate": 1,

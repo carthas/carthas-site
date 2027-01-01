@@ -1,6 +1,5 @@
 """AC-app-87, 91, 93, 96, 99 and 100: check the release decisions without credentials."""
 
-from base64 import b64encode
 from itertools import product
 import json
 from pathlib import Path
@@ -26,6 +25,10 @@ def test_AC_app_87_99_workflows():
         "include": ["refs/heads/main"],
         "exclude": [],
     }
+    signed = json.loads(Path("hosting/signatures.json").read_bytes())
+    assert signed["enforcement"] == "active" and signed["bypass_actors"] == []
+    assert signed["conditions"]["ref_name"] == {"include": ["~ALL"], "exclude": []}
+    assert signed["rules"] == [{"type": "required_signatures"}]
     rules = {row["type"]: row.get("parameters") for row in ruleset["rules"]}
     assert {"non_fast_forward", "deletion", "pull_request"} <= rules.keys()
     required = rules["required_status_checks"]
@@ -37,7 +40,6 @@ def test_AC_app_87_99_workflows():
     gate = check["jobs"]["gate"]
     assert {row["context"] for row in required["required_status_checks"]} == {
         gate["name"],
-        "Protected preview",
     }
     assert all(row["integration_id"] == 15368 for row in required["required_status_checks"])
     assert check["permissions"] == {"contents": "read"} and "environment" not in gate
@@ -48,13 +50,33 @@ def test_AC_app_87_99_workflows():
     concurrency = jobs["publish"]["concurrency"]
     assert concurrency["group"] == "hosting-${{ needs.plan.outputs.destination }}"
     assert concurrency["cancel-in-progress"] == "false"
-    (publish_env,) = [
-        step["env"] for step in jobs["publish"]["steps"] if "FIRST_LIMITS" in step.get("env", {})
+    # The key reaches one step of one job, and no Access or measurement value is left to set.
+    holders = [
+        (name, step["env"])
+        for name, job in jobs.items()
+        for step in job.get("steps", [])
+        if any("secrets." in value for value in step.get("env", {}).values())
     ]
-    assert (
-        publish_env["FIRST_LIMITS"]
-        == "${{ needs.plan.outputs.mode == 'first' && secrets.FIRST_LIMITS || '' }}"
-    )
+    ((holder, publish_env),) = holders
+    assert holder == "publish"
+    assert publish_env.keys() == {
+        "GH_TOKEN",
+        "CLOUDFLARE_API_TOKEN",
+        "CLOUDFLARE_ACCOUNT_ID",
+        "MODE",
+        "REVISION",
+        "DESTINATION",
+        "EXPECTED",
+        "TARGET",
+        "BOOTSTRAP",
+    }
+    # Run logs print variables unmasked. Only secrets stay out of them.
+    assert publish_env["CLOUDFLARE_ACCOUNT_ID"] == "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
+    # Only a published pull request preview reports a status, and it links to the page.
+    assert "needs.publish.result == 'success'" in jobs["status"]["if"]
+    assert "'local'" not in jobs["status"]["if"]
+    assert jobs["publish"]["outputs"] == {"address": "${{ steps.publish.outputs.address }}"}
+    assert jobs["status"]["steps"][-1]["env"]["ADDRESS"] == "${{ needs.publish.outputs.address }}"
     # AC-app-93/99: while one publish runs, a slow older build can finish after the current one.
     waiting = [HEAD, PREVIOUS]
     if concurrency.get("queue") != "max":
@@ -158,9 +180,9 @@ def test_AC_app_93_99_rollout():
     old, new = [str(UUID(rev[:32])) for rev in (PREVIOUS, HEAD)]
     origin = (old, "", "")
     live = (new, f"main-{HEAD}", "")
-    for approved, expected, bootstrap in product((HEAD, PREVIOUS), (old, new), (old, new)):
-        args = ("first", HEAD, [origin], expected, None, bootstrap, approved)
-        if approved == HEAD and expected == bootstrap == old:
+    for active, expected, bootstrap in product((origin, live), (old, new), (old, new, "", None)):
+        args = ("first", HEAD, [active], expected, None, bootstrap)
+        if active is origin and expected == bootstrap == old:
             assert release.rollout(*args) == ["deploy", "--tag", f"main-{HEAD}"]
         else:
             with pytest.raises(ValueError):
@@ -170,7 +192,7 @@ def test_AC_app_93_99_rollout():
     ):
         history = [(old, "", f"rollback {new} {old}"), live] if reversed_once else [live, origin]
         pair = (old, new) if reversed_once else (new, old)
-        args = (mode, HEAD, history, expected, target, old, None)
+        args = (mode, HEAD, history, expected, target, old)
         if (expected, target) == pair and (mode == "rollback" or reversed_once):
             assert release.rollout(*args) == [
                 "rollback",
@@ -183,12 +205,12 @@ def test_AC_app_93_99_rollout():
             with pytest.raises(ValueError):
                 release.rollout(*args)
     previous = (old, f"main-{PREVIOUS}", "")
-    assert release.rollout("deploy", HEAD, [previous], None, None, None, None)[0] == "deploy"
+    assert release.rollout("deploy", HEAD, [previous], None, None, None)[0] == "deploy"
     for history in ([live, previous], [previous, live]):
         with pytest.raises(ValueError):
-            release.rollout("deploy", HEAD, history, None, None, None, None)
+            release.rollout("deploy", HEAD, history, None, None, None)
     for mode in ("preview", "baseline"):
-        assert release.rollout(mode, HEAD, [origin], None, None, old, None) == [
+        assert release.rollout(mode, HEAD, [origin], None, None, old) == [
             "preview",
             "--json",
             "--ignore-base-config",
@@ -228,6 +250,42 @@ def test_AC_app_91_tool_changes():
             assert release.preview(run, pr, repo, [change]) == ("local" if local else "preview")
 
 
+def test_AC_app_99_foreign_pull(monkeypatch):
+    """A fork's pull request of the same commit neither blocks nor replaces the owner's preview."""
+    repo = {"id": 1, "owner": {"id": 1}, "private": False, "fork": False, "default_branch": "main"}
+    mine = {
+        "number": 7,
+        "state": "open",
+        "base": {"ref": "main"},
+        "head": {"sha": HEAD, "repo": repo},
+        "user": {"id": 1},
+        "changed_files": 1,
+    }
+    forked = {**mine, "number": 8, "head": {"sha": HEAD, "repo": {"id": 2}}, "user": {"id": 2}}
+    deleted = {**forked, "number": 9, "head": {"sha": HEAD, "repo": None}}
+    pulls = []
+    answers = {
+        f"commits/{HEAD}/pulls": pulls,
+        "pulls/7": mine,
+        "pulls/7/files?per_page=100&page=1": [{"filename": "site/layouts/Page.astro", "status": "modified"}],
+    }
+    monkeypatch.setattr(release, "github", answers.__getitem__)
+    run = {
+        "path": ".github/workflows/check.yml",
+        "event": "pull_request",
+        "head_sha": HEAD,
+        "conclusion": "success",
+        "actor": {"id": 1},
+        "head_repository": repo,
+    }
+    args = ("workflow_run", {"repository": repo, "workflow_run": run}, "active", PREVIOUS, PREVIOUS)
+    pulls[:] = [forked, mine, deleted]
+    assert release.select(*args) == ("preview", HEAD, "pr-7")
+    pulls[:] = [forked, deleted]
+    with pytest.raises(ValueError):
+        release.select(*args)
+
+
 def evidence():
     deployment = {
         "id": str(UUID(HEAD[:32])),
@@ -247,7 +305,7 @@ def evidence():
     return deployment, receipts, readings
 
 
-def test_AC_app_96_limits(monkeypatch, capsys):
+def test_AC_app_96_limits():
     """Check the published Free limits independently, including exact and one over."""
     deployment, receipts, readings = evidence()
     record = {
@@ -258,9 +316,7 @@ def test_AC_app_96_limits(monkeypatch, capsys):
         "startupMs": 1_000,
     }
     data = {**record, "receipts": receipts, "readings": readings}
-    monkeypatch.setenv("FIRST_LIMITS", b64encode(json.dumps(data).encode()).decode())
-    release.admit_first(HEAD, deployment)
-    assert capsys.readouterr() == ("", "")
+    assert limits.require_limits(data, HEAD, deployment) == "50 POSTs: median 5 ms, peak 10 ms"
     for key, value in record.items():
         with pytest.raises(ValueError):
             limits.require_limits(

@@ -196,7 +196,7 @@ No page opens a dialog. The delete question stands in the page, so it traps noth
 | VoiceOver with Safari on a Mac | the same on a hosted Mac, never on a person's own | before opening |
 | VoiceOver with Safari in an iPhone simulator, for the reading order and the words | [Apple's test interface for VoiceOver](https://developer.apple.com/documentation/xcuiautomation/xcuivoiceoverservice), new in iOS 27, on a hosted Mac. The test is written in Swift | before opening, and when Contact changes |
 | TalkBack with Chrome on Android | an emulator | before opening |
-| VoiceOver on an iPhone, for lines said by themselves and for a focus the page moves | the owner; one private link and all instructions together, as in `acceptance.md` | before opening |
+| VoiceOver on an iPhone, for lines said by themselves and for a focus the page moves | the owner; one unlisted link and all instructions together, as in `acceptance.md` | before opening |
 
 Readers were chosen by the [WebAIM survey of July and August 2026](https://webaim.org/projects/screenreadersurvey11/) with 1,780 answers. On phones 72.2% use VoiceOver. On computers 69.2% often use JAWS and 59.3% NVDA.
 

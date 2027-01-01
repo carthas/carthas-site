@@ -1,4 +1,4 @@
-"""Admission checks for the first release on the Free plan."""
+"""Check a baseline CPU measurement and the account's Free plan use before the real form ships."""
 
 import math
 

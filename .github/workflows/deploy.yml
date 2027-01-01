@@ -66,6 +66,8 @@ jobs:
       cancel-in-progress: false
       queue: max
     environment: production
+    outputs:
+      address: ${{ steps.publish.outputs.address }}
     runs-on: macos-26
     timeout-minutes: 10
     steps:
@@ -87,26 +89,23 @@ jobs:
           path: .tools/release
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || github.run_id }}
-      - name: Recheck revision and publish only the sealed build
+      - id: publish
+        name: Recheck revision and publish only the sealed build
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          ACCESS_TEAM: ${{ vars.ACCESS_TEAM }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           MODE: ${{ needs.plan.outputs.mode }}
           REVISION: ${{ needs.plan.outputs.revision }}
           DESTINATION: ${{ needs.plan.outputs.destination }}
           EXPECTED: ${{ inputs.expected }}
           TARGET: ${{ inputs.target }}
           BOOTSTRAP: ${{ vars.BOOTSTRAP_VERSION }}
-          APPROVED: ${{ vars.FIRST_CHECKED_SHA }}
-          FIRST_LIMITS: ${{ needs.plan.outputs.mode == 'first' && secrets.FIRST_LIMITS || '' }}
         run: uv run --locked python -m hosting.release publish
   status:
     needs: [plan, publish]
     if: >-
-      !cancelled() && github.event_name == 'workflow_run' && needs.plan.result == 'success' &&
-      (needs.publish.result == 'success' || needs.plan.outputs.mode == 'local')
+      !cancelled() && github.event_name == 'workflow_run' && needs.publish.result == 'success'
     runs-on: macos-26
     permissions:
       contents: read
@@ -122,4 +121,5 @@ jobs:
           enable-cache: false
       - env:
           GH_TOKEN: ${{ github.token }}
+          ADDRESS: ${{ needs.publish.outputs.address }}
         run: uv run --locked python -m hosting.release status

@@ -1,11 +1,13 @@
 """Exercise the checked package on the local Workers runtime, never a remote target."""
 
+from collections import deque
 from contextlib import contextmanager
 from http.client import HTTPConnection
 import os
 import re
 import signal
 import subprocess
+from threading import Thread
 
 from hosting.tools import WRANGLER
 
@@ -36,6 +38,9 @@ def local_worker(root):
         try:
             for line in process.stdout:
                 if match := re.search(r"Ready on http://127.0.0.1:(\d+)", line):
+                    # Wrangler logs every request. Unread, a full pipe stops it from exiting.
+                    reader = Thread(target=deque, args=(process.stdout, 0), daemon=True)
+                    reader.start()
                     yield int(match[1]), process.pid
                     return
                 print(line, end="")

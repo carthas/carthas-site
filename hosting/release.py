@@ -1,18 +1,17 @@
 """Select a checked run on protected main; never execute a PR checkout here."""
 
-from base64 import b64decode
 from hashlib import sha256
-from http.client import HTTPSConnection
+from http.client import HTTPException, HTTPSConnection
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 from urllib.request import Request, urlopen
 
-from hosting.baseline import deployment_host
-from hosting.limits import require_limits
+from hosting.baseline import AGENT, deployment_host
 from hosting.package import BUNDLE, configure, verify
 from hosting.tools import WRANGLER
 from checks.toolchain import TOOLS as PINS
@@ -53,7 +52,7 @@ def github(path, data=None):
 
 
 def preview(run, pr, repo, files):
-    """A fork or a substituted workflow never earns the protected status, even for tools."""
+    """Only the owner's checked change may appear at a public address of this account."""
     if not (
         run["path"].split("@")[0] == ".github/workflows/check.yml"
         and run["event"] in {"pull_request", "workflow_dispatch"}
@@ -89,6 +88,8 @@ def select(event, payload, stage, head, current):
             p
             for p in pulls
             if p["state"] == "open" and p["head"]["sha"] == revision and p["base"]["ref"] == "main"
+            # A stranger's fork can carry the same commit. Its repository is null once deleted.
+            and (p["head"]["repo"] or {}).get("id") == repo["id"]
         ]
         number = pr["number"]
         pr = github(f"pulls/{number}")
@@ -110,7 +111,7 @@ def select(event, payload, stage, head, current):
     raise ValueError("Operation not enabled at this stage")
 
 
-def rollout(mode, sha, history, expected, target, bootstrap, approved):
+def rollout(mode, sha, history, expected, target, bootstrap):
     """History is newest first, each entry a single 100% deployment (id, tag, message)."""
     active, tag, message = history[0]
     if mode in {"rollback", "undo"}:
@@ -127,8 +128,8 @@ def rollout(mode, sha, history, expected, target, bootstrap, approved):
     if mode in {"baseline", "preview"}:
         return ["preview", "--json", "--ignore-base-config", "--tag", f"{mode}-{sha}"]
     if mode == "first":
-        if not bootstrap or active != bootstrap or sha != approved or expected != active:
-            raise ValueError("First deploy needs the approved revision and original inactive version")
+        if not bootstrap or active != bootstrap or expected != active:
+            raise ValueError("First deploy needs the original inactive version")
     elif mode != "deploy" or not re.fullmatch(r"main-[a-f0-9]{40}", tag):
         raise ValueError("Unrecognized active release")
     if any(label == f"main-{sha}" for _, label, _ in history):
@@ -160,19 +161,17 @@ def cloud(*args):
     return result.stdout
 
 
-def worker_info(path="", *, optional=False):
+def worker_info():
     connection = HTTPSConnection("api.cloudflare.com", timeout=15)
     try:
         account = os.environ["CLOUDFLARE_ACCOUNT_ID"]
         connection.request(
             "GET",
-            f"/client/v4/accounts/{account}/workers/workers/carthas-site{path}",
+            f"/client/v4/accounts/{account}/workers/workers/carthas-site",
             headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_API_TOKEN"]},
         )
         response = connection.getresponse()
         data = json.loads(response.read())
-        if optional and response.status == 404 and any(e["code"] == 10025 for e in data["errors"]):
-            return None
         if response.status != 200 or data["success"] is not True:
             raise RuntimeError("Cannot confirm Worker Preview settings")
         return data["result"]
@@ -180,49 +179,78 @@ def worker_info(path="", *, optional=False):
         connection.close()
 
 
-def anonymous_head(host):
-    conn = HTTPSConnection(host, timeout=15)
+def ask(host, method, path):
+    connection = HTTPSConnection(host, timeout=15)
     try:
-        conn.request("HEAD", "/")
-        response = conn.getresponse()
-        return response.status, response.getheader("Location", "")
+        connection.request(method, path, headers={"Host": host, "User-Agent": AGENT})
+        response = connection.getresponse()
+        return response.status, response.headers, response.read()
     finally:
-        conn.close()
+        connection.close()
 
 
-def check_urls(name, suffix, preview, deployment):
+def page_fault(host, revision, runs):
+    """Name what is wrong at a public address, or return None."""
+    status, headers, body = ask(host, "GET", "/")
+    if status != 200:
+        return f"status {status}"
+    # Its page is all this version has: no headers of its own and no missing-page file, so a
+    # form post gets 404 with or without a program.
+    if not revision:
+        return None if body == Path("hosting/inactive/index.html").read_bytes() else "another page"
+    robots = ",".join(headers.get_all("X-Robots-Tag", []))
+    if "noindex" not in {item.strip() for item in robots.split(",")}:
+        return "no noindex"
+    if headers.get_all("X-Release") != [revision]:
+        return "another release"
+    if revision == json.loads((BUNDLE / "manifest.json").read_bytes())["revision"]:
+        rules = (BUNDLE / "dist/_headers").read_text()
+        (policy,) = re.findall(r"^  Content-Security-Policy: (.+)$", rules, re.M)
+        if headers.get_all("Content-Security-Policy") != [policy]:
+            return "another content policy"
+        if body != (BUNDLE / "dist/index.html").read_bytes():
+            return "another page"
+    # Only the file server answers 405. The program answers 404, and the form will answer 303.
+    if not runs and ask(host, "POST", "/api/contact")[0] != 405:
+        return "a program answers the form"
+    return None
+
+
+def check_page(host, revision, *, runs=False, wait=120):
+    """Wait until visitors get this revision. An empty one means the original inactive version."""
+    # A new address or version takes a while to reach every Cloudflare server.
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            fault = page_fault(host, revision, runs)
+        except (OSError, HTTPException) as error:
+            fault = type(error).__name__
+        if fault is None:
+            return
+        if time.monotonic() >= deadline:
+            raise RuntimeError(
+                f"Published address failed its check: {fault}; stop and roll back or delete it"
+            )
+        time.sleep(5)
+
+
+def preview_hosts(name, suffix, preview, deployment):
     if preview["name"] != name or preview["slug"] != name:
         raise ValueError("Unexpected Preview destination")
-    team = os.environ["ACCESS_TEAM"]
-    if not re.fullmatch(r"[a-z0-9-]+", team):
-        raise ValueError("Missing Access team")
     stable = name + suffix
     immutable = deployment_host(deployment, suffix)
     if preview["urls"] != ["https://" + stable] or stable == immutable:
         raise ValueError("Unexpected Preview address")
-    for host in (stable, immutable):
-        status, location = anonymous_head(host)
-        login = f"https://{team}.cloudflareaccess.com/cdn-cgi/access/login/{host}"
-        if status != 302 or location.split("?")[0] != login:
-            raise RuntimeError("Missing Cloudflare Access challenge; stop the rollout")
+    return stable, immutable
 
 
-def preflight(destination):
+def preflight():
     domain = worker_info()["subdomain"]
     suffix = domain["preview_url_suffix"]
-    if (
-        domain["enabled"] is not False
-        or domain["previews_enabled"] is not True
-        or not re.fullmatch(r"-carthas-site\.[a-z0-9-]+\.workers\.dev", suffix)
+    if domain["previews_enabled"] is not True or not re.fullmatch(
+        r"-carthas-site\.[a-z0-9-]+\.workers\.dev", suffix
     ):
         raise ValueError("Unexpected Worker URL settings")
-    # New names have no URL yet. Check the Worker-wide Access policy on a permanent,
-    # inert Preview and its immutable URL, then any existing destination as well.
-    for name in ["guard"] if destination == "main" else ["guard", destination]:
-        preview = worker_info(f"/previews/{name}", optional=name != "guard")
-        if preview is not None:
-            deployment = worker_info(f"/previews/{name}/deployments/latest")
-            check_urls(name, suffix, preview, deployment)
     return suffix
 
 
@@ -260,22 +288,9 @@ def plan():
     )
 
 
-def admit_first(revision, measured):
-    # GitHub masks the encoded secret, not individual fields or decoded error details.
-    try:
-        record = json.loads(b64decode(os.environ.pop("FIRST_LIMITS"), validate=True))
-        require_limits(record, revision, measured)
-    except (KeyError, TypeError, ValueError, ArithmeticError, AttributeError, RecursionError):
-        raise ValueError("First release held; review the private evidence") from None
-
-
 def publish(mode, revision, alias):
     verify(BUNDLE, revision, preview=mode == "preview")
     digest = sha256((BUNDLE / "manifest.json").read_bytes()).hexdigest()
-    if mode == "first":
-        measured = worker_info("/previews/baseline/deployments/latest")
-        verify_deployment(measured, f"baseline-{revision}", digest)
-        admit_first(revision, measured)
     configure(BUNDLE, mode == "baseline", preview=mode == "preview")
     args = rollout(
         mode,
@@ -284,25 +299,29 @@ def publish(mode, revision, alias):
         os.getenv("EXPECTED"),
         os.getenv("TARGET"),
         os.getenv("BOOTSTRAP"),
-        os.getenv("APPROVED"),
     )
     if mode in {"preview", "baseline"}:
         args.extend(["--name", alias, "--message", digest])
-    suffix = preflight(alias)
+    suffix = preflight()
     if plan() != (mode, revision, alias):
         raise ValueError("Revision changed while preparing the upload")
     if mode in {"preview", "baseline"}:
         result = json.loads(cloud(*args))
         deployment = result["deployment"]
         verify_deployment(deployment, f"{mode}-{revision}", digest)
-        check_urls(alias, suffix, result["preview"], deployment)
+        host, immutable = preview_hosts(alias, suffix, result["preview"], deployment)
+        for address in (host, immutable):
+            check_page(address, revision, runs=mode == "baseline")
     else:
         cloud(*args)
         uid, label, _ = recent()[0]
         matched = uid == args[1] if args[0] == "rollback" else label == f"main-{revision}"
         if not matched:
             raise RuntimeError("Unexpected active version; reconcile before retrying")
+        host = suffix.removeprefix("-")
+        check_page(host, label.removeprefix("main-"))
     print(f"Completed {mode} for {revision}")
+    return f"https://{host}/"
 
 
 if __name__ == "__main__":
@@ -323,18 +342,17 @@ if __name__ == "__main__":
                 os.environ["DESTINATION"],
             ):
                 raise ValueError("Operation, revision or destination changed while queued")
-            publish(mode, revision, alias)
-        case "status" if mode in {"local", "preview"}:
+            address = publish(mode, revision, alias)
+            with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+                print("address=" + address, file=output)
+        case "status" if mode == "preview":
             github(
                 f"statuses/{revision}",
                 {
                     "state": "success",
-                    "context": "Protected preview",
-                    "description": (
-                        "Checked locally without credentials"
-                        if mode == "local"
-                        else f"Private Preview: {alias}"
-                    ),
+                    "context": "Preview",
+                    "description": "Public preview of this change",
+                    "target_url": os.environ["ADDRESS"],
                 },
             )
         case _:

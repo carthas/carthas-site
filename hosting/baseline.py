@@ -11,6 +11,8 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 COUNT = 50
+# Cloudflare refuses requests without a User-Agent on workers.dev.
+AGENT = "carthas-site-check/1.0"
 
 
 def message():
@@ -22,7 +24,10 @@ def message():
 
 def post(connection):
     connection.request(
-        "POST", "/api/contact", message(), {"Content-Type": "application/x-www-form-urlencoded"}
+        "POST",
+        "/api/contact",
+        message(),
+        {"Content-Type": "application/x-www-form-urlencoded", "User-Agent": AGENT},
     )
     response = connection.getresponse()
     body = response.read()
