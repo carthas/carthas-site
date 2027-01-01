@@ -16,6 +16,7 @@ export interface Funds {
   nextAttempt(): Promise<number>;
   reserve(attempt: Attempt): Promise<boolean>;
   settle(id: number, confirmed: number | null): Promise<boolean>;
+  cancel(id: number): Promise<boolean>;
   stop(why: Refusal): Promise<void>;
 }
 export type Payer = { chat: string; subject: Subject };
@@ -31,7 +32,8 @@ export type Answer = {
 export type Memory = { recap?: number; confirmed?: number; billed?: Billed };
 export type Outcome<T> =
   | { kind: "done"; value: T }
-  | { kind: "failed" }
+  // Delivered: the service did answer, but with nothing that can be shown.
+  | { kind: "failed"; delivered?: boolean }
   | { kind: "stopped" }
   | { kind: "unfunded" }
   | { kind: "stale" };
@@ -46,7 +48,9 @@ async function reserve(funds: Funds, attempt: Omit<Attempt, "id">) {
   }
 }
 
-// One reservation, one request, at most one settlement.
+// One reservation, one request, at most one settlement. The chat can be joined,
+// changed or deleted while its money is reserved, so the last look at it comes
+// after that, with nothing to wait for before the request.
 export async function attempt(
   funds: Funds,
   key: string,
@@ -55,10 +59,15 @@ export async function attempt(
   messages: ReturnType<typeof answerRequest>,
   bound: number,
   limit: () => number,
-): Promise<Reply | undefined> {
+  current: () => boolean,
+): Promise<Reply | { kind: "stale" } | undefined> {
   const kind: Kind = purpose === "summary" ? "summary" : "answer";
   const id = await reserve(funds, { ...subject, chat, kind: purpose });
   if (id === undefined) return;
+  if (!current()) {
+    await funds.cancel(id);
+    return { kind: "stale" };
+  }
   const reply = await ask(key, kind, messages, bound, limit());
   if (reply.cost !== undefined && !(await funds.settle(id, reply.cost)))
     return { kind: "stop", why: "discrepancy" };
@@ -99,27 +108,31 @@ export async function answer(
   const bound = await inputBound(lines, notes, "answer", memory.billed);
   if (bound === undefined) return { kind: "unfunded" };
   const messages = answerRequest(lines, notes);
+  let delivered = false;
   for (const most of [firstTry, patience]) {
     const left = () => Math.min(most, deadline - Date.now());
     if (left() < shortest) break;
     if (!current()) return { kind: "stale" };
     const who = await payer();
     if (!who) return { kind: "unfunded" };
-    const reply = await attempt(funds, key, who, "answer", messages, bound, () => Math.max(1, left()));
+    const limit = () => Math.max(1, left());
+    const reply = await attempt(funds, key, who, "answer", messages, bound, limit, current);
     if (!reply) return { kind: "unfunded" };
+    if (reply.kind === "stale") return reply;
     if (reply.kind === "stop") return { kind: "stopped" };
     if (reply.kind === "declined")
       return {
         kind: "done",
         value: { ...ordinary, text: words("contact.messages.declined") },
       };
+    delivered ||= reply.cost !== undefined;
     if (reply.kind === "text") {
       const value = decide(reply.text, lines, memory, due);
       const billed = { print: fixed.print, through: lines.at(-1)!.n, tokens: reply.input };
       if (value) return { kind: "done", value: { ...value, billed } };
     } else if (!reply.again) break;
   }
-  return { kind: "failed" };
+  return { kind: "failed", delivered };
 }
 
 export async function summarize(
@@ -130,11 +143,14 @@ export async function summarize(
   memory: Memory,
   prior: Summary | undefined,
   limit: number,
+  current: () => boolean,
 ): Promise<Outcome<Summary>> {
   const bound = await inputBound(lines, [], "summary", memory.billed);
   if (bound === undefined) return { kind: "unfunded" };
-  const reply = await attempt(funds, key, payer, "summary", summaryTurns(lines), bound, () => limit);
+  const turns = summaryTurns(lines);
+  const reply = await attempt(funds, key, payer, "summary", turns, bound, () => limit, current);
   if (!reply) return { kind: "unfunded" };
+  if (reply.kind === "stale") return reply;
   if (reply.kind === "stop") return { kind: "stopped" };
   const written = reply.kind === "text" ? draft(reply.text, lines) : undefined;
   if (!written) return { kind: "failed" };
@@ -164,6 +180,7 @@ export async function probe(funds: Funds, key: string, chat: string): Promise<Ou
     answerRequest(synthetic, []),
     bound,
     () => firstTry,
+    () => true,
   );
   if (!reply) return { kind: "unfunded" };
   if (reply.kind === "stop") return { kind: "stopped" };

@@ -10,7 +10,7 @@ import {
   type Funds,
   type Memory as Known,
 } from "../worker/agent/intake.ts";
-import { draft, mayLeave, replyBy } from "../worker/agent/gate.ts";
+import { draft, mayLeave, reachable, replyBy } from "../worker/agent/gate.ts";
 import { answerRequest, instructions, type Line } from "../worker/agent/prompt.ts";
 import { approved, fixed, inputBound, requestBody } from "../worker/agent/provider.ts";
 import references from "../worker/agent/references.json" with { type: "json" };
@@ -38,6 +38,7 @@ function account() {
     nextAttempt: async () => ledger().next,
     reserve: async (a) => ledger().reserve(a),
     settle: async (id, cost) => ledger().settle(id, cost),
+    cancel: async (id) => ledger().cancel(id),
     stop: async (why) => ledger().stop(why),
   };
   return { kv, ledger, funds, held: () => kv.get<number>("held") ?? 0 };
@@ -313,10 +314,39 @@ test("AC-app-123: two chats that read the same number both get a funded request 
       answerRequest(opening, []),
       2000,
       () => 1000,
+      () => true,
     );
   await Promise.all([start("a"), start("b")]);
   assert.equal(calls.sent.length, 2);
   assert.equal(held(), 2 * (2_918_400 + 3_686_400));
+  calls.end();
+});
+
+test("AC-app-108/123: a request that is cancelled after its reservation never leaves and costs nothing", async () => {
+  const { kv, ledger, funds, held } = account();
+  const calls = provider(says("ASK\nHello?"));
+  let deleted = false;
+  const late = {
+    ...funds,
+    reserve: async (a: Parameters<Funds["reserve"]>[0]) => {
+      const taken = await funds.reserve(a);
+      if (deleted) ledger().release(a.chat);
+      return taken;
+    },
+  };
+  const start = (chat: string, current: () => boolean) =>
+    attempt(late, "key", { ...payer, chat }, "answer", answerRequest(opening, []), 2000, () => 1000, current);
+  await start("chat", () => true);
+  assert.equal(held(), 3_686_400, "the chat keeps the money for its summary");
+  assert.deepEqual(await start("chat", () => false), { kind: "stale" });
+  assert.equal(held(), 3_686_400, "the earlier summary money stays");
+  ledger().release("chat");
+  for (deleted of [false, true]) {
+    assert.deepEqual(await start("other", () => false), { kind: "stale" });
+    assert.equal(held(), 0);
+    assert.deepEqual([...kv.list({ prefix: "hold/" }), ...kv.list({ prefix: "cost/other" })], []);
+  }
+  assert.equal(calls.sent.length, 1);
   calls.end();
 });
 
@@ -332,6 +362,37 @@ test("AC-app-134: the request is capped, unstreamed, without reasoning, and its 
   const { outcome, sent } = await once([says("ASK\nHello?")], huge);
   assert.equal(outcome.kind, "unfunded");
   assert.equal(sent.length, 0);
+});
+
+test("AC-app-111/112: amounts, years, dates and hours are no phone number, and real numbers are", () => {
+  const from = (text: string): Line[] => [{ by: "visitor", id: "m1", n: 1, text }];
+  for (const text of [
+    "Somewhere around 10000-15000.",
+    "Between 5000 - 8000 forms.",
+    "In 2026-2027.",
+    "Before 31.12.2026.",
+    "By 2026-12-31, please.",
+    "We open 9.00-17.00.",
+    "We print 1500000 labels.",
+    "Order 1234567 went missing.",
+    "10 000 - 15 000 pages.",
+  ]) {
+    assert.equal(reachable(from(text)), false, text);
+    assert.equal(mayLeave(`You said this: ${text} Is that right?`), true, text);
+  }
+  for (const text of [
+    "555-0142",
+    "9876-5432",
+    "702-555-0142",
+    "(702) 555 0142",
+    "+504 9876 5432",
+    "7025550142",
+    "Call me at 5550142.",
+    "Between 9.00-17.00 at 702.555.0142",
+  ]) {
+    assert.equal(reachable(from(text)), true, text);
+    assert.equal(mayLeave(text), false, text);
+  }
 });
 
 type Loose = Record<string, unknown>;
@@ -385,11 +446,11 @@ test("AC-app-111: a later summary keeps the first due day and takes the next ver
   const { funds } = account();
   const calls = provider(says(JSON.stringify(bakery)));
   const lines = chat("workflow-bakery-orders");
-  const first = await summarize(funds, "key", payer, lines, {}, undefined, 1000);
+  const first = await summarize(funds, "key", payer, lines, {}, undefined, 1000, () => true);
   assert.ok(first.kind === "done");
   assert.equal(first.value.version, 1);
   const before = { ...first.value, reply_by: 1_798_704_000_000 };
-  const second = await summarize(funds, "key", payer, lines, {}, before, 1000);
+  const second = await summarize(funds, "key", payer, lines, {}, before, 1000, () => true);
   assert.ok(second.kind === "done");
   assert.deepEqual([second.value.version, second.value.reply_by], [2, 1_798_704_000_000]);
   calls.end();

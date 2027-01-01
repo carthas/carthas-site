@@ -72,17 +72,36 @@ const target = (link: string) =>
     .replace(/\/$/, "");
 const siteLinks = new Set(links.map(target));
 
+// Dates and opening hours have enough digits for a phone number.
+const moments =
+  /(?<!\d)(?:(?:19|20)\d{2}[-.]\d{1,2}[-.]\d{1,2}|\d{1,2}[-.]\d{1,2}[-.](?:19|20)\d{2}|\d{1,2}[.:]\d{2}\s*-\s*\d{1,2}[.:]\d{2})(?!\d)/g;
+const pair = /(?<![\d+(]|\d[.-])(\d{1,3}(?:[ .]\d{3})+|\d+)\s*-\s*(\d{1,3}(?:[ .]\d{3})+|\d+)(?!\d|[ .-]\d)/g;
+// 5000-8000 and 2026-2027 are written like the two halves of 9876-5432. Two
+// years, or two round amounts, the smaller one first, are a range.
+function range(from: string, to: string) {
+  const ends = [from, to].map((n) => Number(n.replace(/\D/g, "")));
+  return (
+    !/^0/.test(from) &&
+    !/^0/.test(to) &&
+    ends[0] < ends[1] &&
+    (ends.every((n) => n >= 1900 && n < 2100) || ends.every((n) => n % 50 === 0))
+  );
+}
+const callWord =
+  /\b(?:call|phone|cell|mobile|whatsapp|text|tel|tel[eé]fono|celular|ll[aá]m\p{L}*)\b[^\d\n]{0,20}$/iu;
 function phones(text: string) {
-  return (text.match(phoneLike) ?? []).filter((found) => {
-    const digits = found.replace(/\D/g, "").length;
-    // A written date or a grouped amount is not a way to reach anybody.
-    return (
-      digits >= 7 &&
-      digits <= 15 &&
-      !/^\d{4}-\d{2}-\d{2}/.test(found) &&
-      !/^\d{1,3}(?:[ .]\d{3})+$/.test(found)
-    );
-  });
+  const rest = text
+    .replace(moments, ";")
+    .replace(pair, (all, from: string, to: string) => (range(from, to) ? ";" : all));
+  return [...rest.matchAll(phoneLike)]
+    .filter(({ 0: found, index }) => {
+      const digits = found.replace(/\D/g, "").length;
+      if (digits < 7 || digits > 15 || /^\d{1,3}(?:[ .]\d{3})+$/.test(found)) return false;
+      // Digits in one piece are as often an amount, a date or an order number.
+      if (!/^\d+$/.test(found) || digits > 9 || callWord.test(rest.slice(0, index))) return true;
+      return digits > 7 && !/000$|^(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:[0-2]\d|3[01])$/.test(found);
+    })
+    .map(([found]) => found);
 }
 const mails = (text: string) =>
   (text.match(mailLike) ?? [])

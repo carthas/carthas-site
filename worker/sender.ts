@@ -56,16 +56,17 @@ export async function identify(ticket: Ticket, secret: string, now: number) {
   };
 }
 
-// Salt each start independently. No sender key survives from one accepted
-// start to another, and each row expires exactly one day after its own start.
+// Salt each row independently. No sender key survives from one accepted start or
+// unusable answer to another, and each row expires exactly one day after its own.
 export async function traffic(
   kv: KV,
   now: number,
   tags: { sender: string; previous: string },
   operation: string,
+  what: "start" | "unusable" = "start",
 ) {
   const times: number[] = [];
-  const rows = [...kv.list<{ value: { at: number; hash: string }; until: number }>({ prefix: "start/" })];
+  const rows = [...kv.list<{ value: { at: number; hash: string }; until: number }>({ prefix: `${what}/` })];
   const hash = (key: string, at: number) =>
     fingerprint(`${key}/${Math.floor(at / day) === Math.floor(now / day) ? tags.sender : tags.previous}`);
   await Promise.all(
@@ -73,6 +74,6 @@ export async function traffic(
       if (until > now && (await hash(key, value.at)) === value.hash) times.push(value.at);
     }),
   );
-  const key = `start/${operation}`;
+  const key = `${what}/${operation}`;
   return { times, key, hash: await hash(key, now) };
 }

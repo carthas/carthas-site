@@ -73,6 +73,26 @@ export class TestOutside extends Outside {
   breakLedger() {
     this.ctx.storage.kv.put("broken", true);
   }
+  // Holds every reservation at the door, so that a test can act in between.
+  private door?: Promise<void>;
+  private arrived = 0;
+  private openDoor = () => {};
+  closeDoor() {
+    this.arrived = 0;
+    this.door = new Promise((resolve) => (this.openDoor = resolve));
+  }
+  waiting() {
+    return this.arrived;
+  }
+  letIn() {
+    this.openDoor();
+    this.door = undefined;
+  }
+  async reserve(attempt: Parameters<Outside["reserve"]>[0]) {
+    this.arrived++;
+    await this.door;
+    return super.reserve(attempt);
+  }
   nextAttempt() {
     if (this.ctx.storage.kv.delete("broken")) throw Error("private-ledger-marker");
     return super.nextAttempt();
@@ -85,14 +105,16 @@ export class TestOutside extends Outside {
 // Kept outside the object, as Cloudflare's copies are, so it outlives a restart.
 let images: { at: number; rows: [string, unknown][] }[] = [];
 const letters: Mail[] = [];
-let mailFault = false;
+type MailFault = "refuses" | "hangs" | "none";
+let mailFault: MailFault = "none";
 // Names of the stored moments that a test may let pass at once.
-type Moment = "answering" | "due" | "probe" | "live" | "mail";
+type Moment = "answering" | "due" | "probe" | "live" | "mail" | "catalog";
 export class TestChat extends Chat {
   constructor(ctx: DurableObjectState, env: TestEnv) {
     const inbox = {
       send: async (mail: Mail) => {
-        if (mailFault) throw Error(`private-mail-marker ${mail.text}`);
+        if (mailFault === "hangs") await new Promise(() => undefined);
+        if (mailFault === "refuses") throw Error(`private-mail-marker ${mail.text}`);
         // A real sender takes a moment, in which the next notice may arrive.
         await new Promise((resolve) => setTimeout(resolve, 20));
         letters.push(mail);
@@ -101,23 +123,34 @@ export class TestChat extends Chat {
     super(ctx, env.AGENT_ANSWERS ? { ...env, OWNER_MAIL: inbox } : env);
   }
   // The store's own journeys stay free of the agent's frames and answers.
-  protected begin(id: string, from: number) {
-    if ((this.env as TestEnv).AGENT_ANSWERS) super.begin(id, from);
+  protected async begin(id: string, from: number) {
+    if ((this.env as TestEnv).AGENT_ANSWERS) await super.begin(id, from);
+  }
+  // Milliseconds until the object wakes by itself, by what is stored and on its
+  // way now. An earlier alarm that is still set would hide that nothing asks for one.
+  async wakes() {
+    await this.ctx.storage.deleteAlarm();
+    await this.schedule();
+    const at = await this.ctx.storage.getAlarm();
+    return at === null ? null : at - Date.now();
   }
   letters() {
     return letters;
   }
-  breakMail(broken: boolean) {
-    mailFault = broken;
+  breakMail(fault: MailFault) {
+    mailFault = fault;
   }
   async pass(moment: Moment) {
     const kv = this.ctx.storage.kv,
       now = Date.now();
     if (moment === "probe") kv.put("health", { failures: 3, down: { probe: now } });
     else if (moment === "mail") kv.put("mail-retry", now);
+    else if (moment === "catalog") kv.delete("catalog");
     else
       for (const [key, row] of [...kv.list<object | number>({ prefix: `${moment}/` })])
         kv.put(key, typeof row === "number" ? now : { ...row, at: now, until: now });
+    // An alarm that rings is no longer set.
+    await this.ctx.storage.deleteAlarm();
     await super.alarm();
   }
   restart() {
@@ -283,7 +316,17 @@ export default {
         await outside.breakLedger();
         break;
       case "/mail-fault":
-        await chat.breakMail((await req.json<number>()) === 1);
+        await chat.breakMail(await req.json<MailFault>());
+        break;
+      case "/wakes":
+        return Response.json(await chat.wakes());
+      case "/close-door":
+        await outside.closeDoor();
+        break;
+      case "/waiting":
+        return Response.json(await outside.waiting());
+      case "/let-in":
+        await outside.letIn();
         break;
       case "/held":
         return Response.json(await outside.held());

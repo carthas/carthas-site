@@ -73,7 +73,7 @@ There is no puzzle to solve and no third-party script. If these limits are not e
 - When a visitor asks for a person, the chat store marks it and sends that alert. Confirm only a delivered notification, without promising a join or time.
 - When the model declines to answer, one fixed line goes out and the chat goes on.
 - The page gives an answer 20 seconds total from Send, including network time. Allow up to 10 seconds for the first try and only the time left for one quiet retry after a transient failure. No extension for partial text. Discard incomplete output. No paid retry without a fresh reservation. Show only offline and the form; move unsent words, not messages already accepted.
-- After three failed answers in a row the chat takes itself offline (cause: trouble) and checks every 5 minutes with synthetic text only, within all launch and spending limits. Never auto-retry a billing or provider access failure as a transient error.
+- After three failed answers in a row the chat takes itself offline (cause: trouble). An answer that arrives but cannot be used counts once for each visitor, so nobody can close the chat for everyone; a service that does not answer counts each time. It then checks every 5 minutes with synthetic text only, within all launch and spending limits. Never auto-retry a billing or provider access failure as a transient error.
 
 ### The recap and the summary
 

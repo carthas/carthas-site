@@ -164,6 +164,9 @@ export class Outside extends DurableObject<Env> {
   settle(id: number, confirmed: number | null) {
     return this.change((ledger) => ledger.settle(id, confirmed));
   }
+  cancel(id: number) {
+    return this.change((ledger) => ledger.cancel(id));
+  }
   stop(why: string) {
     return this.change((ledger) => ledger.stop(why));
   }

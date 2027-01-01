@@ -21,7 +21,7 @@ export type Attempt = Subject & {
   chat: string;
   kind: "start" | "answer" | "summary" | "probe";
 };
-type PendingCost = { chat: string; amount: number; at: number; windows: string[] };
+type PendingCost = { chat: string; amount: number; provision: boolean; at: number; windows: string[] };
 const amount = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export const localDay = (now: number) => pacific.format(now);
 // Pacific midnight can be 23 or 25 hours away. Both offsets are whole hours.
@@ -267,6 +267,7 @@ export class Ledger {
     this.kv.put<PendingCost>(`hold/${a.id}`, {
       chat: a.chat,
       amount: charge,
+      provision,
       at: this.now,
       windows: periods,
     });
@@ -301,6 +302,15 @@ export class Ledger {
     for (const account of this.kv.get<string[]>(`billing/${id}`) ?? []) this.adjustAccount(account, -excess);
     this.kv.delete(`billing/${id}`);
     this.kv.delete(key);
+    return true;
+  }
+  // The request never left, so all that its reservation took comes back, with
+  // the summary that it paid ahead. Its number stays used.
+  cancel(id: number) {
+    const hold = this.kv.get<PendingCost>(`hold/${id}`);
+    if (!hold || !this.settle(id, 0)) return false;
+    if (hold.provision) this.release(hold.chat);
+    if (!this.total(`cost/${hold.chat}`)) this.kv.delete(`cost/${hold.chat}`);
     return true;
   }
   // A chat that gets no summary must not keep the money for one.

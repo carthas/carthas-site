@@ -63,6 +63,12 @@ const faults: Record<string, () => void> = {
       return real.call(this, (s && eligible(s, this.head.history, this.now)) ?? job, id, text, turn);
     };
   },
+  // A request that never left gives back its own price but not the summary's.
+  "keep-cancelled"() {
+    Ledger.prototype.cancel = function (id) {
+      return this.settle(id, 0);
+    };
+  },
 };
 const fault = process.argv[2];
 if (fault) faults[fault]();
@@ -89,6 +95,10 @@ class World {
   spent: number[] = [];
   stopped = false;
   failure?: unknown;
+  cancelled = 0;
+  // A reservation that is still on its way to the ledger, one in each path.
+  slow: "" | "next" | "waiting" | "used" = "";
+  grant = () => {};
   // Which work is about to ask, so that its request can be named.
   asking = { chat: "", work: "" };
 
@@ -129,6 +139,9 @@ class World {
     const charge = kind === "summary" ? (this.provisioned.has(chat) ? 0 : summaryHold) : answerHold;
     const provision = kind === "answer" && !this.provisioned.has(chat) ? summaryHold : 0;
     const before = this.total() + this.held();
+    assert.ok(!this.deleted.has(chat), "the words of a deleted chat left");
+    if (kind === "answer")
+      assert.equal(this.store().state(chat)!.chat.answered_by, "ai-agent", "a request left after Join");
     assert.equal(this.stopped, false, "a request left after a refusal about money");
     assert.ok(before + charge + provision <= credit, "more was promised than paid");
     if (first) assert.ok((before + charge + provision) * 10 <= credit * 9, "a new chat took the last tenth");
@@ -142,11 +155,20 @@ class World {
     return {
       nextAttempt: async () => this.ledger.next,
       reserve: async (a) => {
+        if (this.slow === "next") {
+          this.slow = "waiting";
+          await new Promise<void>((resolve) => (this.grant = resolve));
+        }
         const taken = this.ledger.reserve(a);
         if (taken) this.asking = { chat, work };
         return taken;
       },
       settle: async (id, cost) => this.ledger.settle(id, cost),
+      cancel: async (id) => {
+        this.cancelled++;
+        if (work.startsWith("summary/")) this.provisioned.delete(chat);
+        return this.ledger.cancel(id);
+      },
       stop: async (why) => this.ledger.stop(why),
     };
   }
@@ -221,8 +243,12 @@ class World {
         state.agent ?? {},
         state.chat.summary,
         1000,
+        () => {
+          const s = this.store().state(chat);
+          return !!s?.key && s.turn === job.turn && s.chat.generation === job.generation;
+        },
       );
-      if (!alive() || (outcome.kind === "failed" && tries < 3)) return;
+      if (!alive() || outcome.kind === "stale" || (outcome.kind === "failed" && tries < 3)) return;
       if (outcome.kind === "done") this.store().summary(job, outcome.value);
       else if (this.store().missing(job)) {
         this.ledger.release(chat);
@@ -242,12 +268,17 @@ class World {
       list.push(state.chat.answered_by === "answerer" ? "leave" : "join", "delete");
       if (state.chat.status === "live") list.push("close");
     }
+    // The same Send or summary, with time for something else before its money is reserved.
+    if (!this.slow && !this.flying.length)
+      list.push(...list.filter((op) => /^(?:send|write)-a$/.test(op)).map((op) => `slow${op}`));
+    if (this.slow === "waiting") list.push("grant");
     if (this.flying.length) list.push("restart");
     this.flying.forEach((_, i) => list.push(`receipt-${i}`, `lost-${i}`, `refused-${i}`));
     return list;
   }
   async step(op: string) {
-    const [name, which] = op.split("-");
+    if (op.startsWith("slow")) this.slow = "next";
+    const [name, which] = op.replace(/^slow/, "").split("-");
     const s = this.store();
     const phone = (kind: "join" | "leave") =>
       s.act("p", {
@@ -285,6 +316,10 @@ class World {
       case "write":
         this.write(which);
         break;
+      case "grant":
+        this.slow = "used";
+        this.grant();
+        break;
       case "approve":
         // The owner reads the balance only after every open receipt is known.
         assert.ok(this.ledger.approve(this.funding()));
@@ -298,6 +333,7 @@ class World {
         // Nobody hears these answers any more. Their cost stays unknown.
         for (const r of this.requests) r.ended ??= "unknown";
         this.epoch++;
+        if (this.slow === "waiting") this.slow = "used";
         this.tasks = 0;
         this.flying = [];
         this.running.clear();
@@ -320,7 +356,8 @@ class World {
       }
     }
     // Everything that can go on has done so once each task waits for a request.
-    while (this.tasks > this.flying.length && !this.failure) await new Promise(setImmediate);
+    while (this.tasks > this.flying.length + Number(this.slow === "waiting") && !this.failure)
+      await new Promise(setImmediate);
     if (this.failure) throw this.failure;
     this.check();
   }
@@ -329,7 +366,7 @@ class World {
     const kv = this.outside;
     assert.equal(
       kv.get<number>("sequence") ?? 0,
-      this.requests.length,
+      this.requests.length + this.cancelled,
       "a request without its own reservation",
     );
     assert.equal(kv.get<number>("held") ?? 0, this.held(), "held money differs from open requests");
@@ -370,6 +407,8 @@ class World {
       [...this.tries],
       this.settledAt,
       this.stopped,
+      this.slow,
+      this.cancelled,
     ]);
   }
 }
@@ -424,7 +463,18 @@ for (let length = 1; length <= depth; length++) {
     }
   front = next;
 }
-for (const op of ["leave", "delete", "restart", "write-a", "write-b", "receipt-1", "lost-1", "refused-1"])
+for (const op of [
+  "leave",
+  "delete",
+  "restart",
+  "write-a",
+  "write-b",
+  "receipt-1",
+  "lost-1",
+  "refused-1",
+  "grant",
+  "slowwrite-a",
+])
   assert.ok(covered.has(op), op);
 console.log(
   `AC-app-108/123/134: ${steps} steps from ${seen.size} situations, every order through ${depth} steps of two chats on the agent, rules and ledger`,

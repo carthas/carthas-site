@@ -62,6 +62,7 @@ def test_AC_app_103_detects_refused_owner_deletion():
         ("keep-provision", "send-a > delete", "held money differs from open requests"),
         ("ignore-stop", "send-a > send-a > refused-0", "a request left after a refusal about money"),
         ("last-tenth", "send-a > send-b", "a new chat took the last tenth"),
+        ("keep-cancelled", "slowsend-a > join > grant", "held money differs from open requests"),
         ("late-answer", "send-a > send-a > receipt-0", "a late answer was stored"),
     ],
 )

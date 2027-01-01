@@ -395,10 +395,193 @@ async function recovery() {
   );
 }
 
+// What may happen while the ledger still reserves the money for a request.
+async function beforeTheRequest() {
+  const phone = await phoneAt();
+  const { history } = phone;
+  const arrives = () => until("a reservation", async () => (await request<number>("/waiting")) > 0);
+  const erase = async (page: Tab) => {
+    page.send({ kind: "delete", call: "erase" });
+    await page.next("done");
+    await page.closed();
+  };
+  // Long enough for a request to leave after the reservation, if one would.
+  const settled = async (requests: number, left: number, why: string) => {
+    await request("/let-in");
+    await sleep(100);
+    assert.equal(asked.length, requests, why);
+    assert.equal(await money(), left, why);
+  };
+  const first = await open();
+  await request("/close-door");
+  await send(first, bakery.turns[0][0]);
+  await arrives();
+  await erase(first);
+  await settled(0, 0, "deleted words before the first answer");
+
+  const second = await open();
+  await ask(second, bakery.turns[0][0]);
+  await request("/close-door");
+  second.close();
+  await second.closed();
+  await arrives();
+  const back = await open(second.key);
+  await back.next("visitor-events");
+  await erase(back);
+  await settled(1, 0, "deleted words before the summary");
+
+  const third = await open();
+  await request("/close-door");
+  await send(third, bakery.turns[0][0]);
+  await arrives();
+  // The phone also heard the two deleted chats. The third one is still open.
+  const heard = new Set<string>();
+  while (heard.size < 3) heard.add((await event(phone, "message")).conversation);
+  const conversation = [...heard][2];
+  phone.send({ kind: "join", call: "join", conversation, generation: 0, history });
+  assert.equal((await settledFrame(phone, "done")).call, "join");
+  await settled(1, 0, "a person answers");
+  console.log(
+    "AC-app-107/108: Delete and Join during a reservation: no request left for an answer or a summary, and all money came back",
+  );
+}
+
+// Each kind of work on its way keeps an alarm, which alone wakes a restarted object.
+async function restarts() {
+  const phone = await phoneAt();
+  const wakes = async (within: number, what: string) => {
+    const ms = await request<number | null>("/wakes");
+    assert.ok(ms !== null && ms <= within, `${what}: wakes in ${ms}`);
+  };
+  const page = await open();
+  await ask(page, bakery.turns[0][0]);
+  const first = held();
+  reply = () => first.response;
+  page.close();
+  await page.closed();
+  const { conversation } = await event(phone, "ended");
+  await until("the first try", () => asked.length === 2);
+  await wakes(60_000, "the first try");
+  reply = () => says("no summary");
+  first.release(says("no summary"));
+  await sleep(50);
+  await request("/pass", "due");
+  await until("the second try", () => asked.length === 3);
+  await sleep(50);
+  reply = () => held().response;
+  await request("/pass", "due");
+  await until("the third try", () => asked.length === 4);
+  await request("/restart");
+  await request("/pass", "due");
+  const [missing] = await letter(words("mail.summary.subject", { chat: conversation }));
+  assert.equal(missing.text, words("mail.summary.missing", { chat: conversation }));
+  assert.equal(asked.length, 4, "a restart wins no fourth try");
+
+  const other = await open();
+  await send(other, bakery.turns[0][0]);
+  await until("the answer's request", () => asked.length === 5);
+  await wakes(20_000, "an answer");
+  reply = () => says("ASK\nHow do you do that today?");
+  await request("/restart");
+  await request("/pass", "answering");
+  await request("/mail-fault", "hangs");
+  const last = await open();
+  await ask(last, bakery.turns[0][0]);
+  await wakes(5 * 60_000, "an unsent mail");
+  await request("/restart");
+  await request("/mail-fault", "none");
+  const before = (await letters()).length;
+  await request("/pass", "mail");
+  await until("the mail after a restart", async () => (await letters()).length > before);
+  console.log(
+    "AC-app-130/138: a summary, an answer and a mail on their way each kept an alarm; a restart won no fourth try and lost no mail",
+  );
+}
+
+// Answers that arrive and cannot be used count once for each visitor.
+async function oneVisitor() {
+  const fails = async (page: Tab, answer: () => Response) => {
+    reply = answer;
+    await send(page, bakery.turns[0][0]);
+    await page.next("offline");
+  };
+  const blank = () => says("   ");
+  const sender = random();
+  for (let chats = 0; chats < 3; chats++) {
+    const page = await tab(random(), 0, undefined, sender);
+    await page.next("welcome");
+    await fails(page, blank);
+  }
+  await fails(await open(), blank);
+  const happy = await open();
+  reply = () => says("ASK\nWho does the typing?");
+  await ask(happy, bakery.turns[0][0]);
+  // A good answer starts the count again. Two visitors and one silence make three.
+  await fails(await open(), blank);
+  const last = await open();
+  await fails(last, blank);
+  await open();
+  await fails(last, () => new Response("unavailable", { status: 503 }));
+  await (await tab(random())).next("offline");
+  console.log(
+    "AC-app-138: unusable answers count once for each visitor, so that one visitor closes nothing; a silent service counts each time",
+  );
+}
+
+// The provider ends its service to this account, or changes the model, while it is down.
+const stopWhileDown = (name: string, paid: number, change: () => void) => async () => {
+  await phoneAt();
+  reply = () => new Response("unavailable", { status: 503 });
+  for (let failed = 0; failed < 3; failed++) {
+    const page = await open();
+    await send(page, bakery.turns[0][0]);
+    await page.next("offline");
+  }
+  const [closed] = await letter(words("mail.offline.subject"));
+  assert.equal(closed.text, words("mail.offline.trouble"));
+  change();
+  await request("/pass", "catalog");
+  const probed = held();
+  const answers = reply;
+  reply = () => probed.response;
+  await request("/pass", "probe");
+  if (paid) {
+    await until("the check", () => asked.length === 6 + paid);
+    const ms = await request<number | null>("/wakes");
+    assert.ok(ms !== null && ms <= 5 * 60_000, `a check on its way wakes in ${ms}`);
+    probed.release(await answers({ max_tokens: 384, messages: [] }));
+  }
+  const [, stopped] = await letter(words("mail.offline.subject"), 2);
+  assert.equal(stopped.text, words("mail.offline.stopped"));
+  await request("/pass", "probe");
+  await sleep(100);
+  assert.equal(asked.length, 6 + paid, "a stop ends the checks too");
+  console.log(`AC-app-124: ${name} during an outage: ${paid} paid checks, and the owner hears of the stop`);
+};
+const otherModel = () => {
+  listed = () => Response.json(catalogBody({ canonical_id: "deepseek/deepseek-v4.1-flash-0301" }));
+};
+async function listBeforeSummary() {
+  const phone = await phoneAt();
+  const page = await open();
+  await ask(page, bakery.turns[0][0]);
+  otherModel();
+  await request("/pass", "catalog");
+  page.close();
+  await page.closed();
+  const { conversation } = await event(phone, "ended");
+  const [missing] = await letter(words("mail.summary.subject", { chat: conversation }));
+  assert.equal(missing.text, words("mail.summary.missing", { chat: conversation }));
+  assert.equal(asked.length, 1);
+  console.log(
+    "AC-app-124: a summary on a later day reads the public list first, and a changed model stops it",
+  );
+}
+
 async function quiet() {
   const marker = "private-heliotrope";
   const page = await open();
-  await request("/mail-fault", 1);
+  await request("/mail-fault", "refuses");
   reply = () => new Response(`refused: ${marker}`, { status: 500 });
   await send(page, `${bakery.turns[0][0]} ${marker}`);
   await page.next("offline");
@@ -426,7 +609,7 @@ async function quiet() {
   assert.ok(!JSON.stringify(logs).includes("private-"));
   // A mail that failed waits, and leaves once the sender works.
   assert.equal((await letters()).length, 0);
-  await request("/mail-fault", 2);
+  await request("/mail-fault", "none");
   await request("/pass", "mail");
   await letter(words("mail.chat-began.subject"));
   console.log(
@@ -452,6 +635,12 @@ await run(
     ),
     changedCatalog,
     recovery,
+    oneVisitor,
+    beforeTheRequest,
+    restarts,
+    stopWhileDown("402", 1, () => (reply = () => new Response("", { status: 402 }))),
+    stopWhileDown("another model", 0, otherModel),
+    listBeforeSummary,
     quiet,
   ].map(fresh),
   { AGENT_ANSWERS: "1" },
