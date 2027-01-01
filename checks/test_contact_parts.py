@@ -6,9 +6,10 @@ The expected elements, words and order come from the design tables and shared sa
 from email import message_from_bytes
 from email.policy import HTTP
 import re
+import subprocess
 from urllib.parse import urlsplit
 
-from playwright.sync_api import expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, expect
 import pytest
 
 from checks import components, inputs
@@ -219,7 +220,16 @@ def test_AC_app_57_62_63_keyboard(page):
                 expect(mark).to_have_css("outline-offset", "2px")
 
 
-def test_AC_app_57_history_by_arrow_keys(page):
+@pytest.fixture(scope="module")
+def history_probe(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("history")
+    subprocess.run(
+        ["tsc", "--strict", "--target", "es2022", "--outDir", folder, "checks/browser/history.ts"], check=True
+    )
+    return folder / "history.js"
+
+
+def test_AC_app_57_history_by_arrow_keys(page, history_probe):
     """AC-app-57: a long chat opens at its newest message, and the arrow keys scroll it while it has the focus."""
     page.goto(f"{ORIGIN}/panels/long-data/")
     frame = element(page, "contact.messages")
@@ -229,14 +239,24 @@ def test_AC_app_57_history_by_arrow_keys(page):
     expect(rows.first).not_to_be_in_viewport()
     page.keyboard.press(tab(page))
     expect(frame).to_be_focused()
-    start = frame.evaluate("e => e.scrollTop")
-    # Safari scrolls for as long as a key is down, so a key let go within one frame moves nothing.
-    page.keyboard.down("ArrowUp")
-    page.wait_for_function("([e, start]) => e.scrollTop < start", arg=[frame.element_handle(), start])
-    page.keyboard.up("ArrowUp")
-    page.keyboard.down("Home")
-    expect(rows.first).to_be_in_viewport()
-    page.keyboard.up("Home")
+    page.add_script_tag(path=history_probe)
+    handle = frame.element_handle()
+    start = handle.get_property("scrollTop").json_value()
+    try:
+        # Safari scrolls for as long as a key is down, so a key let go within one frame moves nothing.
+        page.keyboard.down("ArrowUp")
+        page.wait_for_function("([e, start]) => e.scrollTop < start", arg=[handle, start])
+        page.keyboard.up("ArrowUp")
+        # The first movement can precede the end of the scroll. Home must start from a settled position.
+        expect(frame).to_have_attribute("data-arrow-end")
+        page.keyboard.down("Home")
+        expect(rows.first).to_be_in_viewport()
+        page.keyboard.up("Home")
+    except (AssertionError, PlaywrightTimeoutError) as error:
+        settled = frame.get_attribute("data-arrow-end")
+        current = handle.get_property("scrollTop").json_value()
+        error.add_note(f"History scrollTop: start={start}, after ArrowUp={settled}, at failure={current}")
+        raise
 
 
 def test_AC_app_27_69_delete_question(page):

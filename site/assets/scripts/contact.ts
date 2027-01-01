@@ -17,6 +17,10 @@ function start() {
   const spoken = document.querySelector("[role=log]")!;
   const controls = (["name", "email", "message"] as const).map(field => {
     const control = form.elements.namedItem(field) as HTMLInputElement | HTMLTextAreaElement;
+    // Cache both hints even if chat is waiting for prerender activation or its script never loads.
+    if (field === "message" && form.querySelector('[id="contact.offline"]')) {
+      control.setAttribute("aria-describedby", "contact.offline contact.prompts");
+    }
     return { field, control, hints: control.getAttribute("aria-describedby") ?? "" };
   });
   // The browser's own bubble leaves by itself, so the page's lines take its place.

@@ -247,6 +247,12 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .contact-panel { display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--size-chat-min); }
 .contact-panel > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--motion-look) var(--motion-curve-out), visibility var(--motion-look); }
 .contact-panel[data-look=form] .chat, .contact-panel[data-look=chat] .form { visibility: hidden; opacity: 0; }
+/* The independent form must return even if the chat script never starts. A cut after the delay also works with reduced motion. */
+@media (scripting: enabled) {
+  .contact-panel[data-start] .form { animation: await-chat 0s var(--motion-wait-connect) backwards; }
+}
+@keyframes await-chat { from { visibility: hidden; } to { visibility: visible; } }
+@media (scripting: none) { .contact-panel[data-start] .notice-line { display: none; } }
 /* The form sets the shared height. The messages are taken out of it, so a long chat never makes the page grow. */
 .chat { display: flex; flex-direction: column; align-self: start; gap: var(--space-4); min-height: min(100%, max(var(--size-chat-min), var(--room, 100svh) - var(--size-chat-around))); }
 .form { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-5); }

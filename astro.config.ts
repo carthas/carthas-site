@@ -1,13 +1,13 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AstroIntegration } from "astro";
 import { defineConfig } from "astro/config";
-import { formScript } from "./site/form-script.ts";
+import { chatScript, formScript } from "./site/form-script.ts";
 import { headers } from "./site/headers.ts";
 import { siteOrigin } from "./site/link.ts";
 import { reasons, refusedModule } from "./site/refused.ts";
 import { themeScript } from "./site/theme.ts";
 
-const scripts = [themeScript(), formScript];
+const scripts = [themeScript(), formScript, chatScript];
 const refused = new URL(".tools/refused.ts", import.meta.url);
 
 const finishedPages: AstroIntegration = {

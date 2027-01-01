@@ -1,10 +1,20 @@
 import { rolldown } from "rolldown";
 
-// One inline script with the field rules in it, so that Contact loads nothing more to send a message.
-const bundle = await rolldown({ input: "site/assets/scripts/contact.ts", tsconfig: false });
-const { output: [chunk] } = await bundle.generate({ format: "iife", comments: false });
-await bundle.close();
-export const formScript = chunk.code;
-if (/<\/script/i.test(formScript)) throw new Error("Invalid form script");
+// Separate hashes keep the form independent of the chat and its wire reader.
+async function inline(name: string) {
+  const bundle = await rolldown({ input: `site/assets/scripts/${name}.ts`, tsconfig: false });
+  try {
+    const {
+      output: [chunk],
+    } = await bundle.generate({ format: "iife", comments: false });
+    if (/<\/script/i.test(chunk.code)) throw new Error(`Invalid ${name} script`);
+    return chunk.code;
+  } finally {
+    await bundle.close();
+  }
+}
 
-if (import.meta.main) process.stdout.write(formScript);
+export const formScript = await inline("contact");
+const chat = process.env.CARTHAS_CHAT === "enabled" || (import.meta.main && process.argv[2] === "chat");
+export const chatScript = chat ? await inline("chat") : "";
+if (import.meta.main) process.stdout.write(process.argv[2] === "chat" ? chatScript : formScript);
