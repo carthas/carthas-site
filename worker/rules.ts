@@ -93,8 +93,9 @@ export class Store {
     return !!this.kv.get(`phone/${id}`);
   }
   revoke(phone: string, proof?: string) {
-    if (!this.phone(phone)) return false;
-    this.stage({ action: "revoke", phone, proof, at: this.now });
+    const device = this.kv.get<{ name: string }>(`phone/${phone}`);
+    if (!device) return false;
+    this.stage({ action: "revoke", phone, name: device.name, proof, at: this.now });
     this.kv.delete(`phone/${phone}`);
     this.kv.delete("pair-link");
     return true;
@@ -114,11 +115,13 @@ export class Store {
       throw Error("No matching outside decision");
     if (p.change.action === "erase") {
       const d = p.change.deletion;
-      const state = this.state(d.id)!;
-      this.wipe(state, d.summary);
-      const e = this.append(state, d.summary ? "messages-deleted" : "conversation-deleted", {}, d.at);
-      if (!d.summary) this.kv.delete(record(d.id));
-      expiring(this.kv, `notice/${serial(e.n)}`, e.n, d.at + 60 * day);
+      const state = this.state(d.id);
+      if (state) {
+        this.wipe(state, d.summary);
+        const e = this.append(state, d.summary ? "messages-deleted" : "conversation-deleted", {}, d.at);
+        if (!d.summary) this.kv.delete(record(d.id));
+        expiring(this.kv, `notice/${serial(e.n)}`, e.n, d.at + 60 * day);
+      }
     }
     this.kv.put("head", head);
     this.kv.delete("pending");
@@ -378,20 +381,23 @@ export class Store {
     this.kv.put(receipt, number ?? c.n);
     return done(f.call, number ?? c.n);
   }
-  erase(id: string, call: string, owner: boolean): Result {
+  // A chat that a restore dropped has no state here, only its survivor on the
+  // outside list. Its deletion keeps a second restore from bringing it back.
+  erase(id: string, call: string, owner: boolean, survivor?: Survivor | null): Result {
     const s = this.state(id);
-    if (!s || (!owner && !s.key)) return denied(call, "deleted");
+    if (s ? !owner && !s.key : !survivor) return denied(call, "deleted");
+    const n = s ? this.last + 1 : this.last;
     const deletion: Deletion = {
       id,
-      key: s.key,
+      key: s ? s.key : survivor?.scope === "keep" ? survivor.key : undefined,
       call,
       owner,
-      n: this.last + 1,
-      summary: !owner && !!s.chat.summary,
+      n,
+      summary: !owner && !!s?.chat.summary,
       at: this.now,
     };
     this.stage({ action: "erase", deletion });
-    return done(call, this.last + 1);
+    return done(call, n);
   }
   private wipe(s: RecordState, summaryOnly: boolean) {
     const c = s.chat,
@@ -437,11 +443,13 @@ export class Store {
       this.kv.put(position(c), c.id);
     }
   }
+  // Whether this image had brought back something that was deleted.
   reconcile(id: string, row: Survivor | null) {
     const s = this.state(id)!;
     if (!row || row.scope === "summary-only") {
-      if (s.key || !row) this.wipe(s, !!row);
-      return;
+      const back = !!s.key || !row;
+      if (back) this.wipe(s, !!row);
+      return back;
     }
     if (row.key !== s.key || row.generation < s.chat.generation) throw Error("Uncertain ownership");
     const changed = row.answered_by !== s.chat.answered_by;
@@ -453,6 +461,22 @@ export class Store {
         waiting: s.chat.waiting,
       });
     else this.kv.put(record(id), s);
+    return false;
+  }
+  // What a restore to this moment gives up. Reading stops at 10,000 events and as many chats.
+  // Chats are read from the list, because one that keeps only its summary has no event of its start.
+  since(time: number) {
+    const limit = 10_000;
+    let read = 0,
+      messages = 0;
+    for (const [, e] of this.kv.list<Event>({ prefix: "event/", reverse: true, limit })) {
+      if (e.at <= time) break;
+      ++read;
+      if (e.event === "message") ++messages;
+    }
+    const listed = [...this.kv.list<string>({ prefix: "list/", reverse: true, limit })];
+    const chats = listed.filter(([, id]) => this.state(id)!.chat.began_at > time).length;
+    return { chats, messages, more: read === limit || listed.length === limit };
   }
   replay(after: number, id?: string) {
     const prefix = id ? `${detail(id)}visitor/` : "event/";
@@ -460,9 +484,9 @@ export class Store {
       ...this.kv.list<Event | VisitorEvent>({ prefix, startAfter: prefix + serial(after), limit: 101 }),
     ].map(([, e]) => e);
   }
-  load(f: Extract<Frame, { kind: "load-messages" | "load-conversations" }>): Frame {
+  load(f: Extract<Frame, { kind: "load-messages" | "load-conversations" }>, most?: number): Frame {
     const messages = f.kind === "load-messages",
-      limit = messages ? 50 : 25;
+      limit = most ?? (messages ? 50 : 25);
     const prefix = messages ? `${detail(f.conversation)}message/` : "list/";
     const opts = {
       prefix,

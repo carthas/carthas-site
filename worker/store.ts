@@ -8,12 +8,22 @@ import {
   type VisitorEvent,
   type Summary,
 } from "../chat/generated/message_format.ts";
-import { alarmTime, current, day, expire, expiring, fingerprint, random } from "./keys.ts";
+import { computer } from "./computer.ts";
+import { alarmTime, current, day, expire, expiring, fingerprint, minute, random } from "./keys.ts";
 import { consistent, type Deletion } from "./inventory.ts";
 import { identify, issueTicket, traffic, type Ticket } from "./sender.ts";
 import { Outside } from "./outside.ts";
-import { challenge, issue, pair, site, validProof, type Phone, type PairRequest } from "./pairing.ts";
-import { recover } from "./recovery.ts";
+import {
+  challenge,
+  issue,
+  pair,
+  site,
+  validProof,
+  type Link,
+  type Phone,
+  type PairRequest,
+} from "./pairing.ts";
+import { leave, recover } from "./recovery.ts";
 import { active, denied, done, eligible, Store, type Job, type RecordState } from "./rules.ts";
 import { page, type SearchState } from "./search.ts";
 export { Outside };
@@ -22,6 +32,8 @@ export interface Env {
   CHAT: DurableObjectNamespace<Chat>;
   OUTSIDE: DurableObjectNamespace<Outside>;
   SENDER_SECRET?: string;
+  // The public half from the owner's Mac. Not a secret, and not kept in the repository.
+  OWNER_KEY?: string;
 }
 
 type Guest = { kind: "guest"; ticket: Ticket; until: number };
@@ -47,7 +59,8 @@ function diagnose(operation: "store" | "search") {
 export async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname;
-  if (url.search || !["/api/chat", "/api/phone", "/api/pair", "/api/emptied", "/api/health"].includes(path))
+  const posts = ["/api/pair", "/api/emptied", "/api/computer"];
+  if (url.search || ![...posts, "/api/chat", "/api/phone", "/api/health"].includes(path))
     return response(null, 404);
   if (
     (path === "/api/chat" && req.headers.get("Origin") !== site) ||
@@ -56,7 +69,7 @@ export async function route(req: Request, env: Env): Promise<Response> {
     return response(null, 403);
   const socket = path === "/api/chat" || path === "/api/phone";
   if (
-    req.method !== (path === "/api/pair" || path === "/api/emptied" ? "POST" : "GET") ||
+    req.method !== (posts.includes(path) ? "POST" : "GET") ||
     socket !== (req.headers.get("Upgrade")?.toLowerCase() === "websocket")
   )
     return response(null, 400);
@@ -69,6 +82,13 @@ export async function route(req: Request, env: Env): Promise<Response> {
         return response(null, 400);
       const ok = await env.OUTSIDE.getByName("outside").emptied(body.phone, await fingerprint(body.receipt));
       return ok ? response({ done: true }) : response(null, 403);
+    }
+    if (path === "/api/computer") {
+      if (!env.OWNER_KEY) return response(null, 503);
+      if (Number(req.headers.get("content-length") ?? Infinity) > 1024) return response(null, 400);
+      const body = await req.json<Record<string, unknown>>().catch(() => null);
+      const answer = body && typeof body === "object" ? await computer(body, env) : undefined;
+      return answer ? response(answer) : response(null, answer === null ? 403 : 400);
     }
     const forwarded = new Request(req);
     forwarded.headers.delete("x-sender");
@@ -420,10 +440,8 @@ export class Chat extends DurableObject<Env> {
         case "open-site-chat": {
           const key = `switch/${a.phone}/${f.call}`;
           if (!this.kv.get(key)) {
-            this.kv.put("open", f.open);
             this.kv.put(key, true);
-            await this.publishStatus();
-            await this.schedule();
+            await this.setOpen(f.open);
           }
           return send(ws, done(f.call));
         }
@@ -437,13 +455,8 @@ export class Chat extends DurableObject<Env> {
           return send(ws, done(f.call));
         case "test-alert":
           return send(ws, denied(f.call, "at-limit"));
-        case "delete-conversation": {
-          if (!store.state(f.conversation)) {
-            const receipt = await this.outside.ownerReceipt(f.conversation);
-            return send(ws, receipt === undefined ? denied(f.call, "deleted") : done(f.call, receipt));
-          }
-          return send(ws, await this.transact(store, () => store.erase(f.conversation, f.call, true)));
-        }
+        case "delete-conversation":
+          return send(ws, await this.eraseForOwner(store, f.conversation, f.call));
         case "join":
         case "leave":
         case "say-phone":
@@ -514,14 +527,28 @@ export class Chat extends DurableObject<Env> {
       if (state) await this.transact(store, () => store.end(state.chat.id));
     });
   }
+  private async setOpen(open: boolean) {
+    this.kv.put("open", open);
+    await this.publishStatus();
+    await this.schedule();
+  }
+  private async eraseForOwner(store: Store, id: string, call: string) {
+    const survivor = store.state(id) ? null : await this.dropped(id);
+    if (store.state(id) || survivor) return this.transact(store, () => store.erase(id, call, true, survivor));
+    const receipt = await this.outside.ownerReceipt(id);
+    return receipt === undefined ? denied(call, "deleted") : done(call, receipt);
+  }
+  private async dropped(id: string) {
+    return (await this.outside.decisions([id])).rows[0].survivor;
+  }
   private disconnect(phone: string) {
     for (const ws of this.sockets) {
       const a = attachment(ws);
       if (a.kind === "paired" && a.phone === phone) close(ws);
     }
   }
-  // Private binding operations. The owner command authenticates the caller
-  // before invoking them; no HTTP route accepts commands or test controls.
+  // Private binding operations. computer.ts admits the owner before it invokes
+  // any of them. Test controls have no route.
   async admissionChanged() {
     return this.ctx.blockConcurrencyWhile(async () => {
       await this.publishStatus();
@@ -552,18 +579,84 @@ export class Chat extends DurableObject<Env> {
       const store = this.store();
       const receipt = random(),
         proof = await fingerprint(receipt);
+      const link = current<Link>(this.kv, "pair-link", store.now);
       const changed = await this.transact(store, () => store.revoke(phone, proof));
       this.disconnect(phone);
-      return changed ? { receipt } : undefined;
+      return changed ? { receipt, unlinked: !!link && !link.receipt } : undefined;
     });
   }
-  async restore(time: number) {
+  phones() {
+    return [...this.kv.list<Phone>({ prefix: "phone/" })].map(([key, { name, pairedAt, lastConnected }]) => ({
+      id: key.slice(6),
+      name,
+      pairedAt: pairedAt!,
+      lastConnected,
+    }));
+  }
+  async chats(before?: number) {
+    return this.ctx.blockConcurrencyWhile(async () =>
+      this.store().load({ kind: "load-conversations", call: "list", before }, 100),
+    );
+  }
+  async conversation(id: string, before?: number) {
     return this.ctx.blockConcurrencyWhile(async () => {
-      const age = Date.now() - time;
-      if (!Number.isSafeInteger(time) || age < 0 || age > 30 * day) throw Error("Restore window");
-      const bookmark = await this.ctx.storage.getBookmarkForTime(time);
-      await this.outside.rotate();
-      await this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+      const store = this.store(),
+        chat = store.state(id)?.chat;
+      if (!chat)
+        return {
+          deleted: (await this.outside.ownerReceipt(id)) !== undefined,
+          dropped: !!(await this.dropped(id)),
+        };
+      if (chat.messages_kept === "deleted") return { chat, messages: [], more: false };
+      const page = store.load({ kind: "load-messages", call: "show", conversation: id, before });
+      return { chat, ...page };
+    });
+  }
+  async remove(id: string) {
+    return this.ctx.blockConcurrencyWhile(
+      async () => (await this.eraseForOwner(this.store(), id, random())).kind === "done",
+    );
+  }
+  async switchSite(open: boolean) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      await this.setOpen(open);
+      return { asked: open, ...(await this.siteStatus()) };
+    });
+  }
+  // An image from before the first start holds no history to reconcile, and the
+  // object could never start again. The minute covers an approximate bookmark.
+  private get earliest() {
+    return Math.max(this.kv.get<number>("started")! + minute, Date.now() - 30 * day);
+  }
+  async loss(time: number) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const { earliest } = this;
+      const last = await this.outside.restoration();
+      if (time < earliest || time > Date.now()) return { earliest, last };
+      const phones = this.phones().filter((phone) => phone.pairedAt > time);
+      return {
+        ...this.store().since(time),
+        phones: phones.map((phone) => phone.name),
+        last,
+      };
+    });
+  }
+  async restoration() {
+    return this.ctx.blockConcurrencyWhile(async () => this.outside.restoration());
+  }
+  // The local runtime keeps no earlier states. Its checks put their own copy back here.
+  protected async rewind(time: number): Promise<() => Promise<unknown>> {
+    const bookmark = await this.ctx.storage.getBookmarkForTime(time);
+    return () => this.ctx.storage.onNextSessionRestoreBookmark(bookmark);
+  }
+  async restore(time: number, history: string) {
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const at = Date.now();
+      if (time < this.earliest || time > at) throw Error("Restore window");
+      const goBack = await this.rewind(time);
+      const phones = this.phones().map(({ id, name }) => ({ id, name }));
+      const restoration = { history, time, at, open: this.kv.get<boolean>("open"), phones };
+      await leave(this.ctx.storage, this.outside, restoration, goBack);
       this.ctx.abort();
     });
   }

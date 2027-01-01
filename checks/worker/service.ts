@@ -1,8 +1,7 @@
 // AC-app-107/125: the control plane belongs only to the local test entrypoint.
 import { Chat, Outside, route, type Env } from "../../worker/store.ts";
-import { recover } from "../../worker/recovery.ts";
 import { eligible, Store } from "../../worker/rules.ts";
-import { day, expire, fingerprint } from "../../worker/keys.ts";
+import { day, expire, fingerprint, minute, random } from "../../worker/keys.ts";
 import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
 
 // AC-app-114: capture at the log sink, not at the caller of the operation.
@@ -32,8 +31,10 @@ export class TestOutside extends Outside {
     return super.lookup(key);
   }
 }
+// Kept outside the object, as Cloudflare's copies are, so it outlives a restart.
+let images: { at: number; rows: [string, unknown][] }[] = [];
 export class TestChat extends Chat {
-  private image?: [string, unknown][];
+  private stuck = false;
   private paused = false;
   private entered = false;
   private announce?: () => void;
@@ -58,7 +59,13 @@ export class TestChat extends Chat {
     await super.alarm();
   }
   snapshot() {
-    this.image = [...this.ctx.storage.kv.list()];
+    // Old enough that the 30 days are the limit, not the store's own start.
+    this.ctx.storage.kv.put("started", Date.now() - 40 * day);
+    images.push({ at: Date.now(), rows: [...this.ctx.storage.kv.list()] });
+  }
+  /** Moves the earliest moment past every copy. */
+  young() {
+    this.ctx.storage.kv.put("started", Date.now());
   }
   diagnostics() {
     return errors;
@@ -75,19 +82,22 @@ export class TestChat extends Chat {
     const kv = this.ctx.storage.kv;
     while ((expire(kv, Date.now() + 61 * day) ?? Infinity) <= Date.now() + 61 * day) continue;
   }
-  async rollBack() {
-    const storage = this.ctx.storage,
-      outside = this.env.OUTSIDE.getByName("outside");
-    const image = this.image!;
-    const target = await outside.rotate();
-    storage.transactionSync(() => {
-      for (const [key] of [...storage.kv.list()]) storage.kv.delete(key);
-      for (const [key, value] of image) storage.kv.put(key, value);
-    });
-    await recover(storage, outside, Date.now());
-    this.restartSockets();
-    delete this.image;
-    return target.history;
+  // AC-app-104: the service's own restore runs, restart included. Only the
+  // copy that comes back is an earlier image, not one Cloudflare kept.
+  protected async rewind(time: number) {
+    const { kv } = this.ctx.storage;
+    const rows = images.filter(({ at }) => at <= time).at(-1)?.rows ?? [];
+    return async () => {
+      if (this.stuck) return;
+      this.ctx.storage.transactionSync(() => {
+        for (const [key] of [...kv.list()]) kv.delete(key);
+        for (const [key, value] of rows) kv.put(key, value);
+      });
+      await this.ctx.storage.sync();
+    };
+  }
+  stick() {
+    this.stuck = true;
   }
   summarize(id: string, value: Summary) {
     const store = new Store(this.ctx.storage.kv, Date.now(), crypto.randomUUID());
@@ -102,16 +112,27 @@ export class TestChat extends Chat {
     const job = eligible(store.state(id)!, store.head.history, store.now)!;
     return [await this.commitAnswer(job, "first", text), await this.commitAnswer(job, "late", text)];
   }
-  async populate(key: string, visitor: SayFrame) {
+  // The receipt reaches a phone in its last alert, which these checks do not send.
+  receipt?: string;
+  async unpair(phone: string) {
+    const result = await super.unpair(phone);
+    this.receipt = result?.receipt;
+    return result;
+  }
+  lastReceipt() {
+    return this.receipt;
+  }
+  async populate(key: string, visitor: SayFrame, ended = 0) {
     this.paused = true;
     const kv = this.ctx.storage.kv,
       outside = this.env.OUTSIDE.getByName("outside");
-    for (let i = 0; i < 19; i++) {
+    for (let i = -ended; i < 19; i++) {
       const chat = crypto.randomUUID(),
         count = i === 0 ? 263 : 1;
       const visitorKey = await fingerprint(i === 0 ? key : crypto.randomUUID());
       for (let n = 0; n < count; n++) {
-        const at = Date.now() - (count - n - 1) * 6000;
+        // The ended ones began hours apart, or the limit on starts would refuse them.
+        const at = Date.now() - (count - n - 1) * 6000 + Math.min(i, 0) * 180 * minute;
         const s = new Store(kv, at, chat);
         const result = s.say(
           visitorKey,
@@ -121,6 +142,7 @@ export class TestChat extends Chat {
         );
         if (result.kind !== "done") throw Error("Fixture refused");
         if (s.pending) s.finish(await outside.apply(s.pending));
+        if (i < 0) new Store(kv, at, `end ${chat}`).end(chat);
       }
     }
   }
@@ -128,6 +150,14 @@ export class TestChat extends Chat {
 interface TestEnv extends Env {
   TEST_CHAT: DurableObjectNamespace<TestChat>;
   TEST_OUTSIDE: DurableObjectNamespace<TestOutside>;
+}
+async function rollBack(env: TestEnv) {
+  const history = random();
+  await env.TEST_CHAT.getByName("chat")
+    .restore(Date.now(), history)
+    .catch(() => undefined);
+  const result = await env.TEST_CHAT.getByName("chat").restoration();
+  return result?.history === history && result.outcome?.went ? history : undefined;
 }
 export default {
   async fetch(req: Request, env: TestEnv) {
@@ -144,8 +174,16 @@ export default {
       case "/snapshot":
         await chat.snapshot();
         break;
+      case "/young":
+        await chat.young();
+        break;
+      case "/stick":
+        await chat.stick();
+        break;
       case "/rollback":
-        return Response.json(await chat.rollBack());
+        return Response.json(await rollBack(env));
+      case "/receipt":
+        return Response.json(await chat.lastReceipt());
       case "/link":
         return Response.json(await chat.issueLink());
       case "/summary": {
@@ -172,8 +210,8 @@ export default {
         await chat.resume();
         break;
       case "/populate": {
-        const { key, visitor } = await req.json<{ key: string; visitor: SayFrame }>();
-        await chat.populate(key, visitor);
+        const { key, visitor, ended } = await req.json<{ key: string; visitor: SayFrame; ended?: number }>();
+        await chat.populate(key, visitor, ended);
         break;
       }
       case "/race": {
@@ -190,7 +228,7 @@ export default {
         const [first, second, history] = await Promise.all([
           outside.reserve(attempt),
           outside.reserve({ ...attempt, chat: "other" }),
-          chat.rollBack(),
+          rollBack(env),
         ]);
         return Response.json({
           first,

@@ -175,7 +175,7 @@ async function step(w: World, op: string) {
       break;
     case "restore": {
       next.kv = w.copy!.copy();
-      inv.rotate("restored");
+      inv.rotate({ history: "restored", time: 0, at: w.now });
       await restart(next.kv, next.outside, w.now);
       s = new Store(next.kv, w.now, "inspect");
       if (s.state("chat")?.key) {

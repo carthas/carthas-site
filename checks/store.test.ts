@@ -95,7 +95,7 @@ test("AC-app-104/116/137: interrupted erase, 30-day rollback and day-61 reconcil
     const revoke = get("unpair");
     revoke.revoke("p");
     commit(revoke, inventory);
-    const next = inventory.rotate("recovered");
+    const next = inventory.rotate({ history: "recovered", time: 0, at: 0 });
     await restart(copy, outside, now + 30 * day);
     const restored = new Store(copy, now + 30 * day, "check");
     assert.equal(restored.head.history, next.history);
@@ -187,7 +187,7 @@ test("AC-app-103/111: marks follow the surviving summary through erasure and rec
       s.erase("chat", "visitor", false);
       commit(s, inventory);
       if (restore) {
-        inventory.rotate("restored");
+        inventory.rotate({ history: "restored", time: 0, at: 0 });
         await restart(image, outside, now + day);
         if (beforeSummary) {
           await restart(beforeSummary, outside, now + day);
