@@ -289,15 +289,15 @@ def published(bundle, monkeypatch):
 def test_AC_app_84_public_address(bundle, server, published, tmp_path):
     """Accept only the sealed page, its policy, noindex and a form post that reaches no program."""
     host = "carthas-site.example.workers.dev"
+    revision = json.loads((bundle / "manifest.json").read_bytes())["revision"]
     published[host] = server
-    release.check_page(host, wait=0)
-    release.check_page(host, "older", wait=0)
+    release.check_page(host, revision, wait=0)
     with pytest.raises(RuntimeError, match="OSError"):
-        release.check_page("missing.example.workers.dev", wait=0)
+        release.check_page("missing.example.workers.dev", revision, wait=0)
     # carthas.com serves the same files without noindex.
     published["carthas.com"] = server
     with pytest.raises(RuntimeError, match="no noindex"):
-        release.check_page("carthas.com", wait=0)
+        release.check_page("carthas.com", revision, wait=0)
 
     faults = {
         "another page": ("dist/index.html", b"</body>", b"<!-- --></body>"),
@@ -312,21 +312,31 @@ def test_AC_app_84_public_address(bundle, server, published, tmp_path):
         with edge.local_worker(root) as (port, _):
             published[host] = port
             with pytest.raises(RuntimeError, match=fault):
-                release.check_page(host, wait=0)
-            release.check_page(host, "older", wait=0)
+                release.check_page(host, revision, wait=0)
+
+    # A rollback swaps releases that can share their front page. Visitors must get the restored one.
+    older = "0" * 40
+    root = shutil.copytree(bundle, tmp_path / "older")
+    manifest = json.loads((root / "manifest.json").read_bytes())
+    (root / "manifest.json").write_text(json.dumps({**manifest, "revision": older}))
+    package.configure(root, False)
+    with edge.local_worker(root) as (port, _):
+        published[host] = port
+        release.check_page(host, older, wait=0)
+        with pytest.raises(RuntimeError, match="another release"):
+            release.check_page(host, revision, wait=0)
+    published[host] = server
+    with pytest.raises(RuntimeError, match="another release"):
+        release.check_page(host, older, wait=0)
 
     root = shutil.copytree(bundle, tmp_path / "runs")
     package.configure(root, True)
     with edge.local_worker(root) as (port, _):
         published[host] = port
-        for kind, fault in (
-            ("current", "a program answers"),
-            ("older", "a program answers"),
-            ("inactive", "another page"),
-        ):
+        for wanted, fault in ((revision, "a program answers"), ("", "another page")):
             with pytest.raises(RuntimeError, match=fault):
-                release.check_page(host, kind, wait=0)
-        release.check_page(host, runs=True, wait=0)
+                release.check_page(host, wanted, wait=0)
+        release.check_page(host, revision, runs=True, wait=0)
 
 
 def test_AC_app_93_inactive(published, tmp_path):
@@ -341,7 +351,7 @@ def test_AC_app_93_inactive(published, tmp_path):
     host = "carthas-site.example.workers.dev"
     with edge.local_worker(root) as (port, _):
         published[host] = port
-        release.check_page(host, "inactive", wait=0)
+        release.check_page(host, "", wait=0)
         assert b'<meta name="robots" content="noindex">' in edge.get(port, "/")[2]
 
 
@@ -423,7 +433,7 @@ def remote(bundle, tmp_path, monkeypatch):
     monkeypatch.setattr(
         release,
         "check_page",
-        lambda host, kind="current", *, runs=False: state.checked.append((host, kind, runs)),
+        lambda host, wanted, *, runs=False: state.checked.append((host, wanted, runs)),
     )
     return state
 
@@ -463,8 +473,8 @@ def test_AC_app_100_first_package(remote):
         address = remote.start("workflow_dispatch", "bootstrap", operation, **boot)
         assert address == f"https://{name}{remote.suffix}/"
         assert remote.checked == [
-            (name + remote.suffix, "current", runs),
-            ("9387e76d" + remote.suffix, "current", runs),
+            (name + remote.suffix, remote.revision, runs),
+            ("9387e76d" + remote.suffix, remote.revision, runs),
         ]
     remote.checked.clear()
     assert remote.start("workflow_dispatch", "bootstrap", "first", **boot) == f"https://{host}/"
@@ -473,14 +483,14 @@ def test_AC_app_100_first_package(remote):
     remote.start(
         "workflow_dispatch", "bootstrap", "undo", **{**pair, "EXPECTED": remote.old, "TARGET": remote.new}
     )
-    assert remote.checked == [(host, "current", False), (host, "inactive", False), (host, "current", False)]
+    assert remote.checked == [(host, wanted, False) for wanted in (remote.revision, "", remote.revision)]
     assert [args[0] for args in remote.writes] == ["preview", "preview", "deploy", "rollback", "rollback"]
 
-    # Restoring an older release cannot be compared with this package's page.
+    # Restoring an older release waits for that release, not for this package.
     remote.history = [
         (remote.new, "main-" + remote.revision, ""),
         (remote.old, "main-" + remote.previous, ""),
     ]
     remote.checked.clear()
     remote.start("workflow_dispatch", "active", "rollback", **pair)
-    assert remote.checked == [(host, "older", False)]
+    assert remote.checked == [(host, remote.previous, False)]

@@ -70,6 +70,8 @@ def test_AC_app_87_99_workflows():
         "TARGET",
         "BOOTSTRAP",
     }
+    # Run logs print variables unmasked. Only secrets stay out of them.
+    assert publish_env["CLOUDFLARE_ACCOUNT_ID"] == "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"
     # Only a published pull request preview reports a status, and it links to the page.
     assert "needs.publish.result == 'success'" in jobs["status"]["if"]
     assert "'local'" not in jobs["status"]["if"]
@@ -246,6 +248,42 @@ def test_AC_app_91_tool_changes():
             local = name == ".github/dependabot.yml" and previous != "site/layouts/Page.astro"
             assert release.tools_only([name, previous] if previous else [name]) is local
             assert release.preview(run, pr, repo, [change]) == ("local" if local else "preview")
+
+
+def test_AC_app_99_foreign_pull(monkeypatch):
+    """A fork's pull request of the same commit neither blocks nor replaces the owner's preview."""
+    repo = {"id": 1, "owner": {"id": 1}, "private": False, "fork": False, "default_branch": "main"}
+    mine = {
+        "number": 7,
+        "state": "open",
+        "base": {"ref": "main"},
+        "head": {"sha": HEAD, "repo": repo},
+        "user": {"id": 1},
+        "changed_files": 1,
+    }
+    forked = {**mine, "number": 8, "head": {"sha": HEAD, "repo": {"id": 2}}, "user": {"id": 2}}
+    deleted = {**forked, "number": 9, "head": {"sha": HEAD, "repo": None}}
+    pulls = []
+    answers = {
+        f"commits/{HEAD}/pulls": pulls,
+        "pulls/7": mine,
+        "pulls/7/files?per_page=100&page=1": [{"filename": "site/layouts/Page.astro", "status": "modified"}],
+    }
+    monkeypatch.setattr(release, "github", answers.__getitem__)
+    run = {
+        "path": ".github/workflows/check.yml",
+        "event": "pull_request",
+        "head_sha": HEAD,
+        "conclusion": "success",
+        "actor": {"id": 1},
+        "head_repository": repo,
+    }
+    args = ("workflow_run", {"repository": repo, "workflow_run": run}, "active", PREVIOUS, PREVIOUS)
+    pulls[:] = [forked, mine, deleted]
+    assert release.select(*args) == ("preview", HEAD, "pr-7")
+    pulls[:] = [forked, deleted]
+    with pytest.raises(ValueError):
+        release.select(*args)
 
 
 def evidence():

@@ -88,6 +88,8 @@ def select(event, payload, stage, head, current):
             p
             for p in pulls
             if p["state"] == "open" and p["head"]["sha"] == revision and p["base"]["ref"] == "main"
+            # A stranger's fork can carry the same commit. Its repository is null once deleted.
+            and (p["head"]["repo"] or {}).get("id") == repo["id"]
         ]
         number = pr["number"]
         pr = github(f"pulls/{number}")
@@ -187,19 +189,21 @@ def ask(host, method, path):
         connection.close()
 
 
-def page_fault(host, release, runs):
+def page_fault(host, revision, runs):
     """Name what is wrong at a public address, or return None."""
     status, headers, body = ask(host, "GET", "/")
     if status != 200:
         return f"status {status}"
     # Its page is all this version has: no headers of its own and no missing-page file, so a
     # form post gets 404 with or without a program.
-    if release == "inactive":
+    if not revision:
         return None if body == Path("hosting/inactive/index.html").read_bytes() else "another page"
     robots = ",".join(headers.get_all("X-Robots-Tag", []))
     if "noindex" not in {item.strip() for item in robots.split(",")}:
         return "no noindex"
-    if release == "current":
+    if headers.get_all("X-Release") != [revision]:
+        return "another release"
+    if revision == json.loads((BUNDLE / "manifest.json").read_bytes())["revision"]:
         rules = (BUNDLE / "dist/_headers").read_text()
         (policy,) = re.findall(r"^  Content-Security-Policy: (.+)$", rules, re.M)
         if headers.get_all("Content-Security-Policy") != [policy]:
@@ -212,14 +216,13 @@ def page_fault(host, release, runs):
     return None
 
 
-def check_page(host, release="current", *, runs=False, wait=120):
-    """Recovery can restore an older release, whose page differs from this package, or the
-    original inactive version, which has no headers of its own."""
+def check_page(host, revision, *, runs=False, wait=120):
+    """Wait until visitors get this revision. An empty one means the original inactive version."""
     # A new address or version takes a while to reach every Cloudflare server.
     deadline = time.monotonic() + wait
     while True:
         try:
-            fault = page_fault(host, release, runs)
+            fault = page_fault(host, revision, runs)
         except (OSError, HTTPException) as error:
             fault = type(error).__name__
         if fault is None:
@@ -308,7 +311,7 @@ def publish(mode, revision, alias):
         verify_deployment(deployment, f"{mode}-{revision}", digest)
         host, immutable = preview_hosts(alias, suffix, result["preview"], deployment)
         for address in (host, immutable):
-            check_page(address, runs=mode == "baseline")
+            check_page(address, revision, runs=mode == "baseline")
     else:
         cloud(*args)
         uid, label, _ = recent()[0]
@@ -316,7 +319,7 @@ def publish(mode, revision, alias):
         if not matched:
             raise RuntimeError("Unexpected active version; reconcile before retrying")
         host = suffix.removeprefix("-")
-        check_page(host, "inactive" if not label else "current" if label == f"main-{revision}" else "older")
+        check_page(host, label.removeprefix("main-"))
     print(f"Completed {mode} for {revision}")
     return f"https://{host}/"
 
