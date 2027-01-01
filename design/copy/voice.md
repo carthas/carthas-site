@@ -5,7 +5,7 @@ Seven rules for every word on carthas.com. `en.csv` follows them, and `tools/che
 | Rule | Write | Not |
 | --- | --- | --- |
 | 1. Start with the owner's work, not with technology | Someone types it into a spreadsheet, then into an invoice | We offer cross-platform data solutions |
-| 2. “We” is Carthas, “you” is the reader. Never “I”, except when the AI agent speaks for itself | We reply within two business days. | I will get back to you |
+| 2. “We” is Carthas, “you” is the reader. Never “I”, except when the Carthas guide speaks for itself | We reply within two business days. | I will get back to you |
 | 3. Claim only what is real: say whose project it is, what is still a plan and how a number was measured | This is a plan. Nothing works yet. | Coming soon |
 | 4. One fact in a sentence, at most 25 words, in words an owner uses at work | We build in milestones. | Our agile, iterative methodology |
 | 5. One word for each thing, from the glossary | summary, recap, offline, In planning | transcript, digest, unavailable, beta |
@@ -20,7 +20,7 @@ Seven rules for every word on carthas.com. `en.csv` follows them, and `tools/che
 - Numbers of a project stand with the day and the way they were measured.
 - Home's sentences end with a period. Page titles, headings and buttons elsewhere do not, except a question.
 - An everyday example, such as the order on Services, is never told as if it had been a client.
-- The AI agent's own answers follow rules 1 to 5. It never states a price, a date of delivery or a promise.
+- The Carthas guide's own answers follow rules 1 to 5. Only the closing line after a confirmed recap with a reply address promises a reply.
 
 ## The columns of en.csv
 

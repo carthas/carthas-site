@@ -1,6 +1,6 @@
-import { answerCost, summaryCost } from "../budget.ts";
-import { bytes, fingerprint } from "../keys.ts";
-import { instructions, summaryRequest, type Line, type Turn } from "./prompt.ts";
+import { summaryCost } from "../budget.ts";
+import { bytes } from "../keys.ts";
+import type { Turn } from "./prompt.ts";
 
 export const base = "https://opencode.ai/inference/go";
 export const endpoint = `${base}/openai/v1/chat/completions`;
@@ -10,36 +10,14 @@ const revision = "deepseek/deepseek-v4.1-flash-1214";
 // Peak Go prices in billionths of a dollar for one token.
 export const rates = { input: 300, output: 1200 };
 export const inputCap = 8192;
-export const caps = { answer: 384, summary: 1024 };
-export type Kind = keyof typeof caps;
-export const holds = { answer: answerCost, summary: summaryCost };
+export const outputCap = 1024;
 
-// Counted with the tokenizer.json published for this model revision. Another
-// text falls back to its bytes: that tokenizer is byte-level and changes no
-// text first, so a text never has more tokens than UTF-8 bytes.
-export const fixed = { print: "3PHaBtSurgepvusgi8CWUNcpmr04x0s6_V2NNp-mQAQ", tokens: 1480 };
-// The published template adds at most three markers and one blank line to a turn.
-const turnTokens = 8;
-const formatTokens = 64;
-const size = (text: string) => bytes(text).length + turnTokens;
-
-// What the provider billed as the input of an earlier request in this chat.
-export type Billed = { print: string; through: number; tokens: number };
-
-// Every request repeats the earlier ones word for word, so billed input covers
-// the instructions and all messages up to that point. Undefined: do not ask.
-export async function inputBound(lines: Line[], notes: string[], kind: Kind, billed?: Billed) {
-  const print = await fingerprint(instructions);
-  const known = billed?.print === print ? billed : undefined;
-  let total =
-    (known?.tokens ?? (print === fixed.print ? fixed.tokens : bytes(instructions).length)) + turnTokens;
-  // The heading before each message is program text of at most 48 bytes.
-  for (const line of lines) if (line.n > (known?.through ?? 0)) total += size(line.text) + 48;
-  const summary = total + size(summaryRequest) + formatTokens;
-  if (kind === "summary") return summary <= inputCap ? summary : undefined;
-  for (const note of notes) total += size(note);
-  // An answer may go out only while its chat still fits a summary.
-  return Math.max(total, summary + caps.answer + turnTokens) <= inputCap ? total : undefined;
+// With no history replay, count every byte of the two actual messages, including
+// JSON escaping, instead of trusting an earlier receipt. The published byte-level
+// tokenizer does not expand text. Allow eight template markers per turn plus 64 for JSON mode.
+export function inputBound(messages: Turn[]) {
+  const total = messages.reduce((sum, m) => sum + bytes(m.content).length + 8, 64);
+  return total <= inputCap ? total : undefined;
 }
 
 export type Refusal = "billing" | "access" | "discrepancy";
@@ -56,7 +34,7 @@ const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as numb
 const field = (value: unknown, name: string): unknown =>
   value !== null && typeof value === "object" ? (value as Record<string, unknown>)[name] : undefined;
 
-function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined {
+function receipt(usage: unknown, bound: number): Receipt | undefined {
   const billing = field(usage, "opencode");
   const list = field(billing, "list_cost");
   const allowance = field(billing, "allowance");
@@ -89,8 +67,8 @@ function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined
   if (
     !sum ||
     sum > bound ||
-    output > caps[kind] ||
-    billed > holds[kind] ||
+    output > outputCap ||
+    billed > summaryCost ||
     billed > sum * rates.input + output * rates.output
   )
     return;
@@ -105,7 +83,7 @@ function refused(status: number, body: string, probe: boolean): Reply {
     return /content exists risk/i.test(body)
       ? { kind: "declined" }
       : { kind: "failed", again: false, delivered: true };
-  // OpenCode uses 403 for both content and access. Only a question without
+  // OpenCode uses 403 for both content and access. Only a summary without
   // visitor text can confirm that the account itself cannot use the model.
   if (status === 403 && !probe)
     return /content[ _-]?(?:policy|filter)|moderation/i.test(body) ? { kind: "declined" } : { kind: "check" };
@@ -113,26 +91,25 @@ function refused(status: number, body: string, probe: boolean): Reply {
   return { kind: "failed", again: status === 408 || status >= 500 };
 }
 
-export function requestBody(kind: Kind, messages: Turn[]) {
+export function requestBody(messages: Turn[]) {
   return {
     model,
     messages,
     thinking: { type: "disabled" },
-    max_tokens: caps[kind],
+    max_tokens: outputCap,
     stream: false,
-    ...(kind === "summary" ? { response_format: { type: "json_object" } } : {}),
+    response_format: { type: "json_object" },
   };
 }
 
 export async function ask(
   key: string,
   session: string,
-  purpose: Kind | "probe",
+  purpose: "summary" | "probe",
   messages: Turn[],
   bound: number,
   limit: number,
 ): Promise<Reply> {
-  const kind = purpose === "probe" ? "answer" : purpose;
   let status: number, body: string;
   try {
     const response = await fetch(endpoint, {
@@ -143,7 +120,7 @@ export async function ask(
         "User-Agent": "carthas-intake/1.0",
         "x-opencode-session": session,
       },
-      body: JSON.stringify(requestBody(kind, messages)),
+      body: JSON.stringify(requestBody(messages)),
       redirect: "manual",
       signal: AbortSignal.timeout(limit),
     });
@@ -163,7 +140,7 @@ export async function ask(
   const usage = field(data, "usage");
   if (usage === undefined || usage === null) return { kind: "failed", again: true };
   const named = field(data, "model");
-  const paid = receipt(usage, kind, bound);
+  const paid = receipt(usage, bound);
   if (!paid || (named !== model && named !== revision && named !== revision.split("/")[1]))
     return { kind: "stop", why: "discrepancy", cost: paid?.cost };
   const choices = field(data, "choices");
@@ -173,7 +150,7 @@ export async function ask(
   if (field(message, "reasoning_content") || field(message, "tool_calls"))
     return { kind: "stop", why: "discrepancy", cost: paid.cost };
   const finish = field(choice, "finish_reason");
-  if (finish === "content_filter") return { kind: "declined", cost: paid.cost };
+  if (finish === "content_filter" || field(message, "refusal")) return { kind: "declined", cost: paid.cost };
   if (finish !== "stop" || typeof text !== "string" || !text.trim())
     return { kind: "failed", again: true, cost: paid.cost };
   return { kind: "text", text, ...paid };

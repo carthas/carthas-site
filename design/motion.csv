@@ -2,7 +2,7 @@ motion,used_for,from,to,duration,curve,interruptible,reduced_motion
 tint,"Links, buttons and the theme switch under a pointer, a press or the keyboard focus",resting color,hover or pressed color; nothing moves or grows,motion.tint,motion.curve.out,yes,the color changes at once
 look-change,"Contact: the chat and the form changing places, and the delete question",opacity 1 and 0,"opacity 0 and 1, in the same place and at the same height",motion.look,motion.curve.out,yes,a cut
 message-in,"Contact: a new message, or the line that someone joined or left",opacity 0,"opacity 1, in its final place",motion.message,motion.curve.out,yes,a cut
-writing-dots,Contact: the AI agent is writing,three dots at opacity 0.35,"opacity 1 and back, each dot 200 ms after the one before; 4 rounds, then all rest at 1",motion.dots,motion.curve.soft,yes,three dots at rest
+writing-dots,Contact: the Carthas guide is writing,three dots at opacity 0.35,"opacity 1 and back, each dot 200 ms after the one before; 4 rounds, then all rest at 1",motion.dots,motion.curve.soft,yes,three dots at rest
 hall-pass,Home: the papers turn into the finished record,progress 0,progress 1; backward on scrolling up,motion.hall.pass,motion.curve.linear,yes,none: the still drawing
 hall-glide,Home: the papers follow the scroll,progress shown now,"progress of the scroll, by the gap times 1 - e^(-t / motion.hall.glide), at most one full pass in motion.hall.pass",motion.hall.glide,motion.curve.linear,yes,none: the still drawing
 hall-outlines,Home: the sheets stay as outlines,"opacity 0 and size 84% at 70% of progress, each sheet 5.4% later",opacity 0.3 and size 90%,motion.hall.pass,motion.curve.linear,yes,none: solid sheets in the still drawing

@@ -272,7 +272,7 @@ async function step(w: World, op: string) {
   const job = state && eligible(state, s.head.history, s.now);
   const needed = next.live && next.pending !== undefined && !next.online.includes("joined");
   if (job) assert.equal(job.turn, next.pending, "wrong pending turn");
-  assert.equal(!!job, needed, "missing or stale AI work");
+  assert.equal(!!job, needed, "missing or stale guide work");
   if (
     job &&
     !next.jobs.some(

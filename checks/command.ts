@@ -165,7 +165,7 @@ async function phones() {
 }
 
 async function waiting() {
-  // chat-service.md, Joining and leaving: shutting out the last phone hands no joined chat to the AI agent.
+  // chat-service.md, Joining and leaving: shutting out the last phone hands no joined chat to the Carthas guide.
   await request("/enable");
   const office = (await (await pairNamed("Office"))(0))!;
   await office.next("events");
@@ -188,8 +188,14 @@ async function waiting() {
 }
 
 async function manage() {
-  await says("site off", /closed for new visitors: the AI agent cannot answer now\. Your switch is off\.$/m);
-  await says("site on", /closed for new visitors: the AI agent cannot answer now\. Your switch is on\.$/m);
+  await says(
+    "site off",
+    /closed for new visitors: the Carthas guide cannot answer now\. Your switch is off\.$/m,
+  );
+  await says(
+    "site on",
+    /closed for new visitors: the Carthas guide cannot answer now\. Your switch is on\.$/m,
+  );
   await request("/enable");
   await says("chats", /^There are no chats\.$/m);
   const phone = (await (await pairNamed("Office"))(0))!;
@@ -243,6 +249,12 @@ async function manage() {
   // Nothing in between: the repeated run published no second deletion.
   assert.equal((await phone.next("events")).events[0].conversation, rest);
 
+  // UC-15: the wire sender stays ai-agent, but the author is the fixed guide on both sides.
+  await chatting("Help with work");
+  const next = (await phone.next("events")).events[0].conversation;
+  await request("/answer", { id: next, text: reply });
+  await says(`chats show ${next}`, /^Carthas guide, /m);
+
   await says("copies", /has not fetched a copy yet\.\nIts key is not let in yet/);
   await stops(
     "copies allow nonsense",
@@ -268,7 +280,13 @@ async function pages() {
   await request("/enable");
   const login = await pairPhone("plain");
   // The long chat has 263 messages plus the Join that allows it past 200 visible events.
-  await request("/populate", { key: visitorKey, visitor, phone: login.receipt.phone, ended: 90, events: 264 });
+  await request("/populate", {
+    key: visitorKey,
+    visitor,
+    phone: login.receipt.phone,
+    ended: 90,
+    events: 264,
+  });
   const all = (await says("chats", /live/)).trim().split("\n");
   assert.equal(new Set(all).size, 109);
   const list = all.filter((row) => row.endsWith("live"));

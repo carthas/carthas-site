@@ -27,7 +27,9 @@ test("AC-app-01: every example and shared label, including repeated and missing 
       if (maximum !== null) {
         const uses = template.split(`{${field}}`).length - 1;
         const room = Math.floor((maximum - Array.from(expected).length) / uses);
-        const padding = Array.from((values[field] + " ").repeat(room)).slice(0, room).join("");
+        const padding = Array.from((values[field] + " ").repeat(room))
+          .slice(0, room)
+          .join("");
         const full = { ...values, [field]: values[field] + padding };
         assert.doesNotThrow(() => words(key, full), key);
         assert.throws(() => words(key, { ...full, [field]: full[field] + "." }), /Too long/, key);
@@ -40,6 +42,10 @@ test("AC-app-01: every example and shared label, including repeated and missing 
 
 test("Privacy launch checks: distinguish both companies’ message retention from billing records", () => {
   const notice = words("privacy.statement.agent");
+  assert.match(notice, /current answers to OpenCode/);
+  assert.match(notice, /leave out the name and reply questions/);
+  assert.match(notice, /include your recent messages to them/);
+  assert.match(notice, /anywhere in the world/);
   assert.match(notice, /OpenCode says it does not store your messages/);
   assert.match(notice, /the company keeps no messages and does not use them to train the model\./);
   assert.match(notice, /OpenCode may keep records of use and billing\./);
@@ -48,7 +54,7 @@ test("Privacy launch checks: distinguish both companies’ message retention fro
 test("AC-app-01: zero and many take the other form, only one takes the singular", () => {
   for (const { key, values, expected } of examples) {
     if (typeof values.count !== "number" || values.count === 1) continue;
-    const singular = examples.find(row => row.key === key && row.values.count === 1)!;
+    const singular = examples.find((row) => row.key === key && row.values.count === 1)!;
     for (let count = 0; count <= 12_000; count++) {
       const digits = String(count).replace(/\B(?=(\d{3})+$)/g, ",");
       const phrase = count === 1 ? singular.expected : expected.replace(/[0-9,]+/, digits);
@@ -61,11 +67,11 @@ test("AC-app-01: zero and many take the other form, only one takes the singular"
 });
 
 test("AC-app-01: one substitution pass keeps plain text for mail and pages", () => {
-  const example = examples.find(row => row.key === "mail.form.body")!;
+  const example = examples.find((row) => row.key === "mail.form.body")!;
   const message = `${example.values.message} {name} $&`;
   const body = words(example.key, { ...example.values, message });
   assert.equal(body, `${example.expected} {name} $&`);
-  const { who } = examples.find(row => row.key === "contact.spoken.answer")!.values;
+  const { who } = examples.find((row) => row.key === "contact.spoken.answer")!.values;
   const answer = words("contact.spoken.answer", { who, text: body });
   assert.equal(answer, `${who}: ${body}`);
 });

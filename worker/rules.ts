@@ -16,7 +16,8 @@ import type {
 } from "../chat/generated/message_format.ts";
 import { day, expiring, minute, serial, type KV } from "./keys.ts";
 import type { Change, Deletion, Head, Pending, Survivor } from "./inventory.ts";
-import type { Answer, Memory } from "./agent/intake.ts";
+import { withdraws } from "./agent/contact.ts";
+import { fresh, identity, sources, type Memory } from "./agent/guide.ts";
 import type { Notice } from "./mail.ts";
 
 export type RecordState = {
@@ -27,8 +28,7 @@ export type RecordState = {
   recent: number[];
   answers: number[];
   human: boolean;
-  // What the AI agent needs to know about its own earlier turns.
-  agent?: Memory & { person?: boolean };
+  agent?: Memory;
   // The visitor's turn that the last summary, or the notice of a missing one, covers.
   covered?: number;
   summaryEvent?: number;
@@ -185,7 +185,7 @@ export class Store {
   }
   accepts(state: RecordState | undefined, sender: Traffic | undefined, availability: Availability) {
     if (state?.chat.answered_by === "answerer" && active(state, this.now)) return true;
-    // A chat too large for the model can accumulate messages without a single answer.
+    // Keep the history bounded even if messages outpace replies.
     if (state?.chat.answered_by === "ai-agent" && state.local >= 200) return false;
     if (availability !== "ready" || (state && within(state.answers, this.now, day).length >= 40))
       return false;
@@ -218,6 +218,15 @@ export class Store {
     this.emitted.push(e);
     return e;
   }
+  private removeDestination(state: RecordState) {
+    const previous = state.chat.summary;
+    if (!previous || !(previous.phone || previous.email)) return;
+    delete previous.email;
+    delete previous.phone;
+    delete previous.reply_by;
+    previous.version++;
+    this.append(state, "summary", { summary: previous });
+  }
   private message(state: RecordState, by: Message["by"], id: string, text: string) {
     const c = state.chat,
       root = detail(c.id),
@@ -225,8 +234,15 @@ export class Store {
     const message = { n, by, text, id, at: this.now };
     c.last_message_at = this.now;
     c.waiting = by === "visitor";
+    const withdrawn = by === "visitor" && state.agent?.answers[19] && withdraws(text);
+    if (withdrawn) state.agent!.answers[19] = null;
     if (by === "visitor") {
       state.turn = n;
+      // A message to a person must not become an answer to a pending question on Leave.
+      if (c.answered_by === "answerer") {
+        const agent = (state.agent ??= fresh());
+        agent.joined = [...(agent.joined ?? []), id].slice(-12);
+      }
       this.kv.delete(dueKey(c.id));
     }
     if (by === "answerer") state.human = true;
@@ -235,6 +251,7 @@ export class Store {
     this.kv.put(searchKey(this.now, c.id, n), { id: c.id, n });
     if (c.status === "live") this.kv.put(live(c.id), this.now + 10 * minute);
     this.append(state, "message", { message, waiting: c.waiting });
+    if (withdrawn) this.removeDestination(state);
     if (by === "answerer" && c.summary?.reply_by !== undefined) {
       delete c.summary.reply_by;
       ++c.summary.version;
@@ -310,7 +327,7 @@ export class Store {
     for (const [key, until] of [...this.kv.list<number>({ prefix: "live/" })])
       if (until <= this.now) this.end(key.slice(5));
   }
-  answer(job: Job, id: string, text: string, turn?: Omit<Answer, "text">) {
+  answer(job: Job, id: string, text: string, turn?: Memory) {
     const s = this.state(job.id);
     const expected = s && eligible(s, this.head.history, this.now);
     if (
@@ -325,22 +342,13 @@ export class Store {
     const times = within(s.answers, this.now, day);
     if (times.length >= 40) return false;
     s.answers = [...times, this.now];
-    const agent = { ...s.agent };
     if (turn) {
-      if (turn.person && !agent.person) this.append(s, "wants-person");
-      agent.person ||= turn.person;
-      agent.billed = turn.billed ?? agent.billed;
-      // The person alert above can consume an event number. Only the private
-      // state carries the marker, never the message shared with either client.
-      const n = this.last + 1;
-      (agent.marks ??= {})[n] = turn.mark;
-      if (turn.mark === "RECAP") agent.recap = n;
-      if (turn.mark === "CONFIRMED") agent.confirmed = n;
-      s.agent = agent;
+      if (turn.person && !s.agent?.person) this.append(s, "wants-person");
+      if (s.agent?.answers[19] !== turn.answers[19]) this.removeDestination(s);
+      s.agent = turn;
     }
     this.message(s, "ai-agent", id, text);
-    if (turn?.over) this.end(job.id);
-    else if (turn?.mark === "CONFIRMED") this.summaryDue(s);
+    if (turn?.confirmed) this.end(job.id);
     return true;
   }
   summary(job: Job, value: Summary) {
@@ -353,13 +361,13 @@ export class Store {
       (s.chat.summary?.version ?? 0) + 1 !== value.version
     )
       return false;
-    const messages = this.kv.list<Message>({ prefix: `${detail(job.id)}message/` });
-    const visitors = new Map<string, string>();
-    for (const [, m] of messages) if (m.by === "visitor") visitors.set(m.id, m.text);
-    const summary = { ...value, facts: value.facts.filter((f) => visitors.has(f.message_id)).slice(0, 12) };
+    const visitors = this.lines(job.id).filter((m) => m.by === "visitor");
+    const ids = new Set(sources(visitors, s.agent).map((m) => m.id));
+    const destination = identity(visitors, s.agent);
+    const summary = { ...value, facts: value.facts.filter((f) => ids.has(f.message_id)).slice(0, 12) };
     for (const field of ["email", "phone"] as const) {
       const v = value[field];
-      if (!v || ![...visitors.values()].some((text) => text.includes(v))) delete summary[field];
+      if (!v || v !== destination[field]) delete summary[field];
     }
     if (s.human || !(summary.phone || summary.email)) delete summary.reply_by;
     delete summary.replied_at;
@@ -468,7 +476,6 @@ export class Store {
     this.kv.delete(live(c.id));
     this.kv.delete(`turn/${c.id}`);
     this.kv.delete(dueKey(c.id));
-    this.kv.delete(`answering/${c.id}`);
     if (!keep) this.kv.delete(`outbox/summary/${c.id}`);
     this.kv.delete(position(c));
     let startAfter: string | undefined;

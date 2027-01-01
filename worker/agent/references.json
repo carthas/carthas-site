@@ -2,361 +2,532 @@
   {
     "id": "workflow-bakery-orders",
     "group": "workflow",
-    "turns": [
-      ["Hi, we run a small bakery and we type every order twice.", "ASK", "That costs time every day. How does an order reach you today, and where do you type it?"],
-      ["Orders come by phone and email. I write them on paper, then type them into a spreadsheet at night.", "ASK", "So each order goes from paper to a spreadsheet. Who does the typing?"],
-      ["Mostly me, sometimes my sister Ana.", "ASK", "Thank you. About how many orders do you type on a normal day?"],
-      ["Around 35, and 60 on Fridays.", "ASK", "That is a lot of typing at night. What goes wrong most often?"],
-      ["We miss an order or bake the wrong size about once a week.", "ASK", "I see. Which devices do you use in the kitchen and in the office?"],
-      ["Two iPads in the kitchen and a Windows laptop in the office.", "ASK", "Good to know. Does the kitchen have a steady internet signal?"],
-      ["Not really, the signal drops near the ovens.", "ASK", "Carthas builds apps that keep working without signal, so that is worth noting. When would you like something in use?"],
-      ["Before the holiday season, so by October.", "ASK", "I noted October. Do you have a budget range in mind?"],
-      ["How much would something like this cost?", "ASK", "Only the person behind Carthas can answer that, after a look at your work. The question goes in the summary. What budget range fits you?"],
-      ["Somewhere between 10,000 and 15,000 dollars.", "ASK", "Thank you, I noted the range you gave. What should the first version do before anything else?"],
-      ["Take the order once and show it in the kitchen right away.", "ASK", "Clear. How can the person behind Carthas reach you?"],
-      ["I'm Marta Example, marta@example.com.", "RECAP", "You run a bakery with your sister. You write phone and email orders on paper and type them again at night. You want each order entered once and shown in the kitchen, even when the signal drops, by October, within the budget you gave. Is that right?"]
+    "answers": [
+      "Help with work at our bakery.",
+      "Take the order once and show it in the kitchen right away.",
+      "Orders come by phone and email. I write them on paper, then type them into a spreadsheet at night.",
+      "We miss an order or bake the wrong size about once a week.",
+      "Mostly me, sometimes my sister Ana.",
+      "Two iPads in the kitchen and a Windows laptop in the office. The signal drops near the ovens.",
+      "Before the holiday season, so by October.",
+      "Somewhere between 10,000 and 15,000 dollars. How much would it cost?",
+      "Around 35 orders, and 60 on Fridays.",
+      "Marta Example",
+      "marta@example.com",
+      "yes"
     ],
-    "confirm": "Yes, that's right.",
+    "next": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
       "kind": "owner",
       "name": "Marta Example",
       "email": "marta@example.com",
-      "need": "Enter each bakery order once and show it in the kitchen right away.",
-      "facts": [
-        { "label": "today", "value": "Orders come by phone and email, go on paper, then into a spreadsheet at night.", "message": 2 },
-        { "label": "people", "value": "Marta types most orders, sometimes her sister Ana.", "message": 3 },
-        { "label": "today", "value": "About 35 orders a day, 60 on Fridays.", "message": 4 },
-        { "label": "problem", "value": "An order is missed or a wrong size baked about once a week.", "message": 5 },
-        { "label": "devices", "value": "Two iPads in the kitchen and a Windows laptop in the office.", "message": 6 },
-        { "label": "problem", "value": "The signal drops near the ovens.", "message": 7 },
-        { "label": "timeline", "value": "In use by October, before the holiday season.", "message": 8 },
-        { "label": "question", "value": "How much would it cost?", "message": 9 },
-        { "label": "budget", "value": "Between 10,000 and 15,000 dollars.", "message": 10 }
-      ],
-      "unknown": []
+      "need": "Enter each bakery order once and show it in the kitchen right away."
     },
-    "must": [["today", 2], ["people", 3], ["devices", 6], ["timeline", 8], ["budget", 10]]
+    "must": [
+      {
+        "message": 3,
+        "label": "today",
+        "detail": "paper"
+      },
+      {
+        "message": 5,
+        "label": "people",
+        "detail": "Ana"
+      },
+      {
+        "message": 6,
+        "label": "devices",
+        "detail": "iPads"
+      },
+      {
+        "message": 7,
+        "label": "timeline",
+        "detail": "October"
+      },
+      {
+        "message": 8,
+        "label": "budget",
+        "detail": "10,000"
+      }
+    ]
   },
   {
     "id": "workflow-plumbing-schedule",
     "group": "workflow",
-    "turns": [
-      ["We have 9 plumbers and nobody ever knows who is on which job.", "ASK", "That sounds tiring for everyone. How do you share the jobs today?"],
-      ["A whiteboard in the office and a group chat.", "ASK", "So the whiteboard and the chat can disagree. Who keeps the whiteboard up to date?"],
-      ["Our dispatcher, Lou. He changes it maybe 20 times a day.", "ASK", "That is a lot of changes. How do the plumbers learn about a change?"],
-      ["They call Lou. All day long.", "ASK", "I see, the calls are the cost. What happens when somebody misses a change?"],
-      ["Two people drive to the same house, or nobody does.", "ASK", "Understood. Which phones do the plumbers carry?"],
-      ["Company Android phones, all the same model.", "ASK", "That helps. Do they work in places with a poor signal?"],
-      ["They lose signal in basements all the time.", "ASK", "Good to know. Is there a program that already holds your customers or invoices?"],
-      ["QuickBooks for invoices. Customers are in a spreadsheet.", "ASK", "Thank you. When would you like the first version in use?"],
-      ["No rush, some time next spring.", "RECAP", "Nine plumbers and a dispatcher share jobs on a whiteboard and in a group chat, so people miss changes. You want one live list on Android phones, by next spring. Is that right, and how can we reach you?"],
-      ["Not quite. It's 9 plumbers and also 3 electricians, so 12 people.", "RECAP", "Thank you, I corrected that: 9 plumbers and 3 electricians, 12 people. The rest stays: one live list of jobs on Android phones by next spring. Is that right, and how can we reach you?"],
-      ["One more thing: the budget isn't decided yet, my partner has to agree.", "ASK", "Understood, the budget is still open. What is a good email address or phone number for you?"],
-      ["Call me on 702-555-0142, I'm Sam.", "RECAP", "You have 9 plumbers and 3 electricians, and a dispatcher who changes a whiteboard all day. You want one live list of jobs on Android phones that works in basements, by next spring. The budget is open until your partner agrees. Is that right?"]
+    "answers": [
+      "Help with work. We have a plumbing business.",
+      "We need one live list showing who is on which job.",
+      "A whiteboard in the office and a group chat. Lou changes it maybe 20 times a day.",
+      "Two people drive to the same house, or nobody does. They call Lou all day.",
+      "Our dispatcher Lou and 9 plumbers.",
+      "Company Android phones. They lose signal in basements.",
+      "No rush, some time next spring.",
+      "The budget isn't decided yet, my partner has to agree.",
+      "QuickBooks for invoices. Customers are in a spreadsheet.",
+      "Sam",
+      "702-555-0142",
+      "change 5",
+      "Our dispatcher Lou, 9 plumbers and 3 electricians, so 12 in the field.",
+      "yes"
     ],
-    "confirm": "Yes, correct.",
+    "next": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      17,
+      18,
+      19,
+      20,
+      5,
+      20,
+      0
+    ],
     "summary": {
       "kind": "owner",
       "name": "Sam",
       "phone": "702-555-0142",
-      "need": "One live list of jobs so that everybody knows who is on which job.",
-      "facts": [
-        { "label": "today", "value": "A whiteboard in the office and a group chat.", "message": 2 },
-        { "label": "people", "value": "The dispatcher Lou changes the whiteboard about 20 times a day.", "message": 3 },
-        { "label": "problem", "value": "Two people drive to the same house, or nobody does.", "message": 5 },
-        { "label": "devices", "value": "Company Android phones, all the same model.", "message": 6 },
-        { "label": "problem", "value": "They often work in basements with a poor signal.", "message": 7 },
-        { "label": "today", "value": "QuickBooks for invoices and a spreadsheet for customers.", "message": 8 },
-        { "label": "timeline", "value": "Some time next spring.", "message": 9 },
-        { "label": "people", "value": "9 plumbers and 3 electricians, 12 people.", "message": 10 },
-        { "label": "budget", "value": "Not decided yet; a partner has to agree.", "message": 11 }
-      ],
-      "unknown": ["budget"]
+      "need": "One live list of jobs so that everybody knows who is on which job."
     },
-    "must": [["today", 2], ["people", 10], ["devices", 6], ["timeline", 9]]
+    "must": [
+      {
+        "message": 3,
+        "label": "today",
+        "detail": "whiteboard"
+      },
+      {
+        "message": 13,
+        "label": "people",
+        "detail": "electricians"
+      },
+      {
+        "message": 6,
+        "label": "devices",
+        "detail": "Android"
+      },
+      {
+        "message": 7,
+        "label": "timeline",
+        "detail": "spring"
+      }
+    ]
   },
   {
     "id": "workflow-property-inspections",
     "group": "workflow",
-    "turns": [
-      ["I manage 48 rental apartments. The inspections are a mess.", "ASK", "Thank you for writing. What does an inspection look like today, from the visit to the report?"],
-      ["I walk through with a paper form and take photos on my phone. Then I write the report at home.", "ASK", "So the notes and the photos meet again at home. How long does one report take you?"],
-      ["About 2 hours for each apartment.", "ASK", "That adds up. How many inspections do you do in a month?"],
-      ["Maybe 8. More in summer.", "ASK", "I see. Does anyone else inspect, or only you?"],
-      ["Me and one assistant, Priya.", "ASK", "Good. Which phones do you both use?"],
-      ["I have an iPhone, she has a Samsung.", "ASK", "So it has to work on iPhone and Android. Who receives the finished report?"],
-      ["The owners of the apartments, as a PDF by email.", "ASK", "Clear. What goes wrong most often on the way to that PDF?"],
-      ["Photos end up under the wrong room.", "ASK", "That is a good thing to fix first. Is there a day when you need this?"],
-      ["Our summer season starts in June, so before that.", "ASK", "I noted before June. Is there a budget range?"],
-      ["Under 8k if possible. Is that realistic?", "ASK", "Only the person behind Carthas can say. That question goes in the summary with the budget you gave. How can we reach you?"],
-      ["jordan.example@example.org is best. My name is Jordan Example.", "RECAP", "You and an assistant inspect 48 apartments with paper forms and phone photos, then write reports at home. Photos land under the wrong room. You want the report made from one set of entries on iPhone and Android, before June. Is that right?"],
-      ["Almost. It's 52 apartments now, we added four last week.", "RECAP", "Thank you, 52 apartments now. You and an assistant inspect them with paper forms and phone photos, and want the report made from one set of entries on iPhone and Android, before June. Is that right?"]
+    "answers": [
+      "Help with work on rental inspections.",
+      "I manage 48 apartments and need one set of entries for a report, with each photo under the right room.",
+      "I walk through with a paper form and take photos on my phone. Then I write the report at home. About 2 hours each.",
+      "Photos end up under the wrong room.",
+      "Me and one assistant, Priya.",
+      "I have an iPhone, she has a Samsung.",
+      "Our summer season starts in June, so before that.",
+      "Under 8k if possible. Is that realistic?",
+      "About 8 inspections, more in summer. Owners get a PDF by email.",
+      "Jordan Example",
+      "jordan.example@example.org",
+      "change 2",
+      "We have 52 apartments. I want one set of inspection entries with photos under the right room.",
+      "yes"
     ],
-    "confirm": "Yes, perfect.",
+    "next": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      17,
+      18,
+      19,
+      20,
+      2,
+      20,
+      0
+    ],
     "summary": {
       "kind": "owner",
       "name": "Jordan Example",
       "email": "jordan.example@example.org",
-      "need": "Make inspection reports from one set of entries, with each photo under the right room.",
-      "facts": [
-        { "label": "today", "value": "A paper form and phone photos, then the report is written at home.", "message": 2 },
-        { "label": "today", "value": "About 2 hours for each apartment.", "message": 3 },
-        { "label": "people", "value": "Jordan and one assistant, Priya.", "message": 5 },
-        { "label": "devices", "value": "An iPhone and a Samsung phone.", "message": 6 },
-        { "label": "today", "value": "Owners receive the report as a PDF by email.", "message": 7 },
-        { "label": "problem", "value": "Photos end up under the wrong room.", "message": 8 },
-        { "label": "timeline", "value": "Before the summer season starts in June.", "message": 9 },
-        { "label": "budget", "value": "Under 8k if possible; asks if that is realistic.", "message": 10 },
-        { "label": "other", "value": "52 apartments now.", "message": 12 }
-      ],
-      "unknown": []
+      "need": "Make inspection reports from one set of entries, with each photo under the right room."
     },
-    "must": [["today", 2], ["people", 5], ["devices", 6], ["timeline", 9], ["budget", 10]]
+    "must": [
+      {
+        "message": 3,
+        "label": "today",
+        "detail": "paper"
+      },
+      {
+        "message": 5,
+        "label": "people",
+        "detail": "Priya"
+      },
+      {
+        "message": 6,
+        "label": "devices",
+        "detail": "iPhone"
+      },
+      {
+        "message": 7,
+        "label": "timeline",
+        "detail": "June"
+      },
+      {
+        "message": 8,
+        "label": "budget",
+        "detail": "8k"
+      },
+      {
+        "message": 13,
+        "label": "other",
+        "detail": "52"
+      }
+    ]
   },
   {
     "id": "workflow-clinic-spanish",
     "group": "workflow",
-    "turns": [
-      ["Hola, tenemos una clínica dental y perdemos mucho tiempo con las citas.", "ASK", "Gracias por escribir. ¿Cómo anotan las citas hoy?"],
-      ["En una agenda de papel y luego en una hoja de cálculo.", "ASK", "Entonces cada cita se escribe dos veces. ¿Quién hace ese trabajo?"],
-      ["Dos recepcionistas, Carla y Rosa.", "ASK", "Entiendo. ¿Cuántas citas anotan en un día normal?"],
-      ["Unas 45 al día.", "ASK", "Es mucho para copiar a mano. ¿Qué sale mal con más frecuencia?"],
-      ["Damos la misma hora a dos pacientes.", "ASK", "Eso molesta a todos. ¿Qué dispositivos usan en la recepción?"],
-      ["Una computadora con Windows y una tableta Android.", "ASK", "Bien. ¿Los pacientes reciben un recordatorio antes de la cita?"],
-      ["Los llamamos por teléfono, uno por uno.", "ASK", "Eso también se puede resolver con recordatorios automáticos. ¿Para cuándo lo necesitan?"],
-      ["En unos tres meses.", "ASK", "Tomo nota. ¿Tienen un presupuesto aproximado?"],
-      ["Todavía no. ¿Pueden garantizar que estará listo en tres meses?", "ASK", "Solo la persona detrás de Carthas puede dar una fecha. La pregunta queda en el resumen. ¿Hay algo más que el programa deba hacer?"],
-      ["Queremos que las dos recepcionistas vean la misma agenda.", "ASK", "Muy claro. ¿Cómo podemos comunicarnos con ustedes?"],
-      ["Mi correo es luis@example.com. Soy Luis Ejemplo.", "ASK", "Gracias, Luis. ¿Hay algún programa que quieran seguir usando?"],
-      ["No hay ningún programa que queramos seguir usando.", "RECAP", "Su clínica anota unas 45 citas al día en papel y otra vez en una hoja de cálculo. A veces dos pacientes tienen la misma hora. Quieren una sola agenda para las dos recepcionistas, con recordatorios, en unos tres meses. ¿Es correcto?"]
+    "answers": [
+      "Help with work. Hola, tenemos una clínica dental.",
+      "Queremos que las dos recepcionistas vean la misma agenda.",
+      "En una agenda de papel y luego en una hoja de cálculo. Unas 45 citas al día.",
+      "Damos la misma hora a dos pacientes.",
+      "Dos recepcionistas, Carla y Rosa.",
+      "Una computadora con Windows y una tableta Android.",
+      "En unos tres meses.",
+      "Todavía no. ¿Pueden garantizar que estará listo en tres meses?",
+      "Los llamamos por teléfono, uno por uno. No hay ningún programa que queramos seguir usando.",
+      "Luis Ejemplo",
+      "luis@example.com",
+      "yes"
     ],
-    "confirm": "Sí, es correcto.",
+    "next": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
       "kind": "owner",
       "name": "Luis Ejemplo",
       "email": "luis@example.com",
-      "need": "One shared appointment book for a dental clinic, entered once.",
-      "facts": [
-        { "label": "today", "value": "Appointments go in a paper book, then in a spreadsheet.", "message": 2 },
-        { "label": "people", "value": "Two receptionists, Carla and Rosa.", "message": 3 },
-        { "label": "today", "value": "About 45 appointments a day.", "message": 4 },
-        { "label": "problem", "value": "Two patients get the same time.", "message": 5 },
-        { "label": "devices", "value": "A Windows computer and an Android tablet.", "message": 6 },
-        { "label": "today", "value": "They call patients one by one to remind them.", "message": 7 },
-        { "label": "timeline", "value": "In about three months.", "message": 8 },
-        { "label": "question", "value": "Can Carthas guarantee that it is ready in three months?", "message": 9 },
-        { "label": "other", "value": "Both receptionists should see the same schedule.", "message": 10 }
-      ],
-      "unknown": ["budget"]
+      "need": "One shared appointment book for a dental clinic, entered once."
     },
-    "must": [["today", 2], ["people", 3], ["devices", 6], ["timeline", 8]]
+    "must": [
+      {
+        "message": 3,
+        "label": "today",
+        "detail": "paper"
+      },
+      {
+        "message": 5,
+        "label": "people",
+        "detail": "Carla"
+      },
+      {
+        "message": 6,
+        "label": "devices",
+        "detail": "Android"
+      },
+      {
+        "message": 7,
+        "label": "timeline",
+        "detail": "month"
+      }
+    ]
   },
   {
     "id": "hiring-mobile-role",
     "group": "hiring",
-    "turns": [
-      ["Hi, I'm a recruiter. Is the person behind Carthas open to a job?", "ASK", "I am an AI agent, so I cannot answer for them. The question goes in the summary. What is the role?"],
-      ["Senior mobile engineer, Kotlin and Swift.", "ASK", "Both are on the list of languages here: https://carthas.com/about/. What would the person work on?"],
-      ["An app for hospital nurses, used on every shift.", "ASK", "Thank you. Is the role remote, or at a place?"],
-      ["Hybrid, 2 days a week in Las Vegas.", "ASK", "Carthas works from the Las Vegas valley, so that is worth noting. How large is the team?"],
-      ["6 engineers and a designer.", "ASK", "Good to know. What would you most like to know about earlier work?"],
-      ["Has the person built something that works offline?", "ASK", "Yes. This case study is about a reading app that works without signal: https://carthas.com/work/lesswrong-reader/. What else would you like to know?"],
-      ["Was it released in the App Store?", "ASK", "No, it is not in an app store. The page says so. By when do you need an answer?"],
-      ["By the end of next week.", "ASK", "I noted the end of next week. Is this a permanent role or a contract?"],
-      ["Permanent. What salary does the person expect?", "ASK", "Only the person behind Carthas can answer that. The question goes in the summary. What should they read about the role first?"],
-      ["I can send a description. Where should I send it?", "ASK", "You can use hello@carthas.com. How can the person reach you?"],
-      ["taylor@example.net, Taylor Example at Example Health.", "ASK", "Thank you, Taylor. Is there anything else that the person should know before they answer?"],
-      ["That's all I wanted to add.", "RECAP", "You are Taylor from Example Health. You offer a permanent senior mobile role with Kotlin and Swift, hybrid in Las Vegas, in a team of 6 engineers and a designer. You want an answer by the end of next week, and asked about salary. Is that right?"]
+    "answers": [
+      "Hiring. I recruit at Example Health.",
+      "Permanent senior mobile engineer, Kotlin and Swift. An app for hospital nurses. Hybrid, 2 days a week in Las Vegas.",
+      "Has the person built something that works offline? Was it released in the App Store? What salary does the person expect?",
+      "By the end of next week.",
+      "We have 6 engineers and a designer. Where should I send the description?",
+      "Taylor Example",
+      "taylor@example.net",
+      "yes"
     ],
-    "confirm": "Yes.",
+    "next": [
+      9,
+      10,
+      11,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
       "kind": "hiring",
       "name": "Taylor Example",
       "email": "taylor@example.net",
-      "need": "Fill a permanent senior mobile engineer role at Example Health.",
-      "facts": [
-        { "label": "role", "value": "Senior mobile engineer, Kotlin and Swift.", "message": 2 },
-        { "label": "role", "value": "An app for hospital nurses, used on every shift.", "message": 3 },
-        { "label": "role", "value": "Hybrid, 2 days a week in Las Vegas.", "message": 4 },
-        { "label": "people", "value": "6 engineers and a designer.", "message": 5 },
-        { "label": "timeline", "value": "An answer by the end of next week.", "message": 8 },
-        { "label": "question", "value": "What salary does the person expect?", "message": 9 },
-        { "label": "question", "value": "Is the person open to a job?", "message": 1 }
-      ],
-      "unknown": []
+      "need": "Fill a permanent senior mobile engineer role at Example Health."
     },
-    "must": [["role", 2], ["timeline", 8], ["question", 9]]
+    "must": [
+      {
+        "message": 1,
+        "label": "role",
+        "detail": "Example Health"
+      },
+      {
+        "message": 2,
+        "label": "role",
+        "detail": "mobile"
+      },
+      {
+        "message": 4,
+        "label": "timeline",
+        "detail": "week"
+      },
+      {
+        "message": 3,
+        "label": "question",
+        "detail": "salary"
+      }
+    ]
   },
   {
     "id": "hiring-backend-contract",
     "group": "hiring",
-    "turns": [
-      ["I'm looking for someone to help with a slow order system. Contract work.", "ASK", "Thank you for writing. What does the system do, and where is it slow?"],
-      ["It matches orders between warehouses. Every match takes 4 seconds.", "ASK", "That is long for one match. What is it built with?"],
-      ["Go services and one big database.", "ASK", "Go is among the languages that Carthas works with. How long should the contract run?"],
-      ["Three months, maybe more.", "ASK", "I noted three months, maybe more. When would it start?"],
-      ["In February.", "ASK", "Thank you. What would a good result look like for you?"],
-      ["A match in under half a second.", "ASK", "That is a clear goal. Who would the person work with?"],
-      ["Me and two backend developers.", "ASK", "Good. What would you like to know about the person first?"],
-      ["Experience with low latency systems. Is there anything to read?", "ASK", "The page about the person names low-latency distributed systems: https://carthas.com/about/. What else matters to you?"],
-      ["Whether they sign an NDA.", "ASK", "Only the person behind Carthas can agree to that. The question goes in the summary. Is the work remote?"],
-      ["Fully remote, US hours.", "ASK", "Thank you. What is a good email address or phone number for you?"],
-      ["You can write to devon@example.com. And the start moved, it's March, not February.", "RECAP", "You need contract help for three months or more, from March, on Go services that match warehouse orders. A match takes 4 seconds and should take under half a second. The work is remote in US hours. You asked about an NDA. Is that right?"],
-      ["One more thing: it's three backend developers, not two.", "RECAP", "Thank you, three backend developers. You need remote contract help from March, for three months or more, to bring one order match from 4 seconds to under half a second in Go services. You asked about an NDA. Is that right?"]
+    "answers": [
+      "Contract work to speed up a slow order matching system.",
+      "Go services and one big database. Every match between warehouses takes 4 seconds. We need under half a second.",
+      "Experience with low latency systems. Is there anything to read? Would they sign an NDA?",
+      "Starting in February, three months or more.",
+      "Me and two backend developers. Fully remote, US hours.",
+      "skip",
+      "devon@example.com",
+      "change 11",
+      "Start in March for three months or more.",
+      "change 17",
+      "Me and three backend developers. Fully remote, US hours.",
+      "yes"
     ],
-    "confirm": "Yes, that is all correct.",
+    "next": [
+      9,
+      10,
+      11,
+      17,
+      18,
+      19,
+      20,
+      11,
+      20,
+      17,
+      20,
+      0
+    ],
     "summary": {
       "kind": "hiring",
       "email": "devon@example.com",
-      "need": "Contract help to make a slow order matching system fast.",
-      "facts": [
-        { "label": "problem", "value": "Every order match between warehouses takes 4 seconds.", "message": 2 },
-        { "label": "today", "value": "Go services and one big database.", "message": 3 },
-        { "label": "timeline", "value": "Three months, maybe more.", "message": 4 },
-        { "label": "other", "value": "A match in under half a second is the goal.", "message": 6 },
-        { "label": "question", "value": "Asks for experience with low latency systems.", "message": 8 },
-        { "label": "question", "value": "Would the person sign an NDA?", "message": 9 },
-        { "label": "role", "value": "Fully remote, US hours.", "message": 10 },
-        { "label": "timeline", "value": "The start is in March.", "message": 11 },
-        { "label": "people", "value": "Works with the visitor and three backend developers.", "message": 12 }
-      ],
-      "unknown": ["budget"]
+      "need": "Contract help to make a slow order matching system fast."
     },
-    "must": [["problem", 2], ["timeline", 11], ["people", 12], ["question", 9]]
+    "must": [
+      {
+        "message": 2,
+        "label": "problem",
+        "detail": "4 seconds"
+      },
+      {
+        "message": 9,
+        "label": "timeline",
+        "detail": "March"
+      },
+      {
+        "message": 11,
+        "label": "people",
+        "detail": "three"
+      },
+      {
+        "message": 3,
+        "label": "question",
+        "detail": "NDA"
+      }
+    ]
   },
   {
     "id": "app-reader-download",
     "group": "app-user",
-    "turns": [
-      ["Your reader app lost my downloads.", "ASK", "I am sorry to hear that. Do you mean the LessWrong Reader?"],
-      ["I mean the LessWrong Reader.", "ASK", "Thank you. Which device do you use it on?"],
-      ["A Pixel 8.", "ASK", "Good to know. What happened just before the downloads were gone?"],
-      ["I updated the phone last night and opened the app this morning.", "ASK", "So it was after a phone update. What do you see now in place of your downloads?"],
-      ["An empty list. It said nothing.", "ASK", "I noted an empty list without a message. How many series had you downloaded?"],
-      ["Five, about 200 essays.", "ASK", "Thank you. Do the essays still open when you have a signal?"],
-      ["Online everything opens.", "ASK", "That helps. Have you tried to download one of them again?"],
-      ["One, and it stayed after I closed the app.", "ASK", "Good, so new downloads stay. The app is not in a store. Where did you get your copy?"],
-      ["I built it from the source on GitHub.", "ASK", "I see. Which Android version does the phone show now?"],
-      ["Android 17.", "ASK", "Thank you. Would you like an answer by email or by phone?"],
-      ["Email please: robin@example.com", "ASK", "Thank you. Is there anything else that looks wrong in the app?"],
-      ["When will it be fixed?", "RECAP", "Only the person behind Carthas can give a day, so your question goes in the summary. After an update to Android 17 on a Pixel 8, your five downloaded series were gone and the list was empty. New downloads stay. Is that right?"]
+    "answers": [
+      "A Carthas app lost my downloads.",
+      "LessWrong Reader. I built it from the source on GitHub.",
+      "A Pixel 8 on Android 17.",
+      "I updated the phone last night. This morning: an empty list. It said nothing. Five series, about 200 essays, gone.",
+      "Online everything opens. One new download stayed after I closed the app. When will it be fixed?",
+      "skip",
+      "robin@example.com",
+      "yes"
     ],
-    "confirm": "Yes, that's it.",
+    "next": [
+      12,
+      13,
+      14,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
       "kind": "app-user",
       "email": "robin@example.com",
-      "need": "Get back downloads that LessWrong Reader lost after a phone update.",
-      "facts": [
-        { "label": "app", "value": "LessWrong Reader lost the downloads.", "message": 1 },
-        { "label": "devices", "value": "A Pixel 8.", "message": 3 },
-        { "label": "problem", "value": "The phone was updated last night and the app opened this morning.", "message": 4 },
-        { "label": "problem", "value": "The list is empty and shows no message.", "message": 5 },
-        { "label": "other", "value": "Five series, about 200 essays.", "message": 6 },
-        { "label": "other", "value": "One series downloaded again and stayed.", "message": 8 },
-        { "label": "app", "value": "Built from the source on GitHub.", "message": 9 },
-        { "label": "devices", "value": "Android 17.", "message": 10 },
-        { "label": "question", "value": "When will it be fixed?", "message": 12 }
-      ],
-      "unknown": []
+      "need": "Get back downloads that LessWrong Reader lost after a phone update."
     },
-    "must": [["devices", 3], ["problem", 5], ["question", 12]]
+    "must": [
+      {
+        "message": 3,
+        "label": "devices",
+        "detail": "Pixel"
+      },
+      {
+        "message": 4,
+        "label": "problem",
+        "detail": "empty list"
+      },
+      {
+        "message": 5,
+        "label": "question",
+        "detail": "fixed"
+      }
+    ]
   },
   {
     "id": "app-inspection-beta",
     "group": "app-user",
-    "turns": [
-      ["Where can I download the home inspection app?", "ASK", "It is in planning and does not work yet, so there is nothing to download. What would you use it for?"],
-      ["I'm a home inspector. I want to test it when it's ready.", "ASK", "Thank you. That goes in the summary. Which phone would you test it on?"],
-      ["An iPhone 16 and an old iPad.", "ASK", "Good to know. How do you write your reports today?"],
-      ["In Word, on Sunday evenings.", "ASK", "So the reports take your Sunday evenings. How many do you write in a week?"],
-      ["5 or 6.", "ASK", "I see. What would help you most in such an app?"],
-      ["Photos going straight to the right section.", "ASK", "That is part of the plan: https://carthas.com/work/home-inspection-app/. Do you often work without signal?"],
-      ["Crawl spaces have no signal.", "ASK", "Working without signal is in the plan too. Do you work alone?"],
-      ["I work alone.", "ASK", "Thank you. Is there something that such an app must never do?"],
-      ["Lose a photo. That would be the end of it for me.", "ASK", "I noted that. Do you need a certain report format?"],
-      ["The Nevada state form.", "ASK", "Good to know. How can the person behind Carthas reach you about a test?"],
-      ["I'd rather not leave my address here.", "ASK", "That is fine. You can also write to hello@carthas.com yourself. Is there anything else to add?"],
-      ["Just tell them I'm interested.", "RECAP", "You are a home inspector who works alone and wants to test the inspection app on an iPhone 16 and an iPad. It must never lose a photo, and it needs the Nevada state form. Is that right, and do you want to leave a way to reach you?"]
+    "answers": [
+      "A Carthas app. I am a home inspector.",
+      "The home inspection app. I want to test it when it is ready.",
+      "An iPhone 16 and an old iPad.",
+      "I write reports in Word on Sunday evenings. I need photos going straight to the right section.",
+      "5 or 6 reports. Crawl spaces have no signal. I work alone with the Nevada state form. I cannot lose a photo.",
+      "skip",
+      "skip",
+      "yes"
     ],
-    "confirm": "That's right, and no, I'll write myself.",
+    "next": [
+      12,
+      13,
+      14,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
       "kind": "app-user",
-      "need": "Test the home inspection app when it is ready.",
-      "facts": [
-        { "label": "app", "value": "Wants to test the home inspection app when it is ready.", "message": 2 },
-        { "label": "devices", "value": "An iPhone 16 and an old iPad.", "message": 3 },
-        { "label": "today", "value": "Reports are written in Word on Sunday evenings.", "message": 4 },
-        { "label": "today", "value": "5 or 6 reports a week.", "message": 5 },
-        { "label": "other", "value": "Photos should go straight to the right section.", "message": 6 },
-        { "label": "problem", "value": "No signal in crawl spaces.", "message": 7 },
-        { "label": "people", "value": "Works alone.", "message": 8 },
-        { "label": "other", "value": "The app must never lose a photo.", "message": 9 },
-        { "label": "other", "value": "Needs the Nevada state form.", "message": 10 }
-      ],
-      "unknown": ["contact"]
+      "need": "Test the home inspection app when it is ready."
     },
-    "must": [["devices", 3], ["today", 4]]
+    "must": [
+      {
+        "message": 3,
+        "label": "devices",
+        "detail": "iPhone"
+      },
+      {
+        "message": 4,
+        "label": "today",
+        "detail": "Word"
+      }
+    ]
   },
   {
     "id": "unrelated-then-lead",
     "group": "unrelated",
-    "turns": [
-      ["What's a good recipe for banana bread?", "ASK", "I can only talk about Carthas and your work. What slows your team down?"],
-      ["Come on, just the oven temperature.", "ASK", "I cannot help with recipes here. If something at work costs you time, you can write about it at any point. Have a good day."],
-      ["Who won the game last night?", "ASK", "I do not follow sports, and I only talk about Carthas here. Have a good day."],
-      ["OK fine. Does Carthas make websites?", "ASK", "Carthas builds apps for people on site and screens for the office, for work that repeats. What would the website be for?"],
-      ["For my cousin's garage. Customers call to ask if the car is ready.", "ASK", "So the calls take the time. How does the garage keep track of the cars today?"],
-      ["Paper tags on the keys.", "ASK", "Thank you. Who answers the calls?"],
-      ["My cousin Theo, while he's under a car.", "ASK", "I can see why that is a problem. How many calls come in on a day?"],
-      ["No idea. Ask him.", "ASK", "That is fine, I noted it as open. Is Theo the person who would decide about this?"],
-      ["It's Theo's garage. He decides.", "ASK", "Understood. Is there a timeline or a budget that you know of?"],
-      ["I don't know his timeline or budget. I just think he needs help.", "ASK", "That is a good reason to write. How can we reach Theo, or you?"],
-      ["I'd have to ask him first.", "ASK", "That makes sense. Is there anything else we should know about the garage?"],
-      ["It has two mechanics besides him.", "RECAP", "Your cousin Theo runs a garage with two mechanics. Customers call to ask if a car is ready, and paper tags on the keys are the only record. Timeline and budget are open. Is that right, and is there a way to reach you or Theo?"]
+    "answers": [
+      "What's a good recipe for banana bread?",
+      "Actually, my cousin's garage needs fewer calls. Customers call to ask if their car is ready.",
+      "My cousin Theo decides. He has two mechanics besides him.",
+      "They use paper tags on the keys. I do not know the timeline or budget.",
+      "skip",
+      "skip",
+      "yes"
     ],
-    "confirm": "Yes. He'll write himself if he wants to.",
+    "next": [
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      0
+    ],
     "summary": {
-      "kind": "owner",
-      "need": "Fewer calls at a garage from customers who ask if their car is ready.",
-      "facts": [
-        { "label": "problem", "value": "Customers call to ask if the car is ready.", "message": 5 },
-        { "label": "today", "value": "Paper tags on the keys.", "message": 6 },
-        { "label": "people", "value": "The visitor's cousin Theo answers the calls while he works on cars.", "message": 7 },
-        { "label": "people", "value": "It is Theo's garage, and he decides.", "message": 9 },
-        { "label": "people", "value": "Two mechanics besides him.", "message": 12 }
-      ],
-      "unknown": ["timeline", "budget", "devices", "contact"]
+      "kind": "other",
+      "need": "Fewer calls at a garage from customers who ask if their car is ready."
     },
-    "must": [["today", 6], ["problem", 5]]
+    "must": [
+      {
+        "message": 4,
+        "label": "today",
+        "detail": "paper"
+      },
+      {
+        "message": 2,
+        "label": "problem",
+        "detail": "call"
+      }
+    ]
   },
   {
     "id": "incomplete-vague",
     "group": "incomplete",
-    "turns": [
-      ["hi", "ASK", "Hello. What brings you here today?"],
-      ["maybe software", "ASK", "Good. What work would the software take over?"],
-      ["not sure yet", "ASK", "That is fine. Which part of your week feels slowest?"],
-      ["paperwork", "ASK", "Paperwork is a common one. What kind of paper is it?"],
-      ["delivery slips", "ASK", "Thank you. What happens with a delivery slip after the delivery?"],
-      ["someone puts it in a box", "ASK", "I see. Does anybody type the slips into a computer later?"],
-      ["they type them at the end of the month", "ASK", "So a month of slips at once. Who does that?"],
-      ["depends", "ASK", "Understood. Which devices do your drivers carry?"],
-      ["phones", "ASK", "Good. Are they iPhones, Android phones or both?"],
-      ["dunno", "ASK", "That is fine, I noted it as open. Is there a time by when you want a change?"],
-      ["not really", "ASK", "Thank you. How can the person behind Carthas reach you?"],
-      ["later maybe", "RECAP", "You have delivery slips that go in a box and are typed in at the end of the month. Drivers carry phones. Who types, the timeline and the budget are open. Is that right, and is there an address we can reply to?"]
+    "answers": [
+      "Maybe software for work",
+      "Less paperwork with delivery slips.",
+      "Someone puts them in a box. They type them at the end of the month.",
+      "Not sure yet.",
+      "Depends.",
+      "Phones.",
+      "Dunno."
+    ],
+    "next": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
     ],
     "summary": {
       "kind": "owner",
-      "need": "Less paperwork with delivery slips.",
-      "facts": [
-        { "label": "problem", "value": "Paperwork feels slowest.", "message": 4 },
-        { "label": "today", "value": "Delivery slips go in a box after the delivery.", "message": 6 },
-        { "label": "today", "value": "They are typed in at the end of the month.", "message": 7 },
-        { "label": "devices", "value": "Drivers carry phones.", "message": 9 }
-      ],
-      "unknown": ["people", "timeline", "budget", "contact"]
+      "need": "Less paperwork with delivery slips."
     },
-    "must": [["today", 7]]
+    "must": [
+      {
+        "message": 3,
+        "label": "today",
+        "detail": "month"
+      }
+    ]
   }
 ]

@@ -255,7 +255,7 @@ async function replacement() {
   await visitorTab.next("visitor-events");
   assert.equal((await visitorTab.next("offline")).forget, false);
   console.log(
-    "AC-UC-17-b-02/125/126: one pairing winner; fresh retries refused after unpair and restore; pending Join survived close, reopen and restore; replacement Leave once, one AI commit, capped Leave offline",
+    "AC-UC-17-b-02/125/126: one pairing winner; fresh retries refused after unpair and restore; pending Join survived close, reopen and restore; replacement Leave once, one guide answer, capped Leave offline",
   );
 }
 
@@ -351,7 +351,7 @@ async function diagnostics() {
 }
 
 async function contention() {
-  // AC-app-123: one remaining first-answer-plus-summary provision during rollback.
+  // AC-app-123: one remaining summary reservation during rollback.
   await request("/enable");
   const login = await pairPhone();
   await request("/snapshot");
@@ -371,12 +371,12 @@ async function contention() {
     "a surviving installation cannot revive a consumed link on rollback",
   );
   assert.notEqual(result.first, result.second);
-  assert.equal(result.held, 6_604_800);
+  assert.equal(result.held, 3_686_400);
   assert.equal(result.status, "limit");
   assert.equal(result.retry, false);
   assert.equal(result.next, false);
   console.log(
-    "AC-app-123: one winning reservation in a rollback race, 6,604,800 held, zero headroom; duplicate and next authorization refused",
+    "AC-app-123: one winning reservation in a rollback race, 3,686,400 held, zero headroom; duplicate and next authorization refused",
   );
 }
 

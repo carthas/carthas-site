@@ -136,12 +136,48 @@ test("AC-app-104/116/137: interrupted erase, 30-day rollback and day-61 reconcil
   }
 });
 
+// The fixture's first message supports its fact, but only the optional reply answer supplies email.
+function withReply(s: Store) {
+  const job = eligible(s.state("chat")!, s.head.history, s.now)!;
+  assert.ok(s.answer(job, "ai", "If you want a reply, what email address or phone number should we use?"));
+  assert.equal(
+    s.say("chat", undefined, { ...visitor, id: "reply", text: summary.email! }, "ready").kind,
+    "done",
+  );
+  const next = eligible(s.state("chat")!, s.head.history, s.now)!;
+  assert.ok(
+    s.answer(next, "review", "Is this right?", {
+      kind: "owner",
+      step: 20,
+      answers: { 3: visitor.id, 19: "reply" },
+    }),
+  );
+  return next;
+}
+
+test("AC-app-111/136: withdrawal while joined removes the reply destination even without another guide turn", async () => {
+  const { begin, get, inventory } = service();
+  await begin("chat");
+  const s = get("withdraw");
+  assert.ok(s.summary(withReply(s), summary));
+  s.act("p", { kind: "join", history: s.head.history, generation: 0, call: "join", conversation: "chat" });
+  commit(s, inventory);
+  assert.equal(
+    s.say("chat", undefined, { ...visitor, id: "withdraw", text: "Please don’t email me." }, "ready").kind,
+    "done",
+  );
+  const state = s.state("chat")!;
+  assert.equal(state.agent!.answers[19], null);
+  assert.equal(state.chat.summary!.email, undefined);
+  assert.equal(state.chat.summary!.reply_by, undefined);
+  assert.equal(state.chat.summary!.version, 2);
+});
+
 test("AC-app-111: grounded summary, two-phone mark reversal, stale version and due day", async () => {
   const { begin, get } = service();
   await begin("chat", "sender", now, `${visitor.text} ${summary.email}`);
   const s = get("summary");
-  const job = eligible(s.state("chat")!, s.head.history, s.now)!;
-  assert.ok(s.answer(job, "ai", reply));
+  const job = withReply(s);
   assert.ok(
     s.summary(job, {
       ...summary,
@@ -275,7 +311,7 @@ test("AC-app-127/132/137: strict windows, live sessions and owner requests", asy
   assert.equal(s.say("chat", counts, { ...visitor, id: "late" }, "ready").kind, "done");
 });
 
-test("AC-app-132: 200 visible events cap an unjoined chat even when no AI answer fits", async () => {
+test("AC-app-132: 200 visible events cap an unjoined chat even without a guide reply", async () => {
   const { begin, get, inventory } = service();
   await begin("chat");
   const send = (n: number, id = `m${n}`) =>
@@ -490,9 +526,8 @@ test("AC-app-112/125/126: pairing receipt bound to link, keys, installation, req
   assert.deepEqual(await pair(kv, link.expires, ["first"], await replaced(link.expires)), { error: "code" });
 });
 
-// AC-app-134: the launch table prices 8,192 input tokens and 384 or 1,024 output tokens.
-const answerCost = 2_918_400,
-  summaryCost = 3_686_400;
+// AC-app-134: the launch table prices 8,192 input and 1,024 output tokens.
+const summaryCost = 3_686_400;
 const funds = { ...siteShare, verifiedUntil: now + 90 * day };
 const attempt: Attempt = {
   id: 1,
@@ -500,7 +535,7 @@ const attempt: Attempt = {
   sender: "sender",
   localSender: "local",
   identifiedAt: Date.parse("2026-12-29T12:00:00Z"),
-  kind: "start",
+  kind: "summary",
 };
 
 test("AC-app-123/134: check both sender clocks again when admitting or reserving", async () => {
@@ -530,7 +565,7 @@ test("AC-app-123/134/137: inactive totals expire while late and ambiguous charge
   kv.put("funding", funds);
   const first = { ...attempt, identifiedAt: start };
   assert.ok(ledger.reserve(first));
-  assert.ok(ledger.settle(1, answerCost));
+  assert.ok(ledger.settle(1, summaryCost));
   assert.ok(ledger.reserve({ ...first, id: 2, kind: "summary" }));
   assert.ok(ledger.reserve({ ...first, id: 3, chat: "other", kind: "probe" }));
   const totals = () =>
@@ -548,9 +583,9 @@ test("AC-app-123/134/137: inactive totals expire while late and ambiguous charge
   ledger.now = Date.parse("2027-02-01T08:00:00Z");
   expire(kv, ledger.now);
   assert.deepEqual(totals(), []);
-  assert.equal(kv.get("held"), answerCost);
-  assert.equal(kv.get("submitted"), answerCost);
-  assert.ok(ledger.settle(3, answerCost));
+  assert.equal(kv.get("held"), summaryCost);
+  assert.equal(kv.get("submitted"), summaryCost);
+  assert.ok(ledger.settle(3, summaryCost));
   assert.deepEqual(totals(), [
     "crossed/day/p/2027-02-01",
     "crossed/day/u/2027-02-01",
@@ -574,13 +609,13 @@ test("AC-app-123/134: five minutes without a receipt spends the full hold once, 
         // Two chats or two sets of service checks near the five-cent ceiling each.
         for (const chat of ["first", "second"]) {
           const payer = { ...attempt, chat, identifiedAt: start };
-          for (let n = 0; n < (probes ? 17 : 15); n++)
-            assert.ok(ledger.reserve({ ...payer, id: ledger.next, kind: probes ? "probe" : "answer" }));
-          if (!probes) assert.ok(ledger.reserve({ ...payer, id: ledger.next, kind: "summary" }));
+          if (!probes) assert.ok(ledger.provide(payer));
+          for (let n = 0; n < 13; n++)
+            assert.ok(ledger.reserve({ ...payer, id: ledger.next, kind: probes ? "probe" : "summary" }));
           if (deleted) ledger.forget(chat);
           ledger.now++;
         }
-        const batch = probes ? 17 * answerCost : 15 * answerCost + summaryCost;
+        const batch = 13 * summaryCost;
         for (const delta of [-1, 0, 1]) {
           ledger.now = start + 5 * minute + delta;
           const next = ledger.closeUnconfirmed();
@@ -617,16 +652,16 @@ test("AC-app-108/123/134: one-use holds across UTC and Pacific windows, deletion
     kv.put("funding", funds);
     assert.equal(ledger.reserve(initial), true);
     assert.equal(ledger.reserve(initial), false);
-    assert.equal(kv.get("held"), answerCost + summaryCost);
+    assert.equal(kv.get("held"), summaryCost);
     assert.equal(ledger.settle(1, null), false);
     ledger.now += 1;
     assert.equal(ledger.reserve({ ...attempt, identifiedAt: ledger.now, id: 2, kind: "summary" }), true);
-    assert.equal(kv.get("held"), answerCost + summaryCost);
-    assert.equal(ledger.settle(1, answerCost - 1), true);
+    assert.equal(kv.get("held"), summaryCost + summaryCost);
+    assert.equal(ledger.settle(1, summaryCost - 1), true);
     assert.equal(ledger.settle(1, 0), false);
     const periods = [...kv.list<{ value: number }>({ prefix: "month/" })];
     assert.equal(periods.length, 2);
-    assert.ok(periods.every(([, total]) => total.value === answerCost - 1));
+    assert.ok(periods.every(([, total]) => total.value === summaryCost - 1));
     ledger.forget("chat");
     assert.equal(kv.get("held"), summaryCost);
     assert.equal(ledger.settle(2, summaryCost + 1), false);
@@ -636,7 +671,7 @@ test("AC-app-108/123/134: one-use holds across UTC and Pacific windows, deletion
 
 test("AC-app-108/123/134: both sides of each independent inference cap", () => {
   const t = Date.parse("2026-12-29T12:00:00Z");
-  const cost = answerCost + summaryCost;
+  const cost = summaryCost;
   const cases: [string, number][] = [
     ["day/u/2026-12-29", 400_000_000],
     ["day/p/2026-12-29", 400_000_000],
@@ -662,7 +697,7 @@ test("AC-app-108/123/134: both sides of each independent inference cap", () => {
 
 test("AC-app-123/134: verified credit sets the monthly limit and reserves its last tenth for finishes", () => {
   const t = attempt.identifiedAt;
-  const cost = answerCost + summaryCost;
+  const cost = summaryCost;
   const verifiedUntil = t + 10 * day;
   for (const [zone, reset] of [
     ["u", "2027-01-01T00:00Z"],
@@ -682,7 +717,7 @@ test("AC-app-123/134: verified credit sets the monthly limit and reserves its la
             if (!start) kv.put("cost/chat", 1);
             assert.equal(ledger.status(start, attempt), delta > 0 ? "limit" : "ready");
             assert.equal(ledger.reopens(), start && delta <= 0 ? undefined : Date.parse(reset));
-            assert.equal(ledger.reserve({ ...attempt, kind: start ? "start" : "answer" }), delta <= 0);
+            assert.equal(ledger.reserve(attempt), delta <= 0);
           }
         const kv = new Memory();
         const ledger = new Ledger(kv, t);
@@ -690,7 +725,7 @@ test("AC-app-123/134: verified credit sets the monthly limit and reserves its la
         expiring(kv, `month/${zone}/2026-12`, starts, Date.parse(reset));
         kv.put("cost/chat", 1);
         assert.equal(ledger.reserve({ ...attempt, kind: "probe" }), false);
-        assert.equal(ledger.reserve({ ...attempt, kind: "answer" }), true);
+        assert.equal(ledger.reserve(attempt), true);
       }
   const ledger = new Ledger(new Memory(), t);
   assert.ok(ledger.approve({ ...siteShare, balance: cost - 1, verifiedUntil }));
@@ -734,15 +769,15 @@ test("AC-app-123/134: consuming a reserved summary after rollover charges the ac
   const kv = new Memory(),
     ledger = new Ledger(kv, t);
   kv.put("funding", funds);
-  assert.equal(ledger.reserve({ ...attempt, identifiedAt: t }), true);
+  assert.equal(ledger.provide({ ...attempt, identifiedAt: t }), true);
   ledger.now = t + 1;
-  const next = { ...attempt, identifiedAt: ledger.now, id: 2, kind: "summary", sender: "tomorrow" } as const;
+  const next = { ...attempt, identifiedAt: ledger.now, id: 1, kind: "summary", sender: "tomorrow" } as const;
   assert.equal(ledger.reserve(next), true);
-  assert.equal(ledger.settle(2, summaryCost - 1), true);
+  assert.equal(ledger.settle(1, summaryCost - 1), true);
   const utc = debit(kv, "charged/day/u/2027-01-01/tomorrow");
   const local = debit(kv, "charged/day/p/2026-12-31/local");
   assert.equal(utc?.value, summaryCost - 1);
-  assert.equal(local?.value, answerCost + summaryCost - 1);
+  assert.equal(local?.value, summaryCost - 1);
 });
 
 function debit(kv: Memory, key: string) {
@@ -778,8 +813,7 @@ test("AC-app-111/103: only an accepted human message has a Send receipt and canc
   const { begin, get, inventory } = service();
   await begin("chat", "sender", now, `${visitor.text} ${summary.email}`);
   const s = get("answer");
-  const job = eligible(s.state("chat")!, "launch", now)!;
-  assert.ok(s.answer(job, "agent", reply));
+  const job = withReply(s);
   assert.ok(s.summary(job, summary));
   const common = { history: "launch", conversation: "chat" };
   s.act("p", { ...common, kind: "join", call: "join", generation: 0 });
@@ -793,7 +827,7 @@ test("AC-app-111/103: only an accepted human message has a Send receipt and canc
     id: "human",
     text: reply,
   } as const;
-  for (const id of [visitor.id, "agent"]) assert.equal(s.act("p", { ...send, id }).kind, "refused");
+  for (const id of [visitor.id, "ai"]) assert.equal(s.act("p", { ...send, id }).kind, "refused");
   assert.equal(s.state("chat")!.chat.summary!.reply_by, summary.reply_by);
   const before = s.last;
   const receipt = s.act("p", send);
@@ -869,6 +903,7 @@ test("AC-app-123/134: unused summary debits release on forget or reassignment, n
           ledger = new Ledger(kv, Date.parse("2026-12-29T12:00:00Z"));
         kv.put("funding", funds);
         assert.ok(ledger.reserve(attempt));
+        assert.ok(ledger.provide(attempt));
         if (forget) ledger.forget(attempt.chat);
         else
           assert.ok(
@@ -882,15 +917,15 @@ test("AC-app-123/134: unused summary debits release on forget or reassignment, n
           );
         assert.equal(
           debit(kv, "charged/day/u/2026-12-29/sender")?.value,
-          answerCost + (!forget && sameUTC ? summaryCost : 0),
+          summaryCost + (!forget && sameUTC ? summaryCost : 0),
         );
         assert.equal(
           debit(kv, "charged/day/p/2026-12-29/local")?.value,
-          answerCost + (!forget && samePacific ? summaryCost : 0),
+          summaryCost + (!forget && samePacific ? summaryCost : 0),
         );
         ledger.forget(attempt.chat);
-        assert.equal(kv.get("held"), answerCost + (forget ? 0 : summaryCost));
-        assert.ok(ledger.settle(1, answerCost - 1));
+        assert.equal(kv.get("held"), summaryCost + (forget ? 0 : summaryCost));
+        assert.ok(ledger.settle(1, summaryCost - 1));
         assert.equal(kv.get("held"), forget ? 0 : summaryCost);
       }
 });
@@ -903,13 +938,15 @@ test("AC-app-134/137: 25-hour Pacific date keeps settled costs after a fixed tag
   kv.put("funding", { ...funds, verifiedUntil: start + 2 * day });
   const tags = async (t: number) => (await identify(await issueTicket("192.0.2.43", secret, t), secret, t))!;
   const first = await tags(start);
-  for (let i = 1; i <= 15; i++) {
+  for (let i = 1; i <= 14; i++) {
     ledger.now = start + (i - 1) * 60 * minute;
     const a = { ...attempt, ...first, chat: `chat-${i}`, id: ledger.next };
     assert.ok(ledger.reserve(a));
-    assert.ok(ledger.settle(a.id, answerCost));
-    assert.ok(ledger.reserve({ ...a, kind: "summary", id: a.id + 1 }));
-    assert.ok(ledger.settle(a.id + 1, summaryCost));
+    assert.ok(ledger.settle(a.id, summaryCost));
+    if (i < 14) {
+      assert.ok(ledger.reserve({ ...a, kind: "summary", id: a.id + 1 }));
+      assert.ok(ledger.settle(a.id + 1, summaryCost));
+    }
   }
   ledger.now = start + day;
   const last = await tags(ledger.now);

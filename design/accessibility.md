@@ -78,7 +78,7 @@ The focus moves only when the thing that has it goes away, or when the person pr
 | The page opens and connects | nothing | | stays |
 | A visitor comes back to a chat with messages | Your earlier messages are here. | once, when they show | stays |
 | They send a message | Your message is in the chat. | at once, also while connecting | stays in the message box |
-| The AI agent writes | The AI agent is writing. | after 5 seconds, and once more after 15 | stays |
+| The Carthas guide writes | The Carthas guide is writing. | after 5 seconds, and once more after 15 | stays |
 | The answer arrives | `contact.spoken.answer` with the actual author and whole checked answer | once | stays |
 | The connection is lost for under 10 seconds | nothing | | stays |
 | The chat goes offline, focus in the message box or on its Send | the field's label, their words, then the offline line | with the focus | the form's message field, which holds their words |
@@ -97,7 +97,7 @@ The focus moves only when the thing that has it goes away, or when the person pr
 | The service does not confirm in 10 seconds | the offline line | with the focus | the offline line |
 | From 3,800 characters | how many are left, or too many | 1 second after typing rests | stays |
 | Send on the form fails | the line that sending is offline | once for each failed Send | stays on Send |
-| Later, not at launch: someone joins or leaves | only `contact.joined.joined` or `contact.joined.left`; cancel dots, pending AI writing announcements and the AI deadline on Join. No waiting reminders, even after phone loss | once per confirmed transition | stays |
+| Later, not at launch: someone joins or leaves | only `contact.joined.joined` or `contact.joined.left`; cancel dots, pending guide writing announcements and the guide deadline on Join. No waiting reminders, even after phone loss | once per confirmed transition | stays |
 
 More rules:
 
@@ -106,7 +106,7 @@ More rules:
 - **No repeats.** A message that was already shown is not said again after a lost connection.
 - **Out of sight.** While the tab is hidden, lines wait. They are said when the visitor comes back to it.
 - **Dimmed, never disabled.** Buttons that wait use `aria-disabled`. The real `disabled` would drop the focus.
-- **The messages** are a non-live list named Messages in the scroll frame. Use `message.by` for `{who}` even after reconnect or Leave: AI agent for `ai-agent`, the person’s public name for `answerer`. Do not echo the visitor. Only `contact.spoken` is a live log. Each starts with who wrote it, as a heading, so a person can jump from message to message. The visitor's own start with You, which only a screen reader meets.
+- **The messages** are a non-live list named Messages in the scroll frame. Use `message.by` for `{who}` even after reconnect or Leave: Carthas guide for `ai-agent`, the person’s public name for `answerer`. Do not echo the visitor. Only `contact.spoken` is a live log. Each starts with who wrote it, as a heading, so a person can jump from message to message. The visitor's own start with You, which only a screen reader meets.
 
 ## 7. The form alone
 

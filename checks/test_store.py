@@ -57,13 +57,17 @@ def test_AC_app_103_detects_refused_owner_deletion():
 @pytest.mark.parametrize(
     "fault, path, finding",
     [
-        ("free-retry", "send-a > lost-0", "a request without its own reservation"),
-        ("forget-charge", "send-a > delete", "held money differs from open requests"),
+        ("free-retry", "send-a > day > write-a > restart > write-a", "a request without its own reservation"),
+        ("forget-charge", "send-a > day > write-a > delete", "held money differs from open requests"),
         ("keep-provision", "send-a > delete", "held money differs from open requests"),
-        ("ignore-stop", "send-a > send-a > refused-0", "a request left after a refusal about money"),
+        ("ignore-stop", "send-a > day > write-a > refused-0", "a stop about money did not persist"),
         ("last-tenth", "send-a > send-b", "a new chat took the last tenth"),
-        ("keep-cancelled", "slowsend-a > join > grant", "held money differs from open requests"),
-        ("late-answer", "send-a > send-a > receipt-0", "a late answer was stored"),
+        (
+            "lose-cancelled",
+            "send-a > day > slowwrite-a > send-a > grant",
+            "held money differs from open requests",
+        ),
+        ("late-summary", "send-a > day > write-a > send-a > receipt-0", "a late summary was stored"),
     ],
 )
 def test_AC_app_123_finds_planted_money_faults(fault, path, finding):

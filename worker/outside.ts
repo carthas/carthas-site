@@ -162,6 +162,9 @@ export class Outside extends DurableObject<Env> {
     if (before !== this.ledger.status(true))
       this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
   }
+  provide(subject: Subject & { chat: string }) {
+    return this.change((ledger) => ledger.provide(subject));
+  }
   reserve(attempt: Attempt) {
     return this.change((ledger) => ledger.reserve(attempt));
   }

@@ -1,5 +1,21 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "lib": ["ES2022"], "types": ["node"] },
-  "files": ["authorize.ts", "backup.ts", "command.ts", "form.test.ts", "live.ts", "order.ts", "serve.ts", "owner.ts", "store.test.ts", "harness.ts", "agent-live.ts", "agent-order.ts", "agent.test.ts", "agent-paid.ts", "agent-paid.test.ts"]
+  "files": [
+    "authorize.ts",
+    "backup.ts",
+    "command.ts",
+    "form.test.ts",
+    "live.ts",
+    "order.ts",
+    "serve.ts",
+    "owner.ts",
+    "store.test.ts",
+    "harness.ts",
+    "agent-live.ts",
+    "agent-order.ts",
+    "agent.test.ts",
+    "agent-paid.ts",
+    "agent-paid.test.ts"
+  ]
 }

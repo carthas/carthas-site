@@ -18,7 +18,7 @@ The form keeps no copy. The mail is the only one, and a mail that is not accepte
 
 ## A failed Send with scripts on
 
-Use `contact.send` and `offline-not-sent` from the states plan. Point out incomplete fields before sending. After validation, no answer within 8 seconds, too many messages, failed mail (including the 5-second timeout), or any other refusal or answer without the site’s mark keeps every word on Contact. Show `contact.send-problem` once per failure, without moving focus. Send again reuses the id for the same message, and the program sends no second mail for it. It counts messages and remembers ids in memory only, so each running copy of the program does so on its own. The separate failure page is for a browser without scripts. Its form has no id, so a mail that was only late can arrive a second time after Send again there. The form never calls the AI agent.
+Use `contact.send` and `offline-not-sent` from the states plan. Point out incomplete fields before sending. After validation, no answer within 8 seconds, too many messages, failed mail (including the 5-second timeout), or any other refusal or answer without the site’s mark keeps every word on Contact. Show `contact.send-problem` once per failure, without moving focus. Send again reuses the id for the same message, and the program sends no second mail for it. It counts messages and remembers ids in memory only, so each running copy of the program does so on its own. The separate failure page is for a browser without scripts. Its form has no id, so a mail that was only late can arrive a second time after Send again there. The form never calls the Carthas guide.
 
 ## When the program cannot start at all
 

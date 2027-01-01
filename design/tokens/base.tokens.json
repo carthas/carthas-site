@@ -1174,7 +1174,7 @@
         },
         "lineHeight": 1.5
       },
-      "$description": "The line about the AI agent and the reply promise",
+      "$description": "The guide disclosure and the reply promise",
       "$extensions": {
         "com.carthas": {
           "scales_with": "the browser's text size (rem)",

@@ -20,7 +20,7 @@ Nobody signs in. Nobody else reviews, approves or administers anything on the si
 - Shows each project: working ones as case studies, those in planning as short previews.
 - Explains the two services, how the work runs and who it fits.
 - Introduces the person, their skills and the work that proves them.
-- Holds a live chat on Contact. An AI agent asks what fits the visitor and sends the answerer a summary; the answerer can join only after pairing is available. When the chat is offline, a form that needs no script takes the message. The email address is always shown.
+- Holds a live chat on Contact. The Carthas guide asks fixed questions in English. AI writes a private English summary for the answerer; the answerer can join only after pairing is available. When the chat is offline, a form that needs no script takes the message. The email address is always shown.
 - Says what it counts and stores.
 - Follows the device's light or dark setting, and lets the visitor switch.
 
@@ -116,8 +116,8 @@ One word for each thing. Ids in the other files use these words.
 | message | What a person writes in the chat or sends through the form | inquiry, lead, ticket |
 | chat | The live conversation on Contact | live support, messenger, bot |
 | conversation | All messages of one chat | thread, session, ticket |
-| AI agent | The program that answers first in the chat | bot, chatbot, assistant |
-| recap | What the AI agent repeats to the visitor to correct or confirm | summary |
+| Carthas guide | The program that answers first in the chat | bot, chatbot, assistant |
+| recap | What the Carthas guide repeats to the visitor to correct or confirm | summary |
 | milestone | One part of a build that ends with something to try | sprint |
 | summary | Private record for the answerer after a chat | recap, transcript, lead |
 | joined | The answerer has entered the chat | took over, escalated |

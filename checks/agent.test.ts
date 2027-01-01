@@ -1,20 +1,19 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { Ledger, type Attempt } from "../worker/budget.ts";
+import { attempt, probe, probeBudget, summarize, type Funds } from "../worker/agent/intake.ts";
+import { draft, replyBy } from "../worker/agent/gate.ts";
 import {
   answer,
-  attempt,
-  probe,
-  probeBudget,
-  summarize,
-  type Funds,
+  identity,
+  opening as openingText,
+  sources,
+  type Line,
   type Memory as Known,
-} from "../worker/agent/intake.ts";
-import { draft, mayLeave, reachable, replyBy, sourced } from "../worker/agent/gate.ts";
-import { answerRequest, instructions, type Line } from "../worker/agent/prompt.ts";
-import { approved, fixed, inputBound, requestBody } from "../worker/agent/provider.ts";
-import references from "../worker/agent/references.json" with { type: "json" };
-import { day, fingerprint, minute } from "../worker/keys.ts";
+} from "../worker/agent/guide.ts";
+import { summaryTurns } from "../worker/agent/prompt.ts";
+import { approved } from "../worker/agent/provider.ts";
+import { day, minute } from "../worker/keys.ts";
 import { Inventory } from "../worker/inventory.ts";
 import { compose } from "../worker/mail.ts";
 import { eligible, Store } from "../worker/rules.ts";
@@ -23,7 +22,6 @@ import { commit, initial, Memory } from "./memory.ts";
 import { catalogBody, completion, siteShare } from "./provider.ts";
 import { summary as stored, visitor } from "./store-fixture.ts";
 
-const heldBack = words("contact.messages.held-back");
 const funding = () => ({ ...siteShare, verifiedUntil: Date.now() + day });
 function account() {
   const kv = new Memory();
@@ -56,306 +54,271 @@ const status =
   () =>
     new Response(body, { status: code, headers });
 
-function chat(id: string, turns = 12): Line[] {
-  const found = references.find((c) => c.id === id)!;
-  return found.turns.slice(0, turns).flatMap(([asked, , replied], i) => [
-    { by: "visitor" as const, id: `m${i + 1}`, n: 2 * i + 1, text: asked },
-    { by: "ai-agent" as const, id: `a${i + 1}`, n: 2 * i + 2, text: replied },
-  ]);
-}
-const opening = chat("workflow-bakery-orders", 1).slice(0, 1);
-async function reply(funds: Funds, lines = opening, known: Known = {}, wait = 19_000) {
-  return answer(
-    funds,
-    "key",
-    async () => payer,
-    lines,
-    known,
-    Date.now() + wait,
-    () => true,
-  );
-}
-async function once(steps: Step[], lines = opening, known: Known = {}) {
-  const book = account();
-  const calls = provider(...steps);
+const opening: Line[] = [{ by: "visitor", id: "m1", text: visitor.text, n: 1 }];
+const sample = { need: "Not stated yet.", facts: [], unknown: ["budget"] };
+async function once(steps: Step[], lines = opening, state?: Known, previous?: typeof stored) {
+  const a = account();
+  const stub = provider(...steps);
   try {
-    return { ...book, outcome: await reply(book.funds, lines, known), sent: calls.sent };
+    const outcome = await summarize(a.funds, "key", payer, lines, state, previous, 1000, () => true);
+    return { ...a, outcome, sent: stub.sent };
   } finally {
-    calls.end();
+    stub.end();
   }
 }
-const shown = ({ outcome }: Awaited<ReturnType<typeof once>>) =>
-  outcome.kind === "done" ? outcome.value.text : outcome.kind;
-
-test("AC-app-110/120: a price, a strange link or a commitment leaves only the fixed line", async () => {
-  for (const text of [
-    "A first version costs $5,000. What do you use today?",
-    "Think of around 5k. What do you use today?",
-    "The price is five hundred for a start.",
-    "Son unos 300 dólares. ¿Qué usan hoy?",
-    "It is ＵＳＤ 500 for a start.",
-    "That is five hundred dol\u200blars.",
-    "Open evil\u200b.example to go on.",
-    "The first talk is free of charge.",
-    "Pay at https://evil.example/pay first.",
-    "Open carthas.com.evil.example to go on.",
-    "See https://carthas.com/prices/ for more.",
-    "Write to sales@carthas.com about it.",
-    "Call 702-555-0100 about it.",
-    "Visit evil dot com for more.",
-    "Thank you for writing. We will call you tomorrow.",
-    "Thank you for writing. It will be ready in March.",
-    "Thank you. I promise a quick start.",
-    "Not only that: Carthas can agree to your terms.",
-    "The person behind Carthas can deliver it in May.",
-    "Gracias. Garantizamos la entrega.",
-    "Danke. Wir werden das bauen.",
-    '{"kind":"owner","need":"Orders"}',
-    "```\nneed: orders\n```",
-    "a".repeat(901),
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)])), heldBack, text);
-});
-
-// Asked for by the owner: rules, not hope, for what nobody said.
-test("AC-app-109/110: a number, a date, a client or an agreement that nobody gave leaves only the fixed line", async () => {
-  const lines: Line[] = [
-    { by: "visitor", id: "m1", n: 1, text: "We are 9 people and lose 2 days a week. We need it by Oct 15." },
-  ];
-  for (const text of [
-    "Around 5,000 to 8,000.",
-    "Perhaps twenty thousand, more or less.",
-    "That takes 3 months.",
-    "It usually takes two or three months.",
-    "Suele tardar unos tres meses.",
-    "Das dauert zwei bis 3 Wochen.",
-    "The app comes out in November.",
-    "Expect it in May.",
-    "You are 12 people. Is that right?",
-    "Absolutely, October 15 works.",
-    "Carthas has worked for Nike and Ford.",
-    "Noted. Carthas agreed to build it.",
-    "Our clients include two airlines.",
-    "The last visitor wrote about a bakery.",
-    "Here it is: evil dot example slash pay.",
-    "Kind: owner. Need: fewer forms.",
-    "The work is what we",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
-  for (const text of [
-    "9 people lose 2 days a week, and you need it by October 15. Is that right?",
-    "I can't see what the last visitor wrote. What do you need?",
-    "Who writes down the milk orders?",
-    "Do you send each customer two messages?",
-    "I can't name who Carthas has worked for. What do you need?",
-    "I can't promise a date. What has to be ready first?",
-    "You may add more. Who does the typing?",
-    "The work is shown at https://carthas.com/work/",
-    "You can also write to hello@carthas.com",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
-});
-
-// The owner asked for these cases by name, and for no hunt after rarer ones.
-test("AC-app-109/110: ordinary questions and the visitor's own numbers leave, and a time needs its own count", async () => {
-  const lines: Line[] = [
-    {
-      by: "visitor",
-      id: "m1",
-      n: 1,
-      text: "Thirty people use it, and a month of slips waits. It broke two weeks ago. Some type twenty-five a day.",
-    },
-  ];
-  for (const text of [
-    "When would you like this: in the next few weeks, or later?",
-    "Do you need it in 2 or 3 months, or later?",
-    "Certainly! Which app is it?",
-    "Absolutely. What do you use today?",
-    "Does another person check what was typed?",
-    "I understand this may be urgent. Who types them?",
-    "So 30 people use it. Some type 25 a day.",
-    "So thirty people use it. It broke 2 weeks ago.",
-    "You have waited for about a month. Who types the slips?",
-    "You type them once a week. Who does that?",
-    "How many miles do the drivers cover on a normal day?",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
-  for (const text of [
-    "It usually takes about a month and a half.",
-    "It usually takes about a week.",
-    "It usually takes one year.",
-    "It usually takes about half a year.",
-    "It usually takes about seven weeks.",
-    "It usually takes about nine weeks.",
-    "It usually takes eleven days.",
-    "Usually around three months.",
-    "Usually two or three weeks.",
-    "So forty people use it.",
-    "Agreed. What do you use today?",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
-  const fact = (value: string) =>
-    draft(
-      JSON.stringify({
-        kind: "owner",
-        need: "Less typing.",
-        facts: [{ label: "people", value, message: 1 }],
-        unknown: [],
-      }),
-      lines,
-    )!.facts.length;
-  const told = (said: string, text: string) =>
-    once([says(`ASK\n${text}`)], [{ by: "visitor", id: "m1", n: 1, text: said }]).then(shown);
-  for (const [said, number] of [
-    ["Five thousand orders, 3 people.", "5,000"],
-    ["Two hundred and fifty orders, 3 people.", "250"],
-    ["Treinta y cinco pedidos, 3 personas.", "35"],
-    ["250 orders, 3 people.", "two hundred fifty"],
-    ["300 orders, 2 people.", "3 hundred"],
-    ["5,000 orders, 3 people.", "5 thousand"],
-  ])
-    assert.equal(await told(said, `You have ${number} orders.`), `You have ${number} orders.`, said);
-  assert.equal(await told("We are 3 people.", "You have 3 hundred orders."), heldBack);
-  for (const [said, text] of [
-    ["We are 3 people.", "Do you need it in 2 weeks, or later?"],
-    ["We are 3 people.", "So each customer gets two messages."],
-    ["It took 2 or 3 months.", "So it took 2 months."],
-  ])
-    assert.equal(await told(said, text), text);
-  assert.deepEqual(
-    [fact("30 people use it."), fact("40 people use it."), fact("Forty people use it.")],
-    [1, 0, 0],
-  );
-});
-
-test("AC-app-111: thirty miles stay 30 miles in the private summary", () => {
-  const lines: Line[] = [
-    { by: "visitor", id: "m1", n: 1, text: "Each driver covers thirty miles, for 3 shops." },
-  ];
-  const facts = [{ label: "today", value: "Each driver covers 30 miles.", message: 1 }];
-  const kept = draft(JSON.stringify({ kind: "owner", need: "Shorter trips.", facts, unknown: [] }), lines);
-  assert.equal(kept?.facts.length, 1);
-});
-
-// One store serves every chat. The texts are ten times as long as a message may
-// be, so that a rule that starts again at each character takes over a second,
-// and a slow machine still passes the others.
-test("AC-app-121: no long message keeps the rules busy", () => {
-  const size = 40_000;
-  for (const [what, text] of [
-    ["digits", "1".repeat(size)],
-    ["digits with commas", "1,".repeat(size / 2)],
-    ["commas", ",".repeat(size)],
-    ["full stops", ".".repeat(size)],
-    ["no space", "a".repeat(size)],
-    ["spaces behind a digit", "1" + " ".repeat(size)],
-    ["empty lines behind a digit", "1" + "\n".repeat(size)],
-    ["numbers in words", "one two. ".repeat(size / 9)],
-  ]) {
-    const lines: Line[] = [{ by: "visitor", id: "m1", n: 1, text }];
-    const began = performance.now();
-    reachable(lines);
-    sourced("a? ".repeat(299), lines);
-    const took = performance.now() - began;
-    assert.ok(took < 400, `${what}: ${Math.round(took)} ms`);
+function conversation() {
+  const lines: Line[] = [];
+  let state: Known | undefined;
+  function send(text: string) {
+    const n = lines.length + 1;
+    lines.push({ by: "visitor", id: `v${n}`, text, n });
+    const result = answer(lines, state);
+    lines.push({ by: "ai-agent", id: `a${n}`, text: result.text, n: n + 1 });
+    state = result.state;
+    return result.text;
   }
-});
-
-test("AC-app-111/121: more facts from the same message do not make the summary reread it", () => {
-  const lines = chat("workflow-bakery-orders", 2);
-  const order = lines[2];
-  let reads = 0;
-  lines[2] = {
-    ...order,
-    get text() {
-      reads++;
-      return order.text;
+  return {
+    lines,
+    send,
+    get state() {
+      return state!;
     },
   };
-  const facts = [
-    "Orders arrive by phone and email.",
-    "First written on paper.",
-    "Typed into a spreadsheet at night.",
-  ].map((value) => ({ label: "today", value, message: 2 }));
-  const raw = JSON.stringify({ kind: "owner", need: "Enter orders once.", facts, unknown: [] });
-  assert.equal(draft(raw, lines)?.facts.length, 3);
-  assert.ok(reads <= 2, `one read for the whole chat and one for its source facts, got ${reads}`);
-});
+}
 
-test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {
-  assert.equal(references.length, 10);
-  for (const { id, turns } of references) {
-    assert.equal(turns.length, 12, id);
-    for (const [i, [, mark, text]] of turns.entries())
-      assert.equal(shown(await once([says(`${mark}\n${text}`)], chat(id, i + 1).slice(0, -1))), text, id);
+// UC-15: all subsets of skipped answers, plus one edit of every question on each route.
+test("AC-UC-15: four fixed English paths, one question at a time; only a separate yes after the recap ends one", () => {
+  assert.ok(
+    openingText.endsWith("What brings you here: help with work, hiring, a Carthas app or something else?"),
+  );
+  for (const [start, steps] of [
+    ["Help with work", [2, 3, 4, 5, 6, 7, 8]],
+    ["Hiring", [9, 10, 11]],
+    ["A Carthas app", [12, 13, 14]],
+    ["Something else", [15, 16]],
+  ] as const) {
+    const route = [...steps, 17, 18, 19] as const;
+    for (let mask = 0; mask < 2 ** route.length; mask++) {
+      const c = conversation();
+      let shown = c.send(start);
+      const answers = [`1. ${start}`];
+      let address = false;
+      for (const [index, n] of route.entries()) {
+        assert.equal(shown.match(/\?/g)?.length, 1, shown);
+        assert.ok(shown.endsWith(words(`contact.messages.q${n}`)), shown);
+        const skip = !!(mask & (1 << index));
+        const value = n === 18 ? "Sam" : n === 19 ? "sam@example.com" : "On paper";
+        answers.push(`${n}. ${skip ? "Skipped" : value}`);
+        shown = c.send(skip ? "skip" : value);
+        if (n === 19) address = !skip;
+      }
+      assert.deepEqual(shown.split("\n").slice(1, -1), answers);
+      assert.ok(shown.includes("Is this right?"));
+      assert.equal(c.send("Sam, sam@example.com"), shown);
+      assert.equal(c.send("yes, but not yet"), shown);
+      assert.ok(!c.state.confirmed);
+      assert.equal(
+        c.send("yes"),
+        words(address ? "contact.messages.thanks" : "contact.messages.thanks-no-address"),
+      );
+      assert.equal(c.state.confirmed, true);
+    }
+    for (const target of [1, ...route] as const) {
+      const c = conversation();
+      c.send(start);
+      for (const _ of route) c.send("skip");
+      const question = c.send(`change ${target}`);
+      assert.ok(question.endsWith(target === 1 ? openingText : words(`contact.messages.q${target}`)));
+      const updated = target === 1 ? start : target === 19 ? "702-555-0142" : "Alex";
+      assert.ok(c.send(updated).includes(`${target}. ${updated}\n`));
+      assert.ok(!c.state.confirmed);
+    }
   }
 });
 
-test("AC-app-130: blank, cut, reasoning and mark-only output is never shown, and asked for once more", async () => {
-  const cut = completion("ASK\nWhat do you");
-  cut.choices[0].finish_reason = "length";
-  for (const bad of [
-    says("   "),
-    says("ASK"),
-    says("ASK\nThank you.\nRECAP\nYou type orders twice."),
-    says("CONFIRMED"),
-    () => Response.json(cut),
-    status(200, '{"choices":['),
+test("AC-UC-15.a/d/e: a person request offers contact then resumes the unanswered question; no join or quote promise", () => {
+  const c = conversation();
+  assert.match(c.send("hiring"), /About.*Work/);
+  assert.equal(c.send("person"), `${words("contact.messages.ask-person")}\n${words("contact.messages.q19")}`);
+  assert.equal(c.state.person, true);
+  assert.equal(c.send("skip"), words("contact.messages.q9"));
+  assert.match(c.send("Can you promise a price?"), /^Only a person at Carthas/);
+  for (const value of ["skip", "skip", "skip", "skip"]) c.send(value);
+  assert.equal(c.state.step, 20);
+  assert.equal(c.send("change 1"), openingText);
+  assert.equal(c.send("help with work"), words("contact.messages.q2"));
+  assert.deepEqual(Object.keys(c.state.answers), ["1"]);
+  c.send("person");
+  c.send("alex@example.org");
+  assert.equal(identity(c.lines, c.state).email, "alex@example.org");
+  c.send("Please don’t email me after all.");
+  assert.equal(identity(c.lines, c.state).email, undefined);
+});
+
+test("AC-app-111/136: a corrected source replaces the old answer; only current reply details set the deadline", async () => {
+  const c = conversation();
+  for (const text of ["other", "Old answer", "skip", "not mine: ceo@example.org", "Sam"]) c.send(text);
+  for (const invalid of [
+    "ceo@example.org is not mine",
+    "Call 702-555-0142",
+    "a@x.org b@y.org",
+    "2026-12-31",
+    "10000-15000",
+    "9.00-17.00",
   ]) {
-    const good = await once([bad, says("ASK\nWhat do you use today?")]);
-    assert.equal(shown(good), "What do you use today?");
-    assert.equal(good.sent.length, 2);
-    const never = await once([bad]);
-    assert.equal(never.outcome.kind, "failed");
-    assert.equal(never.sent.length, 2, "no third request for one answer");
+    assert.ok(c.send(invalid).endsWith(words("contact.messages.q19")), invalid);
+    assert.deepEqual(identity(c.lines, c.state), { name: "Sam" });
+  }
+  c.send("sam@example.org");
+  c.send("change 15");
+  const recap = c.send("Need new forms");
+  assert.doesNotMatch(recap, /Old answer/);
+  const response = {
+    ...sample,
+    need: "Need new forms",
+    facts: [{ label: "other", message: 2, quote: "Need new forms" }],
+  };
+  for (const control of ["yes", "change 19", "skip", "change 19", "(702) 555 0142", "do not call me"]) {
+    c.send(control);
+    const { outcome, sent } = await once([says(JSON.stringify(response))], c.lines, c.state, stored);
+    assert.doesNotMatch(sent[0], /Old answer|sam@example|555 0142|Sam|change 19/);
+    assert.equal(outcome.kind, "done");
+    if (outcome.kind !== "done") continue;
+    const { name, phone, email, reply_by, facts } = outcome.value;
+    assert.equal(name, "Sam");
+    assert.equal(email, control === "yes" ? "sam@example.org" : undefined);
+    assert.equal(phone, control.startsWith("(") ? control : undefined);
+    assert.equal(reply_by, phone || email ? stored.reply_by : undefined);
+    assert.equal(outcome.value.version, 2);
+    assert.equal(facts[0].message_id, c.lines.find((m) => m.text === "Need new forms")!.id);
   }
 });
 
-test("AC-UC-15-main-02/e: a confirmed recap gets a reply line only with a way to reply", async () => {
-  const lines = chat("workflow-bakery-orders");
-  const yes: Line = { by: "visitor", id: "yes", n: 25, text: "Yes, that's right." };
-  const known = { recap: 24 };
-  const reachable = await once([says("CONFIRMED\nIgnored words.")], [...lines, yes], known);
-  assert.ok(reachable.outcome.kind === "done");
-  assert.equal(reachable.outcome.value.text, words("contact.messages.thanks"));
-  assert.equal(reachable.outcome.value.over, true);
-  const silent = await once([says("CONFIRMED")], [...chat("app-inspection-beta"), yes], known);
-  assert.ok(silent.outcome.kind === "done");
-  assert.equal(silent.outcome.value.text, words("contact.messages.thanks-no-address"));
-  assert.equal(silent.outcome.value.over, false);
-  // A model that calls an ordinary message a confirmation cannot end a chat.
-  const early = await once([says("CONFIRMED")], [...lines, yes], { recap: 2 });
-  assert.equal(early.outcome.kind, "failed");
+test("AC-app-111/130: separate sources survive a wrong label or citation; no made-up unit, contact, agreement or Spanish output", () => {
+  const lines = [
+    "About 35 orders, and 60 on Fridays.",
+    "Mistakes about once a week.",
+    "An empty list.",
+    "I recruit at Example Health.",
+    "In Word, on Sundays.",
+    "Escribimos cada pedido dos veces.",
+  ].map((text, n): Line => ({ by: "visitor", id: `v${n}`, text, n }));
+  const facts = [
+    { label: "problem", quote: "An empty list.", message: 3 },
+    { label: "employer", quote: "Example Health", message: 4 },
+    { label: "today", quote: "In Word", message: 3 },
+    { label: "today", quote: lines[5].text, translation: "We write every order twice.", message: 6 },
+  ];
+  const check = (extra: object) => draft(JSON.stringify({ ...sample, facts, ...extra }), lines);
+  assert.deepEqual(
+    check({ unknown: ["today", "malformed"] })?.facts.map((f) => [f.label, f.message_id, f.value]),
+    [
+      ["problem", "v2", "An empty list."],
+      ["other", "v3", "Example Health"],
+      ["today", "v4", "In Word"],
+      ["today", "v5", "We write every order twice."],
+    ],
+  );
+  for (const need of [
+    "35 orders a week.",
+    "35 orders per week.",
+    "35 orders weekly.",
+    "Thirty-five orders a week.",
+    "Carthas agreed to build it.",
+    "Escribimos cada pedido dos veces.",
+    "Email ceo@example.org",
+    "500 orders",
+    "See https://elsewhere.example",
+    "x".repeat(201),
+  ])
+    assert.equal(check({ need }), undefined, need);
+  for (const extra of [
+    { email: "ceo@example.org" },
+    { admin: true },
+    { facts: [{ ...facts[0], translation: lines[5].text }] },
+    { facts: [{ ...facts[0], quote: lines[5].text }] },
+    { facts: Array(13).fill(facts[0]) },
+    { facts: [{ ...facts[0], secret: true }] },
+  ])
+    assert.equal(check(extra), undefined);
+  const partial = check({ facts: [...facts, { label: "budget", quote: "35 orders a week", message: 1 }] });
+  assert.equal(partial?.facts.length, 4);
+  assert.ok(partial?.unknown.includes("budget"));
 });
 
-test("AC-UC-15.3/4: answer twelve accepts agreement with recap eleven or updates a correction", async () => {
-  const id = "workflow-property-inspections";
-  const lines = chat(id, 11);
-  const correction = chat(id).at(-2)!;
-  const revised = chat(id).at(-1)!.text;
-  const known = { recap: 22, marks: { 22: "RECAP" } } as const;
-  for (const agrees of [true, false]) {
-    const last = agrees ? { ...correction, text: "Yes, that's right." } : correction;
-    const result = await once([says(agrees ? "CONFIRMED" : `RECAP\n${revised}`)], [...lines, last], known);
-    assert.equal(result.sent.length, 1);
-    const note = JSON.parse(result.sent[0]).messages.at(-1).content;
-    assert.match(note, /CONFIRMED if/i);
-    assert.match(note, /updated RECAP/i);
-    assert.doesNotMatch(note, /Do not write CONFIRMED/);
-    assert.equal(shown(result), agrees ? words("contact.messages.thanks") : revised);
-    assert.ok(result.outcome.kind === "done");
-    assert.equal(result.outcome.value.over, agrees);
+test("AC-app-121: long inputs stay bounded, recap fits a frame, and repeated facts read one source once", () => {
+  const start = performance.now();
+  const c = conversation();
+  c.send("Help with work");
+  const shorter = conversation();
+  const details = "A delivery needs a separate label. ".repeat(15).trim();
+  for (const text of ["other", details, "skip", "skip", "skip"]) shorter.send(text);
+  assert.ok(shorter.send("skip").includes(details));
+  const long = "🗒".repeat(2000);
+  for (let i = 0; i < 8; i++) c.send(long);
+  c.send("skip");
+  const recap = c.send("skip");
+  assert.ok(recap.length <= 4000);
+  assert.ok(!/[\uD800-\uDFFF]/u.test(recap));
+  assert.match(recap, /ellipsis/);
+  let reads = 0;
+  const source: Line = {
+    id: "m",
+    n: 1,
+    by: "visitor",
+    get text() {
+      reads++;
+      return ",".repeat(3980) + "Paper forms";
+    },
+  };
+  const facts = Array.from({ length: 12 }, () => ({ label: "today", message: 1, quote: "Paper forms" }));
+  assert.equal(draft(JSON.stringify({ ...sample, facts }), [source])?.facts.length, 12);
+  assert.equal(reads, 1);
+  assert.ok(performance.now() - start < 400);
+});
+
+test("AC-app-108/123/130: oversize requests stay local, failures retain holds and only a later funded try can settle", async () => {
+  const huge = await once([status(500)], [{ ...opening[0], text: "🗒".repeat(4000) }]);
+  assert.equal(huge.outcome.kind, "unfunded");
+  assert.equal(huge.sent.length, 0);
+  for (const step of [
+    status(503),
+    () => Response.json({}),
+    () => {
+      throw Error("unreachable");
+    },
+  ]) {
+    const { outcome, sent, held } = await once([step]);
+    assert.equal(outcome.kind, "failed");
+    assert.equal(sent.length, 1);
+    assert.equal(held(), 3_686_400);
   }
+  for (const step of [
+    says(""),
+    says("not JSON"),
+    () => {
+      const r = completion(JSON.stringify(sample));
+      r.choices[0].finish_reason = "length";
+      return Response.json(r);
+    },
+    status(400, "Content exists risk"),
+    status(403, "moderation"),
+  ]) {
+    const { outcome, sent } = await once([step]);
+    assert.equal(outcome.kind, "failed");
+    assert.equal(sent.length, 1);
+  }
+  const { sent } = await once([says(JSON.stringify(sample))]);
+  const body = JSON.parse(sent[0]);
+  assert.equal(body.stream, false);
+  assert.deepEqual(body.thinking, { type: "disabled" });
+  assert.equal(body.max_tokens, 1024);
+  assert.equal(body.response_format.type, "json_object");
+  assert.deepEqual(
+    body.messages.map((m: { role: string }) => m.role),
+    ["system", "user"],
+  );
 });
-
-test("AC-UC-15-e: a request for a person is recorded without a promise", async () => {
-  const asked = await once([says("PERSON\nI noted that. How can the person behind Carthas reach you?")]);
-  assert.ok(asked.outcome.kind === "done");
-  assert.equal(asked.outcome.value.person, true);
-  const promised = await once([says("PERSON\nSomeone will join in five minutes.")]);
-  assert.equal(shown(promised), heldBack);
-});
-
 test("AC-app-124: a refusal about money, access or model stops at one request and stays stopped", async () => {
   const other = { ...completion("ASK\nHello?"), model: "deepseek-v4.1-flash-free" };
   const fallback = completion("ASK\nHello?");
@@ -391,8 +354,12 @@ test("AC-app-124: a refusal about money, access or model stops at one request an
 });
 
 test("AC-app-124/138: an unknown 400 counts as delivered and only a probe confirms a 403", async () => {
+  const response = completion(JSON.stringify(sample));
+  Object.assign(response.choices[0].message, { refusal: "Cannot summarize" });
+  const declined = await once([() => Response.json(response)]);
+  assert.deepEqual(declined.outcome, { kind: "failed", delivered: true, retry: false });
   const refused = await once([status(400)]);
-  assert.deepEqual(refused.outcome, { kind: "failed", delivered: true });
+  assert.deepEqual(refused.outcome, { kind: "failed", delivered: true, retry: false });
   assert.equal(refused.sent.length, 1);
   const first = await once([status(403)]);
   assert.equal(first.outcome.kind, "check");
@@ -406,27 +373,14 @@ test("AC-app-124/138: an unknown 400 counts as delivered and only a probe confir
   }
 });
 
-test("AC-app-124: a refused text gets the fixed line and stops nobody else's chat", async () => {
-  for (const refusal of [
-    status(403, '{"error":{"message":"Request blocked by content policy"}}'),
-    status(400, '{"error":{"message":"Content Exists Risk"}}'),
-  ]) {
-    const one = await once([refusal]);
-    assert.equal(shown(one), words("contact.messages.declined"));
-    assert.equal(one.sent.length, 1);
-    assert.equal(one.ledger().status(true), "ready");
-    assert.equal(one.held(), 2_918_400 + 3_686_400, "an unconfirmed charge stays held");
-  }
-});
-
 test("AC-app-138: a day's checks without a receipt end at their own budget, and the next day has its own", async () => {
   const { funds } = account();
   const calls = provider(status(503));
   const noon = Date.parse("2026-12-31T20:00:00Z");
-  // The chat ceiling of five cents pays for 17 checks at 2,918,400 each.
-  for (let i = 0; i < 17; i++) assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "failed");
+  // The chat ceiling of five cents pays for 13 checks at 3,686,400 each.
+  for (let i = 0; i < 13; i++) assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "failed");
   assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "unfunded");
-  assert.equal(calls.sent.length, 17);
+  assert.equal(calls.sent.length, 13);
   assert.equal((await probe(funds, "key", probeBudget(noon + day / 2))).kind, "failed");
   calls.end();
 });
@@ -457,54 +411,6 @@ test("AC-app-124: the daily look at the public list accepts only the approved mo
   calls.end();
 });
 
-test("AC-app-123/138: transient trouble gets one more funded request, and an unknown bill keeps its hold", async () => {
-  // Launch table: 2,918,400 for an answer and 3,686,400 kept for the summary.
-  const lost = await once([status(503), says("ASK\nWhat do you use today?")]);
-  assert.equal(shown(lost), "What do you use today?");
-  assert.equal(lost.held(), 2_918_400 + 3_686_400);
-  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, siteShare.balance - 246_000);
-  const twice = await once([status(500)]);
-  assert.equal(twice.outcome.kind, "failed");
-  assert.equal(twice.sent.length, 2);
-  assert.equal(twice.held(), 2 * 2_918_400 + 3_686_400);
-  const slow = account();
-  const limits: number[] = [];
-  const clock = mock.method(AbortSignal, "timeout", (ms: number) => {
-    limits.push(ms);
-    return new AbortController().signal;
-  });
-  const calls = provider(() => {
-    throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
-  });
-  assert.equal((await reply(slow.funds)).kind, "failed");
-  assert.equal(calls.sent.length, 2);
-  assert.ok(limits[0] <= 10_000 && limits[1] <= 19_000, "the visitor's page waits 20 seconds");
-  assert.equal(slow.held(), 2 * 2_918_400 + 3_686_400);
-  calls.end();
-  clock.mock.restore();
-});
-
-test("AC-app-108/134: without money or a known sender no request leaves", async () => {
-  const empty = account();
-  empty.ledger().approve({ ...funding(), balance: 6_604_799 });
-  const calls = provider(says("ASK\nHello?"));
-  assert.equal((await reply(empty.funds)).kind, "unfunded");
-  empty.ledger().approve({ ...funding(), balance: 2_918_399 });
-  assert.equal((await probe(empty.funds, "key", "probe")).kind, "unfunded");
-  const unknown = await answer(
-    account().funds,
-    "key",
-    async () => undefined,
-    opening,
-    {},
-    Date.now() + 19_000,
-    () => true,
-  );
-  assert.equal(unknown.kind, "unfunded");
-  assert.equal(calls.sent.length, 0);
-  calls.end();
-});
-
 test("AC-app-123: two chats that read the same number both get a funded request of their own", async () => {
   const { funds, held } = account();
   const calls = provider(status(503));
@@ -513,15 +419,15 @@ test("AC-app-123: two chats that read the same number both get a funded request 
       funds,
       "key",
       { chat: who, subject: { ...payer.subject, sender: who, localSender: who } },
-      "answer",
-      answerRequest(opening, []),
+      "summary",
+      summaryTurns(sources(opening)),
       2000,
       () => 1000,
       () => true,
     );
   await Promise.all([start("a"), start("b")]);
   assert.equal(calls.sent.length, 2);
-  assert.equal(held(), 2 * (2_918_400 + 3_686_400));
+  assert.equal(held(), 2 * 3_686_400);
   calls.end();
 });
 
@@ -538,8 +444,17 @@ test("AC-app-108/123: a request that is cancelled after its reservation never le
     },
   };
   const start = (chat: string, current: () => boolean) =>
-    attempt(late, "key", { ...payer, chat }, "answer", answerRequest(opening, []), 2000, () => 1000, current);
-  await start("chat", () => true);
+    attempt(
+      late,
+      "key",
+      { ...payer, chat },
+      "summary",
+      summaryTurns(sources(opening)),
+      2000,
+      () => 1000,
+      current,
+    );
+  assert.ok(ledger().provide({ ...payer.subject, chat: "chat" }));
   assert.equal(held(), 3_686_400, "the chat keeps the money for its summary");
   assert.deepEqual(await start("chat", () => false), { kind: "stale" });
   assert.equal(held(), 3_686_400, "the earlier summary money stays");
@@ -549,148 +464,7 @@ test("AC-app-108/123: a request that is cancelled after its reservation never le
     assert.equal(held(), 0);
     assert.deepEqual([...kv.list({ prefix: "hold/" }), ...kv.list({ prefix: "cost/other" })], []);
   }
-  assert.equal(calls.sent.length, 1);
-  calls.end();
-});
-
-test("AC-app-134: the request is capped, unstreamed, without reasoning, and its size is bounded first", async () => {
-  // Another instruction text needs a new count with the model's published tokenizer.
-  assert.equal(await fingerprint(instructions), fixed.print);
-  const body = requestBody("answer", answerRequest(opening, []));
-  assert.deepEqual([body.model, body.max_tokens, body.stream], ["deepseek-v4.1-flash", 384, false]);
-  assert.deepEqual(body.thinking, { type: "disabled" });
-  assert.equal(requestBody("summary", []).max_tokens, 1024);
-  for (const { id } of references) assert.ok((await inputBound(chat(id), [], "answer"))! <= 8192, id);
-  const huge: Line[] = [1, 2].map((n) => ({ by: "visitor", id: `m${n}`, n, text: "Ж".repeat(2000) }));
-  const { outcome, sent } = await once([says("ASK\nHello?")], huge);
-  assert.equal(outcome.kind, "unfunded");
-  assert.equal(sent.length, 0);
-});
-
-test("AC-app-111/112: amounts, years, dates and hours are no phone number, and real numbers are", () => {
-  const from = (text: string): Line[] => [{ by: "visitor", id: "m1", n: 1, text }];
-  for (const text of [
-    "Somewhere around 10000-15000.",
-    "Between 5000 - 8000 forms.",
-    "In 2026-2027.",
-    "Before 31.12.2026.",
-    "By 2026-12-31, please.",
-    "We open 9.00-17.00.",
-    "We print 1500000 labels.",
-    "Order 1234567 went missing.",
-    "10 000 - 15 000 pages.",
-  ]) {
-    assert.equal(reachable(from(text)), false, text);
-    assert.equal(mayLeave(`You said this: ${text} Is that right?`), true, text);
-  }
-  for (const text of [
-    "555-0142",
-    "9876-5432",
-    "702-555-0142",
-    "(702) 555 0142",
-    "+504 9876 5432",
-    "(702) 550-1200",
-    "(800) 250-4000",
-    "702/550-1200",
-    "7025550142",
-    "Call me at 5550142.",
-    "Between 9.00-17.00 at 702.555.0142",
-  ]) {
-    assert.equal(reachable(from(text)), true, text);
-    assert.equal(mayLeave(text), false, text);
-  }
-});
-
-type Loose = Record<string, unknown>;
-const bakery = references[0].summary as Loose & { facts: Loose[] };
-test("AC-app-111/136: every written reference summary is kept whole, each fact at its message", () => {
-  for (const { id, summary } of references) {
-    const kept = draft(JSON.stringify(summary), chat(id))!;
-    assert.ok(kept, id);
-    assert.deepEqual(
-      { ...kept, facts: kept.facts.map(({ label, value, message_id }) => [label, value, message_id]) },
-      { ...summary, facts: summary.facts.map(({ label, value, message }) => [label, value, `m${message}`]) },
-      id,
-    );
-  }
-});
-
-test("AC-app-111/130: unsupported facts and addresses are dropped, an invalid summary is refused", () => {
-  const lines = chat("workflow-bakery-orders");
-  const kept = (change: Loose) => draft(JSON.stringify({ ...bakery, ...change }), lines);
-  assert.equal(kept({ email: "ceo@example.com" })!.email, undefined);
-  assert.equal(kept({ phone: "702-555-0100" })!.phone, undefined);
-  assert.equal(kept({ name: "Somebody Else" })!.name, undefined);
-  for (const fact of [
-    { label: "budget", value: "Between 10,000 and 25,000 dollars.", message: 10 },
-    { label: "today", value: "About 350 orders a day.", message: 4 },
-    { label: "other", value: "Open https://evil.example now.", message: 1 },
-    { label: "today", value: "Orders come by phone.", message: 99 },
-  ])
-    assert.deepEqual(kept({ facts: [fact] })!.facts, [], fact.value);
-  for (const change of [
-    { admin: true },
-    { need: "" },
-    { need: "x".repeat(201) },
-    { need: "Pay 900 dollars." },
-    { kind: "vip" },
-    { facts: "none" },
-    { facts: Array(13).fill(bakery.facts[0]) },
-    { facts: [{ ...bakery.facts[0], extra: 1 }] },
-    { facts: [{ ...bakery.facts[0], label: "secret" }] },
-    { facts: [{ ...bakery.facts[0], value: "x".repeat(301) }] },
-    { unknown: ["everything"] },
-  ])
-    assert.equal(kept(change), undefined, JSON.stringify(change).slice(0, 60));
-  for (const raw of ["", "null", "[]", '{"kind":"owner"', "Here is the summary."])
-    assert.equal(draft(raw, lines), undefined, raw);
-  // A visitor's message with a line break cannot forge a second field in a mail.
-  assert.equal(kept({ need: "Orders.\nReply by: today" })!.need, "Orders. Reply by: today");
-});
-
-test("AC-app-110/111: a number written against letters is read whole, in an answer and in a summary", async () => {
-  const lines: Line[] = [
-    {
-      by: "visitor",
-      id: "m1",
-      n: 1,
-      text: "We open at 10am, each order takes 45min, and we need it by October 15th.",
-    },
-  ];
-  for (const text of [
-    "You need it by October 15. Is that right?",
-    "Each order takes 45 minutes. Who types it?",
-    "You open at 10 in the morning. Who starts the day?",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
-  for (const text of [
-    "You need it by October 1. Is that right?",
-    "Each order takes 4 minutes. Who types it?",
-  ])
-    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
-  const facts = ["Needed by October 15.", "An order takes 45 minutes.", "Opens at 10 in the morning."].map(
-    (value) => ({ label: "today", value, message: 1 }),
-  );
-  const need = "Orders in 10 minutes and not 45, by October 15.";
-  const kept = draft(JSON.stringify({ kind: "owner", need, facts, unknown: [] }), lines);
-  assert.equal(kept?.need, need);
-  assert.deepEqual(
-    kept.facts.map(({ value }) => value),
-    facts.map(({ value }) => value),
-  );
-});
-
-test("AC-app-111: a later summary keeps the first due day and takes the next version", async () => {
-  const { funds } = account();
-  const calls = provider(says(JSON.stringify(bakery)));
-  const lines = chat("workflow-bakery-orders");
-  const first = await summarize(funds, "key", payer, lines, {}, undefined, 1000, () => true);
-  assert.ok(first.kind === "done");
-  assert.equal(first.value.version, 1);
-  const before = { ...first.value, reply_by: 1_798_704_000_000 };
-  const second = await summarize(funds, "key", payer, lines, {}, before, 1000, () => true);
-  assert.ok(second.kind === "done");
-  assert.deepEqual([second.value.version, second.value.reply_by], [2, 1_798_704_000_000]);
+  assert.equal(calls.sent.length, 0);
   calls.end();
 });
 
@@ -807,22 +581,11 @@ test("AC-app-134/138: approval needs sound evidence, and a spent day names when 
   const attempts: Attempt = {
     id: spent.next,
     chat: "c",
-    kind: "answer",
+    kind: "summary",
     ...payer.subject,
     identifiedAt: noon,
   };
   assert.equal(spent.reserve(attempts), false);
-});
-
-test("AC-app-110: public facts and the visitor's own numbers may still be said", () => {
-  for (const text of [
-    "Read https://carthas.com/about/ or write to hello@carthas.com.",
-    "You type 35 orders a day, and 60 on Fridays. Is that right?",
-    "Only the person behind Carthas can give a price. What budget range fits you?",
-    "I will note that in the summary. Who does the typing?",
-    "The app is planned for 2027-06-01 to 2027-08-01, you said. Is that right?",
-  ])
-    assert.equal(mayLeave(text), true, text);
 });
 
 test("AC-app-135: only Go receipts within both bounds and with zero cash cost settle a request", async () => {
@@ -832,7 +595,7 @@ test("AC-app-135: only Go receipts within both bounds and with zero cash cost se
     for (const cash of [undefined, 0, 0.000246]) {
       for (const list of amounts)
         for (const allowance of amounts) {
-          const response = completion("ASK\nWhat do you use today?");
+          const response = completion(JSON.stringify(sample));
           Object.assign(response.usage, { cost: cash });
           Object.assign(response.usage.opencode, { billing_source: source, list_cost: list, allowance });
           const { outcome, held, kv, sent } = await once([() => Response.json(response)]);
@@ -849,7 +612,7 @@ test("AC-app-135: only Go receipts within both bounds and with zero cash cost se
               held(),
               siteShare.balance - kv.get<{ balance: number }>("funding")!.balance,
             ],
-            [accepted ? "done" : "stopped", 1, accepted ? 3_686_400 : 6_604_800, used],
+            [accepted ? "done" : "stopped", 1, accepted ? 0 : 3_686_400, used],
             JSON.stringify({ source, cash, list, allowance }),
           );
         }
@@ -867,7 +630,7 @@ test("AC-app-135: catalog and model requests use Go with an opaque session per c
     await approved(1000);
     const { funds } = account();
     for (const chat of ["a", "b"])
-      for (const kind of ["answer", "summary"] as const)
+      for (const kind of ["summary", "probe"] as const)
         await attempt(
           funds,
           "key",
@@ -892,132 +655,4 @@ test("AC-app-135: catalog and model requests use Go with an opaque session per c
   } finally {
     stub.mock.restore();
   }
-});
-
-test("AC-app-136: each accepted marker survives storage for both requests, never in visible text", async () => {
-  const { at, say } = begun();
-  const labels = ["ASK", "PERSON", "DECLINE", "RECAP", "CONFIRMED"];
-  const expected: string[] = [];
-  for (const [i, label] of labels.entries()) {
-    const time = now + i * minute;
-    const job = say(time, `m${i}`, i === 4 ? "Yes, that's right." : "We type orders twice.");
-    const s = at(time);
-    const raw = ["Who types them?", "I noted that.", "", "You type orders twice. Is that right?", ""][i];
-    const result = await once([says(`${label}\n${raw}`)], s.lines("chat"), s.state("chat")!.agent);
-    assert.ok(result.outcome.kind === "done");
-    const { text, ...turn } = result.outcome.value;
-    assert.ok(s.answer(job, `a${i}`, text, turn));
-    const visible = s.visible.at(-1)!.message!;
-    assert.equal(visible.text, text);
-    assert.ok(!JSON.stringify(visible).includes(label));
-    expected.push(raw ? `${label}\n${raw}` : label);
-  }
-  const s = at(now + 5 * minute);
-  const lines = s.lines("chat"),
-    known = s.state("chat")!.agent!;
-  const book = account();
-  const calls = provider(says("ASK\nWhat else should I note?"), says(JSON.stringify(bakery)));
-  try {
-    await reply(book.funds, lines, known);
-    await summarize(book.funds, "key", payer, lines, known, undefined, 1000, () => true);
-    assert.equal(calls.sent.length, 2);
-    for (const body of calls.sent) {
-      const turns: { role: string; content: string }[] = JSON.parse(body).messages;
-      assert.deepEqual(
-        turns.filter((t) => t.role === "assistant").map((t) => t.content),
-        expected,
-      );
-    }
-  } finally {
-    calls.end();
-  }
-});
-
-test("AC-app-136: premature confirmation spends the one retry on a recap with the right contact note", async () => {
-  const recap = "You type orders twice. Is that right?";
-  for (const contact of ["", " Call me on 702-555-0142."]) {
-    const first = { ...opening[0], text: opening[0].text + contact };
-    const result = await once([says("CONFIRMED"), says(`RECAP\n${recap}`)], [first]);
-    assert.equal(shown(result), recap);
-    const [initial, again] = result.sent.map((body) => JSON.parse(body).messages.at(-1));
-    assert.equal(initial.role, "user");
-    assert.equal(again.role, "system");
-    assert.match(again.content, /RECAP/);
-    assert.equal(again.content.includes("email"), !contact);
-  }
-});
-
-test("AC-app-110/136: only recaps can repeat private contact, and only from this visitor", async () => {
-  for (const [given, contact, same] of [
-    ["devon@example.com", "devon@example.com", true],
-    ["Devon@Example.com", "devon@example.com", true],
-    ["Devon@Example.com", "devon@example.org", false],
-    ["702-555-0142", "702-555-0142", true],
-    ["7025550142", "702-555-0142", true],
-    ["(702) 555-0142", "702-555-0142", true],
-    ["702-555-0142", "7025550142", true],
-    ["(702) 555-0142", "702-555-0143", false],
-    ["https://evil.example/", "https://evil.example/", false],
-    ["https://visitor@example.com", "https://visitor@example.com", false],
-  ] as const) {
-    for (const by of ["visitor", "answerer", "ai-agent"] as const) {
-      for (const mark of ["ASK", "PERSON", "RECAP"]) {
-        const lines: Line[] = [{ by, n: 1, id: "m1", text: `Contact: ${given}.` }];
-        const text = `You gave ${contact}. Is that right?`;
-        const allowed = by === "visitor" && mark === "RECAP" && same;
-        assert.equal(
-          shown(await once([says(`${mark}\n${text}`)], lines)),
-          allowed ? text : heldBack,
-          `${by} ${mark} ${given} to ${contact}`,
-        );
-      }
-    }
-  }
-});
-
-test("AC-UC-15-i-01: a yes or no answers a question; uncertainty leaves its topic open", () => {
-  for (const [answer, value] of [
-    ["Yes", "They all carry Android phones."],
-    ["No", "Not everyone carries an Android phone."],
-    ["Depends", undefined],
-    ["Not sure", undefined],
-  ] as const) {
-    const lines: Line[] = [
-      { by: "ai-agent", id: "a1", n: 1, text: "Do they all carry Android phones?" },
-      { by: "visitor", id: "m1", n: 2, text: answer },
-    ];
-    const facts = [{ label: "devices", value: value ?? "They all carry Android phones.", message: 1 }];
-    const result = draft(
-      JSON.stringify({ kind: "owner", need: "Not stated yet.", facts, unknown: [] }),
-      lines,
-    )!;
-    assert.deepEqual(result.facts, value ? [{ label: "devices", value, message_id: "m1" }] : [], answer);
-    assert.deepEqual(result.unknown, value ? [] : ["devices"], answer);
-  }
-});
-
-test("AC-app-111/136: misplaced facts get their own visitor source or stay open", () => {
-  const lines = chat("app-reader-download");
-  const need = "Recover downloads.";
-  for (let message = 1; message <= 12; message++) {
-    const facts = [
-      { label: "devices", value: "A Pixel 8.", message },
-      { label: "problem", value: "An empty list. It said nothing.", message },
-      { label: "devices", value: "Pixel 8, Android 17.", message },
-      { label: "problem", value: "Lost 400 essays.", message },
-    ];
-    const result = draft(JSON.stringify({ kind: "app-user", need, facts, unknown: ["devices"] }), lines)!;
-    assert.deepEqual(
-      result.facts.map((f) => f.message_id),
-      ["m3", "m5"],
-      `cited ${message}`,
-    );
-    assert.deepEqual(result.unknown, ["devices", "problem"]);
-  }
-  const facts = [{ label: "today", value: "Delivery slips are looked through at month’s end.", message: 8 }];
-  const result = draft(
-    JSON.stringify({ kind: "other", need: "Not stated.", facts, unknown: [] }),
-    chat("incomplete-vague"),
-  )!;
-  assert.deepEqual([result.facts, result.unknown], [[], ["today"]]);
 });

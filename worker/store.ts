@@ -39,7 +39,8 @@ import {
   type Posted,
   type RecordState,
 } from "./rules.ts";
-import { answer, patience, probe, probeBudget, summarize } from "./agent/intake.ts";
+import { answer } from "./agent/guide.ts";
+import { probe, probeBudget, summarize } from "./agent/intake.ts";
 import { approved } from "./agent/provider.ts";
 import { compose, type Closed, type OwnerMail } from "./mail.ts";
 import { page, type SearchState } from "./search.ts";
@@ -54,8 +55,8 @@ export interface Env extends MailBindings {
   AGENT_KEY?: string;
   OWNER_MAIL?: OwnerMail;
 }
-// Three failed answers in a row close the chat until a made-up question works.
-// Unusable answers count once for each sender, under unusable/, so that one
+// Three failed summary requests close the chat until a synthetic summary works.
+// Unusable results count once for each sender, under unusable/, so that one
 // visitor cannot close it for everyone. Here are those of a silent service.
 type Health = { failures: number; down?: { probe: number } };
 type Tags = NonNullable<Awaited<ReturnType<typeof identify>>>;
@@ -64,8 +65,6 @@ const payer = (chat: string, tags?: Tags) => {
   const { sender, localSender, identifiedAt } = tags;
   return { chat, subject: { sender, localSender, identifiedAt } };
 };
-type Answering = { turn: number; until: number };
-const second = minute / 60;
 const probeEvery = 5 * minute;
 const summaryHour = 60 * minute;
 const summaryTries = 3;
@@ -161,10 +160,9 @@ export class Chat extends DurableObject<Env> {
     store.mailing = !!this.env.OWNER_MAIL;
     return store;
   }
-  // Work of this instance only. What must outlast it is under due/ and answering/.
-  private running = new Map<string, string>();
-  private summing = new Set<string>();
-  private busy = new Set<"probe" | "mail">();
+  // Only the scheduled private summary must outlast this instance.
+  protected readonly summing = new Set<string>();
+  protected readonly busy = new Set<"probe" | "mail">();
   private get health() {
     return this.kv.get<Health>("health") ?? { failures: 0 };
   }
@@ -204,8 +202,6 @@ export class Chat extends DurableObject<Env> {
       (alarm = Math.min(alarm, started && at <= now ? now + minute : at));
     for (const [key, { at }] of this.kv.list<Due>({ prefix: "due/" }))
       wake(at, this.summing.has(key.slice(4)));
-    for (const [key, { until }] of this.kv.list<Answering>({ prefix: "answering/" }))
-      wake(until, this.running.has(key.slice(10)));
     const { down } = this.health;
     if (down && this.env.AGENT_KEY) wake(down.probe, this.busy.has("probe"));
     if (this.env.OWNER_MAIL) {
@@ -283,88 +279,22 @@ export class Chat extends DurableObject<Env> {
     this.ctx.waitUntil(work.catch(() => diagnose(operation)));
   }
 
-  // The AI agent's part. A request runs outside the barrier, so Join, Delete
-  // and other chats never wait for it. Only a job that is still current may
-  // commit; a late result just settles its cost.
-  protected async begin(id: string, from: number) {
+  // Called inside the chat barrier. A fixed turn has no provider wait, so two quick
+  // messages cannot both answer the same question. Only summary work runs outside.
+  protected async begin(id: string) {
     const store = this.store();
     const state = store.state(id);
-    if (!this.env.AGENT_KEY || !state || !eligible(state, store.head.history, store.now)) return;
-    const until = from + patience;
-    this.kv.put<Answering>(`answering/${id}`, { turn: state.turn, until: until + second });
-    const known = this.running.get(id);
-    const message = known ?? random();
-    this.tell({ kind: "writing", id: message }, (key) => key === state.key);
-    if (known) return;
-    this.running.set(id, message);
-    this.background("agent", this.converse(id, message));
-    await this.schedule();
-  }
-  private async converse(id: string, message: string) {
-    try {
-      // One request at a time for each chat: a newer turn waits for the older
-      // one to settle, then gets what is left of its own time.
-      for (;;) {
-        const store = this.store();
-        const state = store.state(id);
-        const job = state && eligible(state, store.head.history, store.now);
-        const row = this.kv.get<Answering>(`answering/${id}`);
-        if (!state || !job || !row || this.health.down) {
-          this.kv.delete(`answering/${id}`);
-          return;
-        }
-        const current = () => {
-          const now = this.store();
-          const s = now.state(id);
-          const expected = s && eligible(s, now.head.history, now.now);
-          return !!expected && expected.turn === job.turn && expected.generation === job.generation;
-        };
-        await this.confirmCatalog();
-        let tags: Tags | undefined;
-        const outcome = await answer(
-          this.outside,
-          this.env.AGENT_KEY!,
-          async () => payer(id, (tags = await this.tags(id))),
-          store.lines(id),
-          state.agent ?? {},
-          row.until - second,
-          () => !this.health.down && current(),
-        );
-        const again = await this.locked(async (after) => {
-          if (outcome.kind === "done") this.healthy();
-          if (outcome.kind === "failed") await this.failed(outcome.delivered ? tags : undefined);
-          if (outcome.kind === "check") await this.pause();
-          if (outcome.kind === "done") {
-            const { text, ...turn } = outcome.value;
-            if (await this.transact(after, () => after.answer(job, message, text, turn))) {
-              this.settled(id);
-              return false;
-            }
-          }
-          if (!current()) return true;
-          this.settled(id);
-          if (this.health.down) return false;
-          this.tell(offline(), (key) => key === state.key);
-          await this.publishStatus();
-          await this.schedule();
-          return false;
-        });
-        if (!again) return;
-      }
-    } finally {
-      // Still there only when something broke off the work. Its row then needs
-      // an alarm, so that the page hears that no answer comes.
-      if (this.running.get(id) === message) {
-        this.running.delete(id);
-        await this.locked(() => this.schedule());
-      }
+    const job = state && eligible(state, store.head.history, store.now);
+    if (!this.env.AGENT_KEY || !state || !job) return;
+    const who = payer(id, await this.tags(id));
+    if (!who || this.health.down || !(await this.outside.provide({ chat: id, ...who.subject }))) {
+      this.tell(offline(), (key) => key === state.key);
+      return;
     }
-  }
-  // Inside the barrier, so the next Send starts new work instead of joining
-  // work that has already ended.
-  private settled(id: string) {
-    this.running.delete(id);
-    this.kv.delete(`answering/${id}`);
+    const message = random();
+    const turn = answer(store.lines(id), state.agent);
+    this.tell({ kind: "writing", id: message }, (key) => key === state.key);
+    await this.transact(store, () => store.answer(job, message, turn.text, turn.state));
   }
   private async tags(id: string) {
     const ticket = current<Ticket>(this.kv, `turn/${id}`, Date.now());
@@ -428,7 +358,8 @@ export class Chat extends DurableObject<Env> {
   private async summary(id: string) {
     try {
       await this.confirmCatalog();
-      const who = payer(id, await this.tags(id));
+      const tags = await this.tags(id);
+      const who = payer(id, tags);
       const store = this.store();
       const state = store.state(id);
       const due = this.kv.get<Due>(dueKey(id));
@@ -463,16 +394,20 @@ export class Chat extends DurableObject<Env> {
               this.env.AGENT_KEY,
               who,
               store.lines(id),
-              state.agent ?? {},
+              state.agent,
               state.chat.summary,
               summaryLimit,
               () => !this.health.down && current(),
             )
           : ({ kind: "unfunded" } as const);
       if (outcome.kind === "check") await this.locked(() => this.pause());
+      if (outcome.kind === "done") await this.locked(async () => this.healthy());
+      if (outcome.kind === "failed")
+        await this.locked(() => this.failed(outcome.delivered ? tags : undefined));
       if (
         outcome.kind === "stale" ||
-        ((outcome.kind === "failed" || outcome.kind === "check") && tries < summaryTries)
+        (((outcome.kind === "failed" && outcome.retry !== false) || outcome.kind === "check") &&
+          tries < summaryTries)
       )
         return;
       await this.locked(async (after) => {
@@ -534,23 +469,9 @@ export class Chat extends DurableObject<Env> {
       this.background("mail", this.deliver());
     }
   }
-  // A restart can lose an in-flight request. Offer the form rather than pay
-  // twice: the outside ledger charges in full if no receipt arrives.
-  private abandon(now: number) {
-    for (const [key, row] of [...this.kv.list<Answering>({ prefix: "answering/" })]) {
-      const id = key.slice(10);
-      if (row.until > now || this.running.has(id)) continue;
-      this.kv.delete(key);
-      const store = this.store();
-      const state = store.state(id);
-      if (state && eligible(state, store.head.history, now)?.turn === row.turn)
-        this.tell(offline(), (key) => key === state.key);
-    }
-  }
   async alarm() {
     return this.ctx.blockConcurrencyWhile(async () => {
       const store = this.store();
-      this.abandon(store.now);
       let continued = false;
       for (const ws of this.sockets) {
         const a = attachment(ws);
@@ -725,9 +646,6 @@ export class Chat extends DurableObject<Env> {
       waiting: state?.chat.waiting ?? false,
     });
     if (state) this.replay(ws, store, f.history === history && f.after <= last ? f.after : 0);
-    const writing = state && this.running.get(state.chat.id);
-    if (writing && state.chat.waiting && state.chat.answered_by === "ai-agent")
-      send(ws, { kind: "writing", id: writing });
     await this.schedule();
   }
   private async authenticate(ws: WebSocket, store: Store, a: Handshake, f: HelloPhoneFrame) {
@@ -799,7 +717,7 @@ export class Chat extends DurableObject<Env> {
           const [echo] = store.replay(result.n! - 1, store.byKey(a.key)!.chat.id);
           send(ws, { kind: "visitor-events", items: [echo as VisitorEvent], more: false });
         }
-        if (store.visible.length) await this.begin(store.byKey(a.key)!.chat.id, store.now);
+        if (store.visible.length) await this.begin(store.byKey(a.key)!.chat.id);
         return;
       }
       const device = this.kv.get<Phone>(`phone/${a.phone}`)!;
@@ -854,7 +772,7 @@ export class Chat extends DurableObject<Env> {
                 const tab = attachment(peer);
                 if (tab.kind === "visitor" && tab.key === state.key) send(peer, offline());
               }
-            } else await this.begin(f.conversation, store.now);
+            } else await this.begin(f.conversation);
           }
           return;
         }

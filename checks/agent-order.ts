@@ -6,19 +6,19 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { Ledger } from "../worker/budget.ts";
-import { answer, summarize, type Funds } from "../worker/agent/intake.ts";
+import { answer } from "../worker/agent/guide.ts";
+import { summarize, type Funds } from "../worker/agent/intake.ts";
 import { Inventory } from "../worker/inventory.ts";
 import { day, minute } from "../worker/keys.ts";
-import { eligible, Store, type Job } from "../worker/rules.ts";
+import { eligible, Store } from "../worker/rules.ts";
 import { commit, initial, type Memory } from "./memory.ts";
 import { completion } from "./provider.ts";
 import { visitor } from "./store-fixture.ts";
 
-const answerHold = 2_918_400,
-  summaryHold = 3_686_400,
+const summaryHold = 3_686_400,
   receipt = 246_000;
 // Nine tenths of this pays for one new chat and a little more, never for two.
-const credit = 14_000_000;
+const credit = 8_000_000;
 const noon = Date.parse("2026-12-10T20:00:00Z");
 const depth = 6;
 
@@ -50,21 +50,20 @@ const faults: Record<string, () => void> = {
     Ledger.prototype.stop = () => undefined;
   },
   "last-tenth"() {
-    const real = Ledger.prototype.reserve;
-    Ledger.prototype.reserve = function (a) {
+    const real = Ledger.prototype.provide;
+    Ledger.prototype.provide = function (a) {
       this.kv.put(`cost/${a.chat}`, this.kv.get(`cost/${a.chat}`) ?? 1);
       return real.call(this, a);
     };
   },
-  "late-answer"() {
-    const real = Store.prototype.answer;
-    Store.prototype.answer = function (job, id, text, turn) {
+  "late-summary"() {
+    const real = Store.prototype.summary;
+    Store.prototype.summary = function (job, value) {
       const s = this.state(job.id);
-      return real.call(this, (s && eligible(s, this.head.history, this.now)) ?? job, id, text, turn);
+      return real.call(this, s ? { ...job, turn: s.turn, generation: s.chat.generation } : job, value);
     };
   },
-  // A request that never left gives back its own price but not the summary's.
-  "keep-cancelled"() {
+  "lose-cancelled"() {
     Ledger.prototype.cancel = function (id) {
       return this.settle(id, 0);
     };
@@ -73,10 +72,10 @@ const faults: Record<string, () => void> = {
 const fault = process.argv[2];
 if (fault) faults[fault]();
 
-type Request = { chat: string; kind: "answer" | "summary"; work: string; resolve: (r: Response) => void };
+type Request = { chat: string; work: string; resolve: (r: Response) => void };
 type Ended = "receipt" | "unknown";
 const chats = ["a", "b"] as const;
-const written = JSON.stringify({ kind: "owner", need: "Stop typing orders twice.", facts: [], unknown: [] });
+const written = JSON.stringify({ need: "Not stated yet.", facts: [], unknown: [] });
 
 class World {
   kv: Memory;
@@ -132,30 +131,23 @@ class World {
   }
   held() {
     const open = this.requests.filter((r) => r.ended !== "receipt");
-    return open.reduce(
-      (sum, r) => sum + (r.kind === "summary" ? summaryHold : answerHold),
-      this.provisioned.size * summaryHold,
-    );
+    return (open.length + this.provisioned.size) * summaryHold;
   }
   // Called in place of fetch: the one place where a request can leave.
-  leaves(body: { max_tokens: number }): Promise<Response> {
-    const kind = body.max_tokens === 1024 ? "summary" : "answer";
+  leaves(body: { max_tokens: number; response_format?: { type: string } }): Promise<Response> {
+    assert.equal(body.max_tokens, 1024);
+    assert.equal(body.response_format?.type, "json_object");
     const { chat, work } = this.asking;
-    const first = !this.requests.some((r) => r.chat === chat);
-    const charge = kind === "summary" ? (this.provisioned.has(chat) ? 0 : summaryHold) : answerHold;
-    const provision = kind === "answer" && !this.provisioned.has(chat) ? summaryHold : 0;
-    const before = this.total() + this.held();
     assert.ok(!this.deleted.has(chat), "the words of a deleted chat left");
-    if (kind === "answer")
-      assert.equal(this.store().state(chat)!.chat.answered_by, "ai-agent", "a request left after Join");
     assert.equal(this.stopped, false, "a request left after a refusal about money");
-    assert.ok(before + charge + provision <= credit, "more was promised than allocated");
-    if (first) assert.ok((before + charge + provision) * 10 <= credit * 9, "a new chat took the last tenth");
-    if (kind === "summary") this.provisioned.delete(chat);
-    else this.provisioned.add(chat);
-    this.requests.push({ chat, kind, work, day: this.now });
-    assert.ok(this.requests.filter((r) => r.work === work).length <= 2, "a third request for one answer");
-    return new Promise((resolve) => this.flying.push({ chat, kind, work, resolve }));
+    this.provisioned.delete(chat);
+    this.requests.push({ chat, work, day: this.now });
+    assert.equal(
+      this.requests.filter((r) => r.work === work).length,
+      1,
+      "a second request for one summary attempt",
+    );
+    return new Promise((resolve) => this.flying.push({ chat, work, resolve }));
   }
   funds(chat: string, work: string): Funds {
     return {
@@ -172,7 +164,6 @@ class World {
       settle: async (id, cost) => this.ledger.settle(id, cost),
       cancel: async (id) => {
         this.cancelled++;
-        if (work.startsWith("summary/")) this.provisioned.delete(chat);
         return this.ledger.cancel(id);
       },
       stop: async (why) => this.ledger.stop(why),
@@ -194,40 +185,17 @@ class World {
     chat,
     subject: { sender: `s-${chat}`, localSender: `l-${chat}`, identifiedAt: this.now },
   });
-  // The chat object's loop for one answer, without its sockets and alarms.
   begin(chat: string) {
-    if (this.running.has(chat)) return;
-    this.run(chat, async (alive) => {
-      for (;;) {
-        const store = this.store();
-        const state = store.state(chat);
-        const job = state && eligible(state, store.head.history, this.now);
-        if (!state || !job) return;
-        const same = (j: Job | undefined) => j?.turn === job.turn && j.generation === job.generation;
-        const current = () => {
-          const s = this.store().state(chat);
-          return !!s && same(eligible(s, store.head.history, this.now));
-        };
-        const outcome = await answer(
-          this.funds(chat, `${chat}/${job.turn}/${job.generation}`),
-          "key",
-          async () => this.payer(chat),
-          store.lines(chat),
-          state.agent ?? {},
-          this.now + 19_000,
-          current,
-        );
-        if (!alive()) return;
-        if (outcome.kind === "done") {
-          const { text, ...turn } = outcome.value;
-          const fresh = current();
-          const stored = this.store().answer(job, `answer-${this.requests.length}`, text, turn);
-          assert.equal(stored, fresh, "a late answer was stored");
-          if (stored) return;
-        }
-        if (current()) return;
-      }
-    });
+    const store = this.store();
+    const state = store.state(chat);
+    const job = state && eligible(state, store.head.history, this.now);
+    if (!state || !job) return;
+    const first = !this.provisioned.has(chat) && !this.requests.some((r) => r.chat === chat);
+    if (!this.ledger.provide({ chat, ...this.payer(chat).subject })) return;
+    this.provisioned.add(chat);
+    if (first) assert.ok((this.total() + this.held()) * 10 <= credit * 9, "a new chat took the last tenth");
+    const turn = answer(store.lines(chat), state.agent);
+    assert.ok(store.answer(job, `answer-${job.turn}`, turn.text, turn.state));
   }
   write(chat: string) {
     const tries = (this.tries.get(chat) ?? 0) + 1;
@@ -246,7 +214,7 @@ class World {
         "key",
         this.payer(chat),
         store.lines(chat),
-        state.agent ?? {},
+        state.agent,
         state.chat.summary,
         1000,
         () => {
@@ -254,9 +222,17 @@ class World {
           return !!s?.key && s.turn === job.turn && s.chat.generation === job.generation;
         },
       );
-      if (!alive() || outcome.kind === "stale" || (outcome.kind === "failed" && tries < 3)) return;
-      if (outcome.kind === "done") this.store().summary(job, outcome.value);
-      else if (this.store().missing(job)) {
+      if (
+        !alive() ||
+        outcome.kind === "stale" ||
+        (outcome.kind === "failed" && outcome.retry !== false && tries < 3)
+      )
+        return;
+      if (outcome.kind === "done") {
+        const before = this.store().state(chat);
+        const fresh = !!before?.key && before.turn === job.turn && before.chat.generation === job.generation;
+        assert.equal(this.store().summary(job, outcome.value), fresh, "a late summary was stored");
+      } else if (this.store().missing(job)) {
         this.ledger.release(chat);
         this.provisioned.delete(chat);
       }
@@ -274,9 +250,9 @@ class World {
       list.push(state.chat.answered_by === "answerer" ? "leave" : "join", "delete");
       if (state.chat.status === "live") list.push("close");
     }
-    // The same Send or summary, with time for something else before its money is reserved.
+    // The same summary, with time for something else before its money is reserved.
     if (!this.slow && !this.flying.length)
-      list.push(...list.filter((op) => /^(?:send|write)-a$/.test(op)).map((op) => `slow${op}`));
+      list.push(...list.filter((op) => /^write-a$/.test(op)).map((op) => `slow${op}`));
     if (this.slow === "waiting") list.push("grant");
     if (this.flying.length) list.push("restart");
     this.flying.forEach((_, i) => list.push(`receipt-${i}`, `lost-${i}`, `refused-${i}`));
@@ -336,7 +312,7 @@ class World {
         for (const chat of chats) this.store().idle();
         break;
       case "restart":
-        // Nobody hears these answers any more. Their cost stays unknown.
+        // Nobody receives these summaries any more. Their cost stays unknown.
         for (const r of this.requests) r.ended ??= "unknown";
         this.epoch++;
         if (this.slow === "waiting") this.slow = "used";
@@ -351,9 +327,7 @@ class World {
           row.ended = "receipt";
           this.spent.push(receipt);
           this.settledAt.push(this.now);
-          request.resolve(
-            Response.json(completion(request.kind === "summary" ? written : "ASK\nWho types them?")),
-          );
+          request.resolve(Response.json(completion(written)));
         } else {
           row.ended = "unknown";
           this.stopped ||= name === "refused";
@@ -370,6 +344,7 @@ class World {
   settledAt: number[] = [];
   check() {
     const kv = this.outside;
+    if (this.stopped) assert.equal(this.ledger.status(true), "trouble", "a stop about money did not persist");
     assert.equal(
       kv.get<number>("sequence") ?? 0,
       this.requests.length + this.cancelled,
@@ -406,7 +381,7 @@ class World {
       rows(this.kv),
       rows(this.outside),
       this.now,
-      this.flying.map(({ chat, kind, work }) => [chat, kind, work]),
+      this.flying.map(({ chat, work }) => [chat, work]),
       this.requests,
       [...this.provisioned],
       [...this.running],
@@ -475,9 +450,9 @@ for (const op of [
   "restart",
   "write-a",
   "write-b",
-  "receipt-1",
-  "lost-1",
-  "refused-1",
+  "receipt-0",
+  "lost-0",
+  "refused-0",
   "grant",
   "slowwrite-a",
 ])

@@ -6,32 +6,122 @@
   ],
   [
     "you",
-    "We retype every order into two systems.",
+    "Help with work",
     "2:04 PM"
   ],
   [
     "agent",
-    "Who retypes the orders, and on which devices?",
+    "What would you like to change?",
     "2:05 PM"
   ],
   [
     "you",
-    "Two people in the office, on laptops.",
+    "Stop typing orders twice.",
     "2:06 PM"
   ],
   [
     "agent",
-    "Two people copy each order on their laptops. Is that right? How can we reach you?",
+    "How do you do that work today?",
     "2:07 PM"
   ],
   [
     "you",
-    "Yes. Write to sam@example.com.",
+    "We retype every order into two systems.",
     "2:08 PM"
   ],
   [
     "agent",
+    "Where does it go wrong?",
+    "2:09 PM"
+  ],
+  [
+    "you",
+    "We miss an order about once a week.",
+    "2:10 PM"
+  ],
+  [
+    "agent",
+    "Who does the work?",
+    "2:11 PM"
+  ],
+  [
+    "you",
+    "Two people in the office.",
+    "2:12 PM"
+  ],
+  [
+    "agent",
+    "Which devices do they use?",
+    "2:13 PM"
+  ],
+  [
+    "you",
+    "Laptops.",
+    "2:14 PM"
+  ],
+  [
+    "agent",
+    "When would you like this ready?",
+    "2:15 PM"
+  ],
+  [
+    "you",
+    "Skip",
+    "2:16 PM"
+  ],
+  [
+    "agent",
+    "What budget range do you have in mind, if any?",
+    "2:17 PM"
+  ],
+  [
+    "you",
+    "Skip",
+    "2:18 PM"
+  ],
+  [
+    "agent",
+    "What else would you like to pass along?",
+    "2:19 PM"
+  ],
+  [
+    "you",
+    "Skip",
+    "2:20 PM"
+  ],
+  [
+    "agent",
+    "What name should we use, if any?",
+    "2:21 PM"
+  ],
+  [
+    "you",
+    "Sam",
+    "2:22 PM"
+  ],
+  [
+    "agent",
+    "If you want a reply, what email address or phone number should we use?",
+    "2:23 PM"
+  ],
+  [
+    "you",
+    "sam@example.com",
+    "2:24 PM"
+  ],
+  [
+    "agent",
+    "Your answers:\n1. Help with work\n2. Stop typing orders twice.\n3. We retype every order into two systems.\n4. We miss an order about once a week.\n5. Two people in the office.\n6. Laptops.\n7. Skipped\n8. Skipped\n17. Skipped\n18. Sam\n19. sam@example.com\nIs this right? Type “yes” to confirm, or “change” and the answer number to edit it.",
+    "2:25 PM"
+  ],
+  [
+    "you",
+    "Yes",
+    "2:26 PM"
+  ],
+  [
+    "agent",
     "thanks",
-    "2:08 PM"
+    "2:26 PM"
   ]
 ]

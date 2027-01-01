@@ -129,7 +129,7 @@ const letters: Mail[] = [];
 type MailFault = "refuses" | "hangs" | "none";
 let mailFault: MailFault = "none";
 // Names of the stored moments that a test may let pass at once.
-type Moment = "answering" | "due" | "probe" | "live" | "mail" | "catalog";
+type Moment = "due" | "probe" | "live" | "mail" | "catalog";
 export class TestChat extends Chat {
   constructor(ctx: DurableObjectState, env: TestEnv) {
     const inbox = {
@@ -144,8 +144,8 @@ export class TestChat extends Chat {
     super(ctx, env.AGENT_ANSWERS ? { ...env, OWNER_MAIL: inbox } : env);
   }
   // The store's own journeys stay free of the agent's frames and answers.
-  protected async begin(id: string, from: number) {
-    if ((this.env as TestEnv).AGENT_ANSWERS) await super.begin(id, from);
+  protected async begin(id: string) {
+    if ((this.env as TestEnv).AGENT_ANSWERS) await super.begin(id);
   }
   // Milliseconds until the object wakes by itself, by what is stored and on its
   // way now. An earlier alarm that is still set would hide that nothing asks for one.
@@ -209,6 +209,9 @@ export class TestChat extends Chat {
   /** Moves the earliest moment past every copy. */
   young() {
     this.ctx.storage.kv.put("started", Date.now());
+  }
+  working() {
+    return !!this.summing.size || this.busy.has("probe");
   }
   diagnostics() {
     return errors;
@@ -362,6 +365,8 @@ export default {
       case "/let-in":
         await outside.letIn();
         break;
+      case "/working":
+        return Response.json(await chat.working());
       case "/held":
         return Response.json(await outside.held());
       case "/age-holds": {
@@ -427,13 +432,13 @@ export default {
         const id = await outside.nextAttempt();
         const attempt = {
           id,
-          kind: "start",
+          kind: "summary",
           identifiedAt: Date.now(),
           sender: "sender",
           localSender: "local",
           chat: "contender",
         } as const;
-        await outside.enable(6_604_800);
+        await outside.enable(3_686_400);
         const [first, second, history] = await Promise.all([
           outside.reserve(attempt),
           outside.reserve({ ...attempt, chat: "other" }),

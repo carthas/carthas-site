@@ -100,7 +100,7 @@ def check_files(root, forbidden):
 
 
 def check_voice(key, text, kind=None):
-    if key not in {"contact.messages.greeting", "contact.messages.declined"} and re.search(r"\bI\b", text):
-        raise ValueError(f"{key}: only the agent speaks in first person singular")
+    if key != "contact.messages.greeting" and re.search(r"\bI\b", text):
+        raise ValueError(f"{key}: only the guide speaks in first person singular")
     if kind == "button" and text.strip().casefold() in {"ok", "submit"}:
         raise ValueError(f"{key}: name the button action")

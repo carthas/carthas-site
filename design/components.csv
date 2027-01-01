@@ -149,7 +149,7 @@ primary-button,link,focused,yes,"focus.width of color.focus.mark, focus.offset a
 primary-button,link,disabled,no,A link always leads somewhere; a link without an address is left out,,
 primary-button,link,loading,no,The browser shows that a page is on its way,,
 primary-button,link,error,no,"A missing page is a page of its own, not-found",,
-primary-button,send,default,yes,"As the link, size.field high, so it stands level with the field beside it","Sends the message. In the chat it never waits: more messages can go while the AI agent writes. Empty or over 4,000 characters, it sends nothing and the focus goes to the box. Long words wrap and the button grows.",size.field high
+primary-button,send,default,yes,"As the link, size.field high, so it stands level with the field beside it","Sends the message. In the chat it never waits: more messages can go while the Carthas guide writes. Empty or over 4,000 characters, it sends nothing and the focus goes to the box. Long words wrap and the button grows.",size.field high
 primary-button,send,hover,yes,"color.accent.hover, and the words underlined; motion.tint",Same as at rest.,size.field high
 primary-button,send,pressed,yes,color.accent.pressed,Acts on release.,size.field high
 primary-button,send,focused,yes,"focus.width of color.focus.mark, focus.offset away; shown for the keyboard, not for a pointer",Space and Enter press it.,size.field high
@@ -318,13 +318,13 @@ message-list,chat,focused,yes,"focus.width of color.focus.mark, focus.offset awa
 message-list,chat,disabled,no,"A list, not a control",,
 message-list,chat,loading,no,writing-dots shows that an answer is on its way,,
 message-list,chat,error,no,contact-panel changes to the form,,
-message,agent,default,yes,"AI agent and the time in type.small, color.text.secondary; the words in type.message, no ground",Appears in motion.message on motion.curve.out. Its words are shown as plain text. Wraps; a long word or address breaks.,up to 86% of the list
+message,agent,default,yes,"Carthas guide and the time in type.small, color.text.secondary; the words in type.message, no ground",Appears in motion.message on motion.curve.out. Its words are shown as plain text. Wraps; a long word or address breaks.,up to 86% of the list
 message,agent,hover,no,Nothing changes,,
 message,agent,pressed,no,"Words, not a control",,
 message,agent,focused,no,The list around it takes the focus,,
 message,agent,disabled,no,"Words, not a control",,
 message,agent,loading,no,writing-dots stands in its place,,
-message,agent,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
+message,agent,error,no,The form appears if no answer arrives by the deadline,,
 message,visitor,default,yes,"At the end of the line on color.background.message, space.4 and space.5 inside; the time in type.small, color.text.secondary; You is spoken, not shown","Shows at once when sent. The place and the ground tell it apart, and the spoken You. Wraps; line breaks stay.",up to 86% of the list
 message,visitor,hover,no,Nothing changes,,
 message,visitor,pressed,no,"Words, not a control",,
@@ -337,16 +337,16 @@ message,person,hover,no,Nothing changes,,
 message,person,pressed,no,"Words, not a control",,
 message,person,focused,no,The list around it takes the focus,,
 message,person,disabled,no,"Words, not a control",,
-message,person,loading,no,writing-dots stands in its place,,
-message,person,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
+message,person,loading,no,Do not show dots while a person is in the chat,,
+message,person,error,no,No deadline while a person is in the chat,,
 message,event,default,yes,"type.hint in color.text.secondary, centered",Says that a person has joined or left. Not at the opening. Wraps.,type.hint
 message,event,hover,no,Nothing changes,,
 message,event,pressed,no,"Words, not a control",,
 message,event,focused,no,The list around it takes the focus,,
 message,event,disabled,no,"Words, not a control",,
-message,event,loading,no,writing-dots stands in its place,,
-message,event,error,no,An answer that never comes is not shown; the chat waits and tries again by itself,,
-writing-dots,agent,default,yes,"Three dots of size.dot in color.text.primary, one after the other; motion.dots, motion.dots-step, motion.curve.soft; at rest they stand still","Shows that the AI agent writes. The words for a screen reader come after motion.wait.writing-said, once, and again after motion.wait.writing-said-again. Dots, not words.",size.dot each
+message,event,loading,no,Do not show dots while a person is in the chat,,
+message,event,error,no,No deadline while a person is in the chat,,
+writing-dots,agent,default,yes,"Three dots of size.dot in color.text.primary, one after the other; motion.dots, motion.dots-step, motion.curve.soft; at rest they stand still","Shows that the Carthas guide writes. The words for a screen reader come after motion.wait.writing-said, once, and again after motion.wait.writing-said-again. Dots, not words.",size.dot each
 writing-dots,agent,hover,no,"Nothing changes, so nobody takes the words for a link",,
 writing-dots,agent,pressed,no,"Words, not a control",,
 writing-dots,agent,focused,no,Never takes the focus,,

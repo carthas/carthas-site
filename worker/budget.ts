@@ -3,8 +3,7 @@ import type { Availability } from "./rules.ts";
 
 // Integer billionths of a dollar at Go list price, not a cash balance.
 // These holds only cover input and output bounded at the confirmed peak tariff.
-export const answerCost = 2_918_400,
-  summaryCost = 3_686_400;
+export const summaryCost = 3_686_400;
 const daily = 400_000_000;
 const pacific = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Los_Angeles",
@@ -25,7 +24,7 @@ export type Subject = { chat?: string; sender: string; localSender: string; iden
 export type Attempt = Subject & {
   id: number;
   chat: string;
-  kind: "start" | "answer" | "summary" | "probe";
+  kind: "summary" | "probe";
 };
 type PendingCost = { chat: string; amount: number; provision: boolean; at: number; windows: string[] };
 // Attempt ids increase at reservation. Pad them so the first KV row is the oldest,
@@ -186,7 +185,7 @@ export class Ledger {
   // When all windows that refuse a new chat have passed. Undefined: no known day.
   reopens() {
     const f = this.funding();
-    const cost = answerCost + summaryCost + this.total("held");
+    const cost = summaryCost + this.total("held");
     if (!f || cost > f.balance) return;
     let until: number | undefined;
     for (const key of windows(this.now)) {
@@ -209,7 +208,7 @@ export class Ledger {
   }
   status(start: boolean, subject?: Subject): Availability {
     const prepaid = subject?.chat && this.kv.get(`finish/${subject.chat}`);
-    const cost = answerCost + ((subject ? !prepaid : start) ? summaryCost : 0);
+    const cost = (subject ? !prepaid : start) ? summaryCost : 0;
     const availability = this.capacity(cost, start);
     if (availability !== "ready" || !subject) return availability;
     const keys = this.senderKeys(subject);
@@ -221,17 +220,24 @@ export class Ledger {
       return "limit";
     return "ready";
   }
+  // Local questions cost nothing. Earmark the final summary once, without creating a
+  // submitted request or starting the missing-receipt clock.
+  provide(subject: Subject & { chat: string }) {
+    return this.book({ ...subject, id: this.next, kind: "intake" });
+  }
   reserve(a: Attempt) {
+    return this.book(a);
+  }
+  private book(a: Omit<Attempt, "kind"> & { kind: Attempt["kind"] | "intake" }) {
     // Attempt numbers come from this ledger, not the restorable store. A retry
     // of a submitted number can never authorize a second provider request.
     if (a.id !== this.next || !Number.isSafeInteger(a.id)) return false;
     const reserve = `finish/${a.chat}`;
     const summary = a.kind === "summary";
     const prepaid = !!this.kv.get(reserve);
-    const provision = !summary && !prepaid && a.kind !== "probe";
-    const charge = summary ? summaryCost : answerCost;
-    const cost = (summary && prepaid ? 0 : charge) + (provision ? summaryCost : 0);
-    const start = a.kind === "start" || a.kind === "probe" || !this.kv.get(`cost/${a.chat}`);
+    const provision = a.kind === "intake";
+    const cost = prepaid && a.kind !== "probe" ? 0 : summaryCost;
+    const start = a.kind === "probe" || !this.kv.get(`cost/${a.chat}`);
     if (this.capacity(cost, start) !== "ready" || this.total(`cost/${a.chat}`) + cost > 50_000_000)
       return false;
     const periods = windows(this.now);
@@ -239,6 +245,7 @@ export class Ledger {
     if (!keys) return false;
     // A provision is global, but its sender debit belongs to two independent
     // calendars. At midnight only the changed bucket needs the full hold again.
+    if (provision && prepaid) return true;
     const original = this.kv.get<string[]>(`provision/${a.chat}`);
     const existing = this.accounts(keys);
     const costs = existing.map((key, i) =>
@@ -246,8 +253,6 @@ export class Ledger {
     );
     if (this.overSender(existing, costs)) return false;
     const accounts = this.accounts(keys, true) as string[];
-    this.adjust("submitted", charge);
-    for (const period of periods.slice(2)) this.adjustPeriod(period, charge, "submitted/");
     accounts.forEach((key, i) => {
       if (summary && original && original[i] !== key) this.adjustAccount(original[i], -summaryCost);
       this.adjustAccount(key, costs[i]);
@@ -257,15 +262,18 @@ export class Ledger {
     if (provision) {
       this.kv.put(reserve, true);
       this.kv.put(`provision/${a.chat}`, accounts);
+      return true;
     }
     if (summary) {
       this.kv.delete(reserve);
       this.kv.delete(`provision/${a.chat}`);
     }
+    this.adjust("submitted", summaryCost);
+    for (const period of periods.slice(2)) this.adjustPeriod(period, summaryCost, "submitted/");
     this.kv.put<PendingCost>(holdKey(a.id), {
       chat: a.chat,
-      amount: charge,
-      provision,
+      amount: summaryCost,
+      provision: summary && prepaid,
       at: this.now,
       windows: periods,
     });
@@ -321,12 +329,23 @@ export class Ledger {
     this.kv.delete(key);
     return true;
   }
-  // The request never left, so all that its reservation took comes back, with
-  // the summary that it paid ahead. Its number stays used.
+  // A newer turn can arrive while a reservation is on its way. Keep its existing
+  // provision, unless the chat was erased or another turn already replaced it.
   cancel(id: number) {
     const hold = this.kv.get<PendingCost>(holdKey(id));
+    const accounts = this.kv.get<string[]>(`billing/${id}`) ?? [];
     if (!hold || !this.settle(id, 0)) return false;
-    if (hold.provision) this.release(hold.chat);
+    if (
+      hold.provision &&
+      this.kv.get(`cost/${hold.chat}`) !== undefined &&
+      !this.kv.get(`finish/${hold.chat}`)
+    ) {
+      this.adjust("held", summaryCost);
+      this.adjust(`cost/${hold.chat}`, summaryCost);
+      this.kv.put(`finish/${hold.chat}`, true);
+      this.kv.put(`provision/${hold.chat}`, accounts);
+      for (const account of accounts) this.adjustAccount(account, summaryCost);
+    }
     if (!this.total(`cost/${hold.chat}`)) this.kv.delete(`cost/${hold.chat}`);
     return true;
   }

@@ -39,9 +39,9 @@ carthas-chat copies allow <key>     let the key of home storage in"""
 CAUSES = {
     "turned-off": "you turned it off",
     "limit": "a limit on chats or spending is reached",
-    "trouble": "the AI agent cannot answer now",
+    "trouble": "the Carthas guide cannot answer now",
 }
-WRITERS = {"visitor": "Visitor", "ai-agent": "AI agent", "answerer": "You"}
+WRITERS = {"visitor": "Visitor", "ai-agent": "Carthas guide", "answerer": "You"}
 
 
 class Stop(Exception):
