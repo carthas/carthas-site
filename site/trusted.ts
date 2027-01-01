@@ -1,5 +1,6 @@
 // The only sources that reach a page without escaping. Page.astro and Drawing.astro alone may use them.
 import type { Screen } from "./elements.ts";
+import home from "./assets/generated/home.css?raw";
 import work from "./assets/generated/work.css?raw";
 import sheet from "./assets/generated/site.css?raw";
 import colors from "./assets/generated/theme-color.html?raw";
@@ -9,6 +10,7 @@ import moon from "./assets/generated/icons/moon.svg?raw";
 import sun from "./assets/generated/icons/sun.svg?raw";
 import pause from "./assets/generated/icons/pause.svg?raw";
 import play from "./assets/generated/icons/resume.svg?raw";
+import hall from "./assets/generated/pictures/hall-silk-still.svg?raw";
 import silk from "./assets/generated/pictures/silk-about.svg?raw";
 import reader from "./assets/generated/pictures/diagram-lesswrong-reader.svg?raw";
 import readerTall from "./assets/generated/pictures/diagram-lesswrong-reader-tall.svg?raw";
@@ -24,6 +26,7 @@ function stylesheet(source: string) {
 const common = stylesheet(sheet).replace("/fonts/space-grotesk-latin-wght.woff2", font);
 if (!common.includes(font)) throw new Error("Missing font");
 const extra: Partial<Record<Screen, string>> = {
+  home,
   work,
   "case-study": work,
   "project-preview": work,
@@ -45,7 +48,7 @@ export const organization = JSON.stringify({
   url: siteOrigin + "/", logo: link(siteOrigin + icons.logo),
 });
 
-const artwork = { mark, name, moon, sun, pause, play, silk };
+const artwork = { mark, name, moon, sun, pause, play, hall, silk };
 const diagrams = new Map([
   ["diagram-lesswrong-reader", reader],
   ["diagram-lesswrong-reader-tall", readerTall],

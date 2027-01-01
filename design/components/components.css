@@ -139,6 +139,16 @@ body > main { flex: 1; }
 }
 
 /* @part home */
+/* Clip the ends of the drawing at the window, not at the page column. */
+main[data-screen=home] { max-width: none; overflow-wrap: anywhere; }
+.home-start, .home-close { gap: var(--space-7); }
+.home-start { padding-top: var(--space-11); }
+.home-start h1 { max-width: var(--size-column-work); }
+.home-start .hall-picture { width: 100%; max-width: {breakpoint.hall-edge}; margin-block: var(--space-5); }
+.home-start .hall-picture > [role=img] { height: 100%; }
+.home-services { gap: var(--space-3); }
+.home-services h2 { display: grid; }
+.home-services .action { margin-top: var(--space-7); }
 .hall-picture { position: relative; aspect-ratio: 1040 / 300; }
 .hall-picture svg.still { width: 100%; height: 100%; overflow: visible; }
 .hall-picture .record { transition: opacity var(--motion-hall-settle) var(--motion-curve-out), transform var(--motion-hall-settle) var(--motion-curve-out); }

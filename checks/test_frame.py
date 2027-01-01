@@ -13,6 +13,16 @@ from checks.local import ORIGIN, address, serve
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
 # Suffixes after the heading, in reading order. Repeat an id for each instance, including each link.
 CONTENT = {
+    "home": (
+        "intro",
+        "get-started",
+        "hall",
+        "service-first",
+        "service-second",
+        "see-our-work",
+        "closing-question",
+        "closing-get-started",
+    ),
     "work": (
         "intro",
         "project-case-study",
