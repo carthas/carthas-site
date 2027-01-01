@@ -38,6 +38,16 @@ test("AC-app-01: every example and shared label, including repeated and missing 
   assert.throws(() => words("case-study.ownership"), /Unknown/);
 });
 
+test("Privacy launch checks: distinguish both companies’ message retention from billing records", () => {
+  const notice = words("privacy.statement.agent");
+  assert.match(notice, /OpenCode says it does not store your messages/);
+  assert.match(
+    notice,
+    /the company keeps no messages under an agreement confirmed only through December 31, 2026\./,
+  );
+  assert.match(notice, /OpenCode may keep records of use and billing\./);
+});
+
 test("AC-app-01: zero and many take the other form, only one takes the singular", () => {
   for (const { key, values, expected } of examples) {
     if (typeof values.count !== "number" || values.count === 1) continue;
