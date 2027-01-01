@@ -9,7 +9,7 @@ import { Ledger } from "../worker/budget.ts";
 import { answer } from "../worker/agent/guide.ts";
 import { summarize, type Funds } from "../worker/agent/intake.ts";
 import { Inventory } from "../worker/inventory.ts";
-import { day, minute } from "../worker/keys.ts";
+import { day } from "../worker/keys.ts";
 import { eligible, Store } from "../worker/rules.ts";
 import { commit, initial, type Memory } from "./memory.ts";
 import { completion } from "./provider.ts";
@@ -309,7 +309,7 @@ class World {
         break;
       case "day":
         this.now += day;
-        for (const chat of chats) this.store().idle();
+        this.store().idle();
         break;
       case "restart":
         // Nobody receives these summaries any more. Their cost stays unknown.

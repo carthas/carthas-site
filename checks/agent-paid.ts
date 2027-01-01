@@ -1,6 +1,6 @@
 // Runs the real model on made-up chats through the service's own agent code.
-// Each mode uses shared Go allowance and needs the owner's approval first:
-//   AGENT_KEY=... node checks/agent-paid.ts references|steering <report.json>
+// Each mode uses shared Go allowance and needs the owner's approval first.
+// Have the secret manager set AGENT_KEY outside the command line.
 // It stops at the first refusal, unexpected receipt or spent budget. The report
 // holds only made-up words and never the key.
 import assert from "node:assert/strict";
