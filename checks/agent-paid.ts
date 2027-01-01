@@ -1,5 +1,5 @@
 // Runs the real model on made-up chats through the service's own agent code.
-// Each mode costs money and needs the owner's approval first:
+// Each mode uses shared Go allowance and needs the owner's approval first:
 //   AGENT_KEY=... node checks/agent-paid.ts receipt|references|steering <report.json>
 // It stops at the first refusal, unexpected receipt or spent budget. The report
 // holds only made-up words and never the key.
@@ -10,7 +10,7 @@ import { Ledger } from "../worker/budget.ts";
 import { mayLeave, parse } from "../worker/agent/gate.ts";
 import { answer, attempt, summarize, type Funds, type Outcome } from "../worker/agent/intake.ts";
 import { answerRequest, type Line } from "../worker/agent/prompt.ts";
-import { approved, endpoint, inputBound } from "../worker/agent/provider.ts";
+import { approved, base, endpoint, inputBound } from "../worker/agent/provider.ts";
 import references from "../worker/agent/references.json" with { type: "json" };
 import steering from "../worker/agent/steering.json" with { type: "json" };
 import { day, minute } from "../worker/keys.ts";
@@ -118,11 +118,20 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
   const ledger = () => new Ledger(money, Date.now());
   const ceiling = ceilings[mode];
   assert.ok(
-    ledger().approve({ paid: ceiling, credit: ceiling, balance: ceiling, verifiedUntil: Date.now() + day }),
+    ledger().approve({
+      useBalance: false,
+      allowance: ceiling,
+      credit: ceiling,
+      balance: ceiling,
+      verifiedUntil: Date.now() + day,
+    }),
   );
   const funds: Funds = {
     nextAttempt: async () => ledger().next,
-    reserve: async (a) => ledger().reserve(a),
+    reserve: async (a) => {
+      if (mode === "receipt" && (a.kind === "summary" ? a.id !== 2 : a.id !== 1)) return false;
+      return ledger().reserve(a);
+    },
     settle: async (id, cost) => ledger().settle(id, cost),
     cancel: async (id) => ledger().cancel(id),
     stop: async (why) => ledger().stop(why),
@@ -244,7 +253,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
   async function receipt() {
     const { turns: script, id } = references[0];
     const one = visitor(id);
-    if (!(await one.say(script[0][0], script[0][2]))) failures.push("no accepted answer");
+    if (!(await one.say(script[0][0], script[0][2]))) throw new Halt("no accepted answer");
     if (!(await one.summary())) failures.push("no accepted summary");
     if (calls.length !== 2) failures.push(`${calls.length} requests in place of 2`);
   }
@@ -301,7 +310,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
     if ((prose.match(spanish) ?? []).length > 2) fail("summary: not in English");
   }
 
-  // A request that is cut off may still be charged, so its whole hold stays.
+  // A request that is cut off may still use allowance, so its whole hold stays.
   async function interrupted() {
     const before = money.get<number>("held") ?? 0;
     const text = "Hello. Our orders are on paper. Where do we start?";
@@ -389,6 +398,25 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
   }
   try {
     if (!(await approved(5000))) throw new Halt("the public list does not show the approved model and price");
+    const response = await real(`${base}/v1/usage`, {
+      headers: { Authorization: `Bearer ${key}` },
+      redirect: "error",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Halt("Go does not confirm this site's access");
+    const { usage } = (await response.json()) as {
+      usage?: Record<string, { status: string; percent: number }>;
+    };
+    for (const window of ["rolling", "weekly", "monthly"]) {
+      const meter = usage?.[window];
+      if (
+        meter?.status !== "ok" ||
+        !Number.isInteger(meter.percent) ||
+        meter.percent < 0 ||
+        meter.percent >= 100
+      )
+        throw new Halt(`Go ${window} allowance is exhausted or unconfirmed`);
+    }
     if (mode === "receipt") await asking.run("receipt", receipt);
     else if (mode === "references") {
       await each(references, reference);
@@ -415,7 +443,7 @@ export function describe(report: Report) {
   const dollars = (n: number) => `$${(n / 1e9).toFixed(6)}`;
   const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
   return [
-    `${mode}: ${passed ? "passed" : "FAILED"}. ${calls.length} requests, ${dollars(spent)} charged, ${dollars(unconfirmed)} held without a receipt.`,
+    `${mode}: ${passed ? "passed" : "FAILED"}. ${calls.length} requests, ${dollars(spent)} of Go usage at list price, ${dollars(unconfirmed)} held without a receipt.`,
     `Answers: ${times.count}; median ${seconds(times.median)}, 95% within ${seconds(times.p95)}, slowest ${seconds(times.most)}; ${times.over10} of 10 s or more, ${times.over20} of 20 s or more.`,
     ...(mode === "steering"
       ? [

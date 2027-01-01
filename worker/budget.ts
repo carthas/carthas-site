@@ -1,8 +1,8 @@
 import { current, day, expiring, fingerprint, first, minute, random, serial, type KV } from "./keys.ts";
 import type { Availability } from "./rules.ts";
 
-// Integer billionths of a dollar. The agent must bound input and output at
-// the confirmed tariff before it may use these list-price upper bounds.
+// Integer billionths of a dollar at Go list price, not a cash balance.
+// These holds only cover input and output bounded at the confirmed peak tariff.
 export const answerCost = 2_918_400,
   summaryCost = 3_686_400;
 const daily = 400_000_000;
@@ -12,7 +12,15 @@ const pacific = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
-export type Funding = { paid: number; credit: number; balance: number; verifiedUntil: number };
+// The owner verifies Go coverage and disables balance fallback in Console.
+// An earlier cash approval must never authorize use of a shared subscription.
+export type Funding = {
+  useBalance: false;
+  allowance: number;
+  credit: number;
+  balance: number;
+  verifiedUntil: number;
+};
 export type Subject = { chat?: string; sender: string; localSender: string; identifiedAt: number };
 export type Attempt = Subject & {
   id: number;
@@ -26,9 +34,10 @@ const holdKey = (id: number) => `hold/${serial(id)}`;
 const amount = (n: number) => Number.isSafeInteger(n) && n >= 0;
 function validFunding(f: Funding) {
   return (
-    [f.paid, f.credit, f.balance, f.verifiedUntil].every(amount) &&
+    f.useBalance === false &&
+    [f.allowance, f.credit, f.balance, f.verifiedUntil].every(amount) &&
     f.balance <= f.credit &&
-    f.credit <= f.paid
+    f.credit <= f.allowance
   );
 }
 function periodLimit(period: string, credit: number, start: boolean) {

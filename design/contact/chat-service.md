@@ -49,10 +49,10 @@ Every answer under `/api/` carries `Cache-Control: no-store` and sets no cookie.
 | Messages in one chat | 12 a minute, 4,000 characters each | Sent again quietly, then offline |
 | Events visible to the visitor (messages, joins and departures) | 200 across the life of a chat | Refuse new visitor messages at this count unless a person has joined. Retries of accepted messages still get their receipt |
 | Answers of the AI agent in one chat | 40 a day | Offline for that visitor until tomorrow |
-| Money for one chat across its life | $0.05 | No more AI in that chat; the form stays |
-| Money for one sender a day | $0.10 | Offline for that sender until tomorrow |
-| Money in one day | $0.40 | Offline until tomorrow |
-| Money in one month | Approved prepaid credit, limited by the remaining balance. Keep the final tenth of the credit for finishes only | No new chat may use the final tenth. At the hard limit stop AI until both calendars and the verified balance allow it. Phones still work |
+| Go usage at list price for one chat across its life | $0.05 | No more AI in that chat; the form stays |
+| Go usage at list price for one sender a day | $0.10 | Offline for that sender until tomorrow |
+| Go usage at list price in one day | $0.40 | Offline until tomorrow |
+| Go usage at list price in one month | Approved site share, limited by the remaining shared allowance. Keep the final tenth of the site share for finishes only | No new chat may use the final tenth. At the hard limit stop AI until both calendars and the Go limits allow it. Phones still work |
 | Form messages from one sender | 5 an hour | The native failure page offers email. With scripts on, keep the form and show the failure in place |
 | Form messages in all | 50 a day | The same |
 | Wrong pairing codes from one sender | 5 in 10 minutes | Wait 10 minutes. Counted for each sender, so nobody can lock the owner out |
@@ -64,7 +64,7 @@ There is no puzzle to solve and no third-party script. If these limits are not e
 
 ## The AI agent
 
-- After release checks: use plain TypeScript `fetch` from the Worker to that one site-only endpoint in `launch.md`. No SDK, key in the page, direct browser call, provider fallback, Go balance or automatic refill. The fixed greeting costs nothing. Provide the site text and this conversation only, without browser keys, sender tag, network address, phone identifiers or unrelated records.
+- After release checks: use plain TypeScript `fetch` from the Worker to that one site-only endpoint in `launch.md`. No SDK, key in the page, direct browser call, provider fallback, use of cash after Go runs out or automatic refill. The fixed greeting costs nothing. Send an opaque session tag for the chat. Provide the site text and this conversation only, without browser keys, sender tag, network address, phone identifiers or unrelated records.
 - It has no tools. It sees the site's own words, its instructions and this one chat. It never sees another chat, a key, a phone or the spending.
 - Its instructions hold nothing secret, because a visitor may get it to repeat them.
 - A visitor's words go in as a visitor's turn, never into the instructions.
@@ -73,8 +73,8 @@ There is no puzzle to solve and no third-party script. If these limits are not e
 - It answers one question at a time. Answer 12 is the recap and asks how to reach the visitor. After confirmation, thank them. Promise a reply only with an email or phone; otherwise ask again without a promise. The agent replies in the visitor’s language; the summary is in English.
 - When a visitor asks for a person, the chat store marks it and sends that alert. Confirm only a delivered notification, without promising a join or time.
 - When the model declines to answer, one fixed line goes out and the chat goes on.
-- The page gives an answer 20 seconds total from Send, including network time. Allow up to 10 seconds for the first try and only the time left for one quiet retry after a transient failure. No extension for partial text. Discard incomplete output. No paid retry without a fresh reservation. Show only offline and the form; move unsent words, not messages already accepted.
-- After three failed answers in a row the chat takes itself offline (cause: trouble). An unusable answer, including an unexplained HTTP 400, counts once per sender. A service that does not answer counts each time. It then checks every 5 minutes with synthetic text only, within all launch and spending limits. An unexplained HTTP 403 on an answer or summary takes the chat offline immediately for the same check. A successful check reopens it. A 403 on the check confirms an access failure and stops paid work until the owner acts. Never auto-retry a billing or confirmed access failure as a transient error.
+- The page gives an answer 20 seconds total from Send, including network time. Allow up to 10 seconds for the first try and only the time left for one quiet retry after a transient failure. No extension for partial text. Discard incomplete output. No retry without a fresh reservation. Show only offline and the form; move unsent words, not messages already accepted.
+- After three failed answers in a row the chat takes itself offline (cause: trouble). An unusable answer, including an unexplained HTTP 400, counts once per sender. A service that does not answer counts each time. It then checks every 5 minutes with synthetic text only, within all launch and spending limits. An unexplained HTTP 403 on an answer or summary takes the chat offline immediately for the same check. A successful check reopens it. A 403 on the check confirms an access failure and stops Go requests until the owner acts. Never auto-retry a billing or confirmed access failure as a transient error.
 
 ### The recap and the summary
 

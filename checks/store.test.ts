@@ -9,7 +9,7 @@ import { Ledger, type Attempt } from "../worker/budget.ts";
 import { challenge, issue, pair, site, type PairRequest } from "../worker/pairing.ts";
 import { bytes, encode, fingerprint } from "../worker/keys.ts";
 import { commit, initial, Memory, restart } from "./memory.ts";
-import { prepaid } from "./provider.ts";
+import { siteShare } from "./provider.ts";
 import { reply, visitor, summary } from "./store-fixture.ts";
 
 const now = summary.written_at;
@@ -493,7 +493,7 @@ test("AC-app-112/125/126: pairing receipt bound to link, keys, installation, req
 // AC-app-134: the launch table prices 8,192 input tokens and 384 or 1,024 output tokens.
 const answerCost = 2_918_400,
   summaryCost = 3_686_400;
-const funds = { ...prepaid, verifiedUntil: now + 90 * day };
+const funds = { ...siteShare, verifiedUntil: now + 90 * day };
 const attempt: Attempt = {
   id: 1,
   chat: "chat",
@@ -612,7 +612,7 @@ test("AC-app-108/123/134: one-use holds across UTC and Pacific windows, deletion
       ledger = new Ledger(kv, t);
     const initial = { ...attempt, identifiedAt: t };
     assert.equal(ledger.reserve(initial), false);
-    kv.put("funding", { ...funds, paid: funds.credit - 1 });
+    kv.put("funding", { ...funds, allowance: funds.credit - 1 });
     assert.equal(ledger.reserve(initial), false);
     kv.put("funding", funds);
     assert.equal(ledger.reserve(initial), true);
@@ -668,7 +668,7 @@ test("AC-app-123/134: verified credit sets the monthly limit and reserves its la
     ["u", "2027-01-01T00:00Z"],
     ["p", "2027-01-01T08:00Z"],
   ] as const)
-    for (const base of [1_000_000_000, prepaid.credit])
+    for (const base of [1_000_000_000, siteShare.credit])
       for (let remainder = 0; remainder < 10; remainder++) {
         const credit = base - remainder;
         const starts = Math.floor((credit * 9) / 10);
@@ -677,7 +677,7 @@ test("AC-app-123/134: verified credit sets the monthly limit and reserves its la
             const kv = new Memory();
             const ledger = new Ledger(kv, t);
             const used = (start ? starts : credit) - cost + delta;
-            assert.ok(ledger.approve({ ...prepaid, credit, balance: credit, verifiedUntil }));
+            assert.ok(ledger.approve({ ...siteShare, credit, balance: credit, verifiedUntil }));
             expiring(kv, `month/${zone}/2026-12`, used, Date.parse(reset));
             if (!start) kv.put("cost/chat", 1);
             assert.equal(ledger.status(start, attempt), delta > 0 ? "limit" : "ready");
@@ -686,14 +686,14 @@ test("AC-app-123/134: verified credit sets the monthly limit and reserves its la
           }
         const kv = new Memory();
         const ledger = new Ledger(kv, t);
-        assert.ok(ledger.approve({ ...prepaid, credit, balance: credit - starts, verifiedUntil }));
+        assert.ok(ledger.approve({ ...siteShare, credit, balance: credit - starts, verifiedUntil }));
         expiring(kv, `month/${zone}/2026-12`, starts, Date.parse(reset));
         kv.put("cost/chat", 1);
         assert.equal(ledger.reserve({ ...attempt, kind: "probe" }), false);
         assert.equal(ledger.reserve({ ...attempt, kind: "answer" }), true);
       }
   const ledger = new Ledger(new Memory(), t);
-  assert.ok(ledger.approve({ ...prepaid, balance: cost - 1, verifiedUntil }));
+  assert.ok(ledger.approve({ ...siteShare, balance: cost - 1, verifiedUntil }));
   assert.equal(ledger.reserve(attempt), false);
   assert.equal(ledger.reopens(), undefined);
 });

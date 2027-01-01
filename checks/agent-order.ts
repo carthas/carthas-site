@@ -16,7 +16,7 @@ import { visitor } from "./store-fixture.ts";
 
 const answerHold = 2_918_400,
   summaryHold = 3_686_400,
-  receipt = 196_800;
+  receipt = 246_000;
 // Nine tenths of this pays for one new chat and a little more, never for two.
 const credit = 14_000_000;
 const noon = Date.parse("2026-12-10T20:00:00Z");
@@ -110,7 +110,13 @@ class World {
   }
   funding() {
     const balance = credit - this.total();
-    return { paid: credit, credit, balance, verifiedUntil: this.now + 20 * day };
+    return {
+      useBalance: false as const,
+      allowance: credit,
+      credit,
+      balance,
+      verifiedUntil: this.now + 20 * day,
+    };
   }
   total = () => this.spent.reduce((a, b) => a + b, 0);
   get ledger() {
@@ -143,7 +149,7 @@ class World {
     if (kind === "answer")
       assert.equal(this.store().state(chat)!.chat.answered_by, "ai-agent", "a request left after Join");
     assert.equal(this.stopped, false, "a request left after a refusal about money");
-    assert.ok(before + charge + provision <= credit, "more was promised than paid");
+    assert.ok(before + charge + provision <= credit, "more was promised than allocated");
     if (first) assert.ok((before + charge + provision) * 10 <= credit * 9, "a new chat took the last tenth");
     if (kind === "summary") this.provisioned.delete(chat);
     else this.provisioned.add(chat);
@@ -372,7 +378,7 @@ class World {
     assert.equal(kv.get<number>("held") ?? 0, this.held(), "held money differs from open requests");
     const balance = kv.get<{ balance: number }>("funding")!.balance;
     assert.equal(balance, credit - this.total(), "a receipt was not settled exactly once");
-    assert.ok(this.total() + this.held() <= credit, "more was promised than paid");
+    assert.ok(this.total() + this.held() <= credit, "more was promised than allocated");
     const today = this.settledAt.filter((at) => at === this.now).length * receipt;
     const date = new Date(this.now).toISOString().slice(0, 10);
     for (const zone of ["u", "p"]) {

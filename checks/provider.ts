@@ -1,14 +1,19 @@
 import listed from "./catalog.json" with { type: "json" };
 
-// AC-app-134: a five-dollar workspace with the documented fee, in billionths of a dollar.
-export const prepaid = { paid: 5_540_000_000, credit: 5_000_000_000, balance: 5_000_000_000 };
+// AC-app-134: a five-dollar site allocation within the Go model allowance, at list price.
+export const siteShare = {
+  useBalance: false as const,
+  allowance: 100_000_000_000,
+  credit: 5_000_000_000,
+  balance: 5_000_000_000,
+};
 
 // The row is what the provider's public list answered on 31 December 2026. The
-// reply follows the fields its documentation names for a paid chat request.
+// reply follows the fields its documentation names for a Go chat request.
 export const catalogBody = (change: object = {}) => ({ object: "list", data: [{ ...listed, ...change }] });
 
 export function completion(content: string, input = 1480, output = 40) {
-  const cost = (input * 0.12 + output * 0.48) / 1e6;
+  const cost = (input * 0.15 + output * 0.6) / 1e6;
   return {
     id: "chatcmpl-1",
     object: "chat.completion",
@@ -19,9 +24,10 @@ export function completion(content: string, input = 1480, output = 40) {
       prompt_tokens: input,
       completion_tokens: output,
       total_tokens: input + output,
-      cost,
+      cost: 0,
       opencode: {
-        billing_source: "balance",
+        billing_source: "go",
+        allowance: cost,
         list_cost: cost,
         estimated: false,
         tokens: { input, output, reasoning: 0, cache_read: 0, cache_write_5m: 0, cache_write_1h: 0 },

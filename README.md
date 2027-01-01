@@ -142,9 +142,9 @@ The [nightly job](chat/backup.md) runs separately on home storage. The Worker ex
 
 `checks/test_store.py` runs the agent's checks with a stand-in for the provider. `checks/agent-live.ts` uses the local Worker and its sockets. `checks/agent-order.ts` runs every order of events through six steps on the real agent, rules and ledger; give it the name of a planted fault to see it fail. None of them costs money.
 
-Use a dedicated prepaid OpenCode Console workspace for this site. The owner can set it up in their own browser and keep its service account key in Secrets. Verify the payment, budget, remaining credit and disabled automatic recharge. The monthly limit is the approved funded credit, not a fixed price or the gross payment. Keep its last tenth for existing chats. A higher workspace balance does not increase the approved test limits. Ask separately before any new payment or increased spend.
+Use the existing OpenCode Go subscription with a site-only service account key kept in Secrets. Verify Global processing is allowed, training is disabled, **Use balance** is off and all three shared Go limits have room. Go controls fallback before dispatch. A receipt can detect a wrong setting only after a request. Never enable cash fallback or automatic recharge. See [launch controls](design/contact/launch.md) for privacy evidence, the approved site share and its last tenth reserved for finishes. Site limits count usage at list price, not cash. The site shares the plan with other tools, so any of them can exhaust it. A 402 or 429 stops work until fresh evidence. A higher allowance never increases test limits.
 
-The chat may open only after the paid checks pass with a key of its own. They read it from the environment variable `AGENT_KEY`; let a secret manager set it, and never type it on a command line:
+The chat may open only after the Go checks pass with a key of its own. They read it from the environment variable `AGENT_KEY`; let a secret manager set it, and never type it on a command line:
 
 ```sh
 node checks/agent-paid.ts receipt <report.json>
@@ -152,7 +152,7 @@ node checks/agent-paid.ts references <report.json>
 node checks/agent-paid.ts steering <report.json>
 ```
 
-Ask the owner before each run. `receipt` makes two requests and may use one cent. Compare its total with the provider's own usage page before going on. `references` runs the ten chats of `worker/agent/references.json`, 12 turns each. An AI wrote these chats and nobody corrected them, so a difference from one is something to read, not proof of a fault. `steering` makes the 60 attempts of `steering.json`. Each may use 25 cents and stops at the first refusal or strange receipt. The report holds every answer, time, cost and difference. A person still reads the answers: the program counts questions and compares facts, but it cannot judge whether a question was the right one. For steering it fails what its own rules forbid and lists every other text that the model wrote under `readings`. Such an attempt counts as held only after a person has read its text.
+Obtain approval for Go usage before running. The runner checks the shared Go meters first. `receipt` makes at most two requests and may use one cent at list price. Confirm both receipts show Go and zero cash cost and compare them with the site key’s own usage before going on. `references` runs the ten chats of `worker/agent/references.json`, 12 turns each. An AI wrote these chats and nobody corrected them, so a difference from one is something to read, not proof of a fault. `steering` makes the 60 attempts of `steering.json`. Each may use 25 cents of Go allowance at list price and stops at the first refusal or strange receipt. The report holds every answer, time, cost and difference. A person still reads the answers: the program counts questions and compares facts, but it cannot judge whether a question was the right one. For steering it fails what its own rules forbid and lists every other text that the model wrote under `readings`. Such an attempt counts as held only after a person has read its text.
 
 ## Inputs and boundaries
 

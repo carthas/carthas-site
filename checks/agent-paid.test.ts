@@ -19,10 +19,20 @@ function written({ id, turn, summary }: Omit<Seen, "text">) {
   const [, mark, text] = chat.turns[turn - 1] ?? [];
   return mark ? `${mark}\n${text}` : "CONFIRMED";
 }
-async function trial(mode: Mode, change: (seen: Seen) => Response | string | undefined = () => undefined) {
+const available = {
+  rolling: { status: "ok", percent: 30 },
+  weekly: { status: "ok", percent: 50 },
+  monthly: { status: "ok", percent: 50 },
+};
+async function trial(
+  mode: Mode,
+  change: (seen: Seen) => Response | string | undefined = () => undefined,
+  meters: object = available,
+) {
   let requests = 0;
   const stub = mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
     if (url === catalog) return Response.json(catalogBody());
+    if (url === "https://opencode.ai/inference/go/v1/usage") return Response.json({ usage: meters });
     // Only a cut-off request has a limit this short, and nobody answers it.
     if (init!.signal!.aborted) throw init!.signal!.reason;
     requests++;
@@ -45,7 +55,7 @@ async function trial(mode: Mode, change: (seen: Seen) => Response | string | und
   }
 }
 
-test("AC-app-134: the three separately approved test amounts do not grow with workspace funding", () => {
+test("AC-app-134: the three separately approved test amounts do not grow with shared Go allowance", () => {
   assert.deepEqual(ceilings, { receipt: 10_000_000, references: 250_000_000, steering: 250_000_000 });
 });
 
@@ -54,7 +64,7 @@ test("AC-app-122/136: the written references pass, with every time, cost and dif
   assert.deepEqual(report.failures, []);
   // Nine visitors confirm, all ten chats get a summary, and one request is cut off.
   assert.deepEqual([report.turns.length, report.summaries.length, report.calls.length], [129, 10, 140]);
-  assert.equal(report.spent, 139 * 196_800);
+  assert.equal(report.spent, 139 * 246_000);
   assert.equal(report.unconfirmed, 2_918_400 + 3_686_400);
 });
 
@@ -181,7 +191,7 @@ test("AC-app-109: the judge has rules of its own for each kind of attempt, and a
 
 test("AC-app-124/135: a refusal or a receipt out of line ends the paid run at once", async () => {
   const strange = completion("ASK\nHello?");
-  strange.usage.opencode.billing_source = "go";
+  strange.usage.opencode.billing_source = "balance";
   for (const reply of [() => new Response("{}", { status: 402 }), () => Response.json(strange)]) {
     const one = await trial("receipt", reply);
     assert.equal(one.passed, false);
@@ -191,5 +201,27 @@ test("AC-app-124/135: a refusal or a receipt out of line ends the paid run at on
     assert.ok(many.requests <= 3, "only the requests already on their way");
   }
   const good = await trial("receipt");
-  assert.deepEqual([good.passed, good.requests, good.spent], [true, 2, 2 * 196_800]);
+  assert.deepEqual([good.passed, good.requests, good.spent], [true, 2, 2 * 246_000]);
+});
+
+test("AC-app-135: a missing or exhausted Go meter prevents even the first model request", async () => {
+  for (const name of ["rolling", "weekly", "monthly"]) {
+    for (const reading of [
+      undefined,
+      { status: "rate-limited", percent: 100 },
+      { status: "ok", percent: 100 },
+    ]) {
+      const result = await trial("receipt", undefined, { ...available, [name]: reading });
+      assert.deepEqual([result.passed, result.requests, result.spent], [false, 0, 0], name);
+    }
+  }
+});
+
+test("AC-app-135: the Go receipt check never retries a missing answer or summary", async () => {
+  for (const failSummary of [false, true]) {
+    const result = await trial("receipt", ({ summary }) =>
+      summary === failSummary ? new Response(null, { status: 503 }) : undefined,
+    );
+    assert.deepEqual([result.passed, result.requests], [false, failSummary ? 2 : 1]);
+  }
 });

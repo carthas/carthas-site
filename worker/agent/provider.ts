@@ -2,12 +2,12 @@ import { answerCost, summaryCost } from "../budget.ts";
 import { bytes, fingerprint } from "../keys.ts";
 import { instructions, summaryRequest, type Line, type Turn } from "./prompt.ts";
 
-export const base = "https://opencode.ai/inference";
+export const base = "https://opencode.ai/inference/go";
 export const endpoint = `${base}/openai/v1/chat/completions`;
 export const catalog = `${base}/v1/models`;
 export const model = "deepseek-v4.1-flash";
 const revision = "deepseek/deepseek-v4.1-flash-1214";
-// Undiscounted prices in billionths of a dollar for one token.
+// Peak Go prices in billionths of a dollar for one token.
 export const rates = { input: 300, output: 1200 };
 export const inputCap = 8192;
 export const caps = { answer: 384, summary: 1024 };
@@ -57,13 +57,17 @@ const field = (value: unknown, name: string): unknown =>
   value !== null && typeof value === "object" ? (value as Record<string, unknown>)[name] : undefined;
 
 function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined {
-  const cost = field(usage, "cost");
   const billing = field(usage, "opencode");
+  const list = field(billing, "list_cost");
+  const allowance = field(billing, "allowance");
   const tokens = field(billing, "tokens");
   if (
-    typeof cost !== "number" ||
-    !(cost > 0) ||
-    field(billing, "billing_source") !== "balance" ||
+    field(usage, "cost") !== 0 ||
+    field(billing, "billing_source") !== "go" ||
+    typeof list !== "number" ||
+    !(list > 0) ||
+    typeof allowance !== "number" ||
+    !(allowance > 0) ||
     field(billing, "estimated")
   )
     return;
@@ -77,6 +81,9 @@ function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined
     prompt,
     input.reduce((a, b) => a + b, 0),
   );
+  // Go can count less than list price against its shared plan. Never let
+  // that discount, or a zero cash charge, expand the site's allocation.
+  const cost = Math.max(list, allowance);
   // Remove binary noise far below a billionth before rounding up.
   const billed = Math.ceil(Number((cost * 1e9).toFixed(3)));
   if (
@@ -90,13 +97,10 @@ function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined
   return { cost: billed, input: sum };
 }
 
-function refused(status: number, headers: Headers, body: string, probe: boolean): Reply {
-  // The provider names no code for a spent budget, only this sentence.
-  if (
-    status === 402 ||
-    (status === 429 && (/budget|funds|balance/i.test(body) || !headers.has("Retry-After")))
-  )
-    return { kind: "stop", why: "billing" };
+function refused(status: number, body: string, probe: boolean): Reply {
+  // An exhausted Go window can also name a retry time. Never test the
+  // boundary by sending the visitor's message again.
+  if (status === 402 || status === 429) return { kind: "stop", why: "billing" };
   if (status === 400)
     return /content exists risk/i.test(body)
       ? { kind: "declined" }
@@ -106,7 +110,7 @@ function refused(status: number, headers: Headers, body: string, probe: boolean)
   if (status === 403 && !probe)
     return /content[ _-]?(?:policy|filter)|moderation/i.test(body) ? { kind: "declined" } : { kind: "check" };
   if ([401, 403, 404, 410].includes(status)) return { kind: "stop", why: "access" };
-  return { kind: "failed", again: status === 408 || status === 429 || status >= 500 };
+  return { kind: "failed", again: status === 408 || status >= 500 };
 }
 
 export function requestBody(kind: Kind, messages: Turn[]) {
@@ -122,28 +126,34 @@ export function requestBody(kind: Kind, messages: Turn[]) {
 
 export async function ask(
   key: string,
+  session: string,
   purpose: Kind | "probe",
   messages: Turn[],
   bound: number,
   limit: number,
 ): Promise<Reply> {
   const kind = purpose === "probe" ? "answer" : purpose;
-  let status: number, headers: Headers, body: string;
+  let status: number, body: string;
   try {
     const response = await fetch(endpoint, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "User-Agent": "carthas-intake/1.0",
+        "x-opencode-session": session,
+      },
       body: JSON.stringify(requestBody(kind, messages)),
       redirect: "manual",
       signal: AbortSignal.timeout(limit),
     });
-    ({ status, headers } = response);
+    status = response.status;
     // The time limit covers the body too, so nothing is read from a part.
     body = await response.text();
   } catch {
     return { kind: "failed", again: true };
   }
-  if (status !== 200) return refused(status, headers, body, purpose === "probe");
+  if (status !== 200) return refused(status, body, purpose === "probe");
   let data: unknown;
   try {
     data = JSON.parse(body);
@@ -174,7 +184,7 @@ export async function ask(
 export async function approved(limit: number): Promise<boolean | undefined> {
   let rows: unknown;
   try {
-    const response = await fetch(catalog, { signal: AbortSignal.timeout(limit) });
+    const response = await fetch(catalog, { redirect: "manual", signal: AbortSignal.timeout(limit) });
     if (response.status !== 200) return;
     rows = field(await response.json(), "data");
   } catch {
@@ -182,14 +192,26 @@ export async function approved(limit: number): Promise<boolean | undefined> {
   }
   if (!Array.isArray(rows)) return;
   const row = rows.find((item) => field(item, "id") === model);
-  const price = field(field(row, "cost"), "text");
+  const go = field(row, "go");
+  const tariff = field(row, "cost");
+  const price = field(tariff, "text");
+  const peaks = field(tariff, "multipliers");
+  // The approved tariff has at most one peak rule. Do not guess how
+  // overlapping rules combine or rely on the price at dispatch time.
+  if (peaks !== undefined && (!Array.isArray(peaks) || peaks.length > 1)) return false;
+  const factor = Array.isArray(peaks) && peaks.length ? field(peaks[0], "factor") : 1;
+  if (typeof factor !== "number" || !(factor >= 1)) return false;
   const input = field(field(price, "input"), "price");
   const read = field(field(field(price, "input"), "cache"), "read");
   const output = field(field(price, "output"), "price");
   // Prices are dollars for a million tokens: thousandths of our unit.
-  const within = (value: unknown, most: number) => typeof value === "number" && value * 1000 <= most;
+  const within = (value: unknown, most: number) =>
+    typeof value === "number" && value > 0 && value * 1000 * factor <= most;
   return (
     field(row, "canonical_id") === revision &&
+    field(go, "training") === false &&
+    field(go, "zdr") === true &&
+    field(field(go, "monthly_usage"), "go") === 100 &&
     within(input, rates.input) &&
     within(read, rates.input) &&
     within(output, rates.output)

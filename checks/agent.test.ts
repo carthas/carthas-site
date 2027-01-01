@@ -20,11 +20,11 @@ import { compose } from "../worker/mail.ts";
 import { eligible, Store } from "../worker/rules.ts";
 import { words } from "../site/words.ts";
 import { commit, initial, Memory } from "./memory.ts";
-import { catalogBody, completion, prepaid } from "./provider.ts";
+import { catalogBody, completion, siteShare } from "./provider.ts";
 import { summary as stored, visitor } from "./store-fixture.ts";
 
 const heldBack = words("contact.messages.held-back");
-const funding = () => ({ ...prepaid, verifiedUntil: Date.now() + day });
+const funding = () => ({ ...siteShare, verifiedUntil: Date.now() + day });
 function account() {
   const kv = new Memory();
   const ledger = () => new Ledger(kv, Date.now());
@@ -338,23 +338,24 @@ test("AC-UC-15-e: a request for a person is recorded without a promise", async (
 
 test("AC-app-124: a refusal about money, access or model stops at one request and stays stopped", async () => {
   const other = { ...completion("ASK\nHello?"), model: "deepseek-v4.1-flash-free" };
-  const subscribed = completion("ASK\nHello?");
-  subscribed.usage.opencode.billing_source = "subscription";
+  const fallback = completion("ASK\nHello?");
+  fallback.usage.opencode.billing_source = "balance";
   const thinking = completion("ASK\nHello?");
   thinking.usage.opencode.tokens.reasoning = 12;
   const dear = completion("ASK\nHello?");
-  dear.usage.cost = 0.0029185;
+  dear.usage.opencode.list_cost = 0.0029185;
   const long = completion("ASK\nHello?", 8193);
   const reasoned = completion("ASK\nHello?");
   reasoned.choices[0].message = { role: "assistant", content: "ASK\nHello?", reasoning_content: "Hm." };
   for (const [name, refusal] of Object.entries({
     402: status(402, '{"error":{"message":"Insufficient account funds"}}'),
     "budget 429": status(429, '{"error":{"message":"Policy budget exceeded"}}', { "Retry-After": "60" }),
+    "Go limit with a reset": status(429, "", { "Retry-After": "3600" }),
     401: status(401),
     404: status(404),
     410: status(410),
     ...Object.fromEntries(
-      Object.entries({ other, subscribed, thinking, dear, long, reasoned }).map(([key, body]) => [
+      Object.entries({ other, fallback, thinking, dear, long, reasoned }).map(([key, body]) => [
         key,
         () => Response.json(body),
       ]),
@@ -419,6 +420,11 @@ test("AC-app-124: the daily look at the public list accepts only the approved mo
     [price(0.3, 1.2), true],
     [price(0.31, 0.48), false],
     [price(0.12, 1.21), false],
+    [{ cost: { ...catalogBody().data[0].cost, multipliers: [{ factor: 3 }] } }, false],
+    [{ go: undefined }, false],
+    [{ go: { ...catalogBody().data[0].go, training: true } }, false],
+    [{ go: { ...catalogBody().data[0].go, zdr: false } }, false],
+    [{ go: { ...catalogBody().data[0].go, monthly_usage: { go: 0 } } }, false],
     [{ canonical_id: "deepseek/deepseek-v4.1-flash-0301" }, false],
     [{ id: "deepseek-v4.1-flash-free" }, false],
   ] as const) {
@@ -436,7 +442,7 @@ test("AC-app-123/138: transient trouble gets one more funded request, and an unk
   const lost = await once([status(503), says("ASK\nWhat do you use today?")]);
   assert.equal(shown(lost), "What do you use today?");
   assert.equal(lost.held(), 2_918_400 + 3_686_400);
-  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, prepaid.balance - 196_800);
+  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, siteShare.balance - 246_000);
   const twice = await once([status(500)]);
   assert.equal(twice.outcome.kind, "failed");
   assert.equal(twice.sent.length, 2);
@@ -750,15 +756,27 @@ test("AC-app-128: chat mail carries a start without words, checked fields only, 
 test("AC-app-134/138: approval needs sound evidence, and a spent day names when chat returns", () => {
   const { kv, ledger } = account();
   for (const bad of [
-    { paid: Number.MAX_SAFE_INTEGER + 1 },
-    { credit: prepaid.paid + 1 },
-    { balance: prepaid.credit + 1 },
+    { allowance: Number.MAX_SAFE_INTEGER + 1 },
+    { credit: siteShare.allowance + 1 },
+    { balance: siteShare.credit + 1 },
     { verifiedUntil: Date.now() - 1 },
     { verifiedUntil: Date.now() + 32 * day },
     { balance: 0.5 },
   ])
     assert.equal(ledger().approve({ ...funding(), ...bad }), false, JSON.stringify(bad));
   assert.equal(ledger().status(true), "ready");
+  for (const proof of [
+    { ...funding(), useBalance: true },
+    {
+      paid: siteShare.credit,
+      credit: siteShare.credit,
+      balance: siteShare.balance,
+      verifiedUntil: Date.now() + day,
+    },
+  ]) {
+    kv.put("funding", proof);
+    assert.equal(ledger().status(true), "trouble", "cash-enabled or prepaid evidence must not activate Go");
+  }
   const noon = Date.parse("2026-12-15T20:00:00Z");
   const spent = new Ledger(kv, noon);
   spent.approve({ ...funding(), verifiedUntil: noon + 20 * day });
@@ -785,4 +803,73 @@ test("AC-app-110: public facts and the visitor's own numbers may still be said",
     "The app is planned for 2027-06-01 to 2027-08-01, you said. Is that right?",
   ])
     assert.equal(mayLeave(text), true, text);
+});
+
+test("AC-app-135: only Go receipts within both bounds and with zero cash cost settle a request", async () => {
+  // At 1,480 input and 40 output tokens the peak price is 492,000 billionths.
+  const amounts = [undefined, -1, 0, 0.000246, 0.000492, 0.000492001];
+  for (const source of ["go", "go-plus", "free", "balance", "byok"]) {
+    for (const cash of [undefined, 0, 0.000246]) {
+      for (const list of amounts)
+        for (const allowance of amounts) {
+          const response = completion("ASK\nWhat do you use today?");
+          Object.assign(response.usage, { cost: cash });
+          Object.assign(response.usage.opencode, { billing_source: source, list_cost: list, allowance });
+          const { outcome, held, kv, sent } = await once([() => Response.json(response)]);
+          const accepted =
+            source === "go" &&
+            cash === 0 &&
+            [0.000246, 0.000492].includes(list ?? 0) &&
+            [0.000246, 0.000492].includes(allowance ?? 0);
+          const used = accepted ? (list === 0.000492 || allowance === 0.000492 ? 492_000 : 246_000) : 0;
+          assert.deepEqual(
+            [
+              outcome.kind,
+              sent.length,
+              held(),
+              siteShare.balance - kv.get<{ balance: number }>("funding")!.balance,
+            ],
+            [accepted ? "done" : "stopped", 1, accepted ? 3_686_400 : 6_604_800, used],
+            JSON.stringify({ source, cash, list, allowance }),
+          );
+        }
+    }
+  }
+});
+
+test("AC-app-135: catalog and model requests use Go with an opaque session per chat", async () => {
+  const seen: { url: string; headers: Headers }[] = [];
+  const stub = mock.method(globalThis, "fetch", async (url: string, init?: RequestInit) => {
+    seen.push({ url, headers: new Headers(init?.headers) });
+    return Response.json(init?.method === "POST" ? completion("ASK\nHello?") : catalogBody());
+  });
+  try {
+    await approved(1000);
+    const { funds } = account();
+    for (const chat of ["a", "b"])
+      for (const kind of ["answer", "summary"] as const)
+        await attempt(
+          funds,
+          "key",
+          { ...payer, chat },
+          kind,
+          [],
+          2000,
+          () => 1000,
+          () => true,
+        );
+    assert.equal(seen.shift()?.url, "https://opencode.ai/inference/go/v1/models");
+    assert.equal(seen.length, 4);
+    for (const { url, headers } of seen) {
+      assert.equal(url, "https://opencode.ai/inference/go/openai/v1/chat/completions");
+      assert.match(headers.get("User-Agent") ?? "", /carthas.*intake/i);
+      assert.match(headers.get("x-opencode-session") ?? "", /^[A-Za-z0-9_-]{43}$/);
+    }
+    const ids = seen.map((request) => request.headers.get("x-opencode-session"));
+    assert.equal(ids[0], ids[1]);
+    assert.equal(ids[2], ids[3]);
+    assert.notEqual(ids[0], ids[2]);
+  } finally {
+    stub.mock.restore();
+  }
 });

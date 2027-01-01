@@ -1,3 +1,4 @@
+import { fingerprint } from "../keys.ts";
 import type { Attempt, Subject } from "../budget.ts";
 import type { Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
@@ -62,13 +63,16 @@ export async function attempt(
   limit: () => number,
   current: () => boolean,
 ): Promise<Reply | { kind: "stale" } | undefined> {
+  // Give Go one opaque session per chat without forwarding its internal id.
+  // Finish the digest before the final cancellation check.
+  const session = await fingerprint(`go:${chat}`);
   const id = await reserve(funds, { ...subject, chat, kind: purpose });
   if (id === undefined) return;
   if (!current()) {
     await funds.cancel(id);
     return { kind: "stale" };
   }
-  const reply = await ask(key, purpose === "start" ? "answer" : purpose, messages, bound, limit());
+  const reply = await ask(key, session, purpose === "start" ? "answer" : purpose, messages, bound, limit());
   if (reply.cost !== undefined && !(await funds.settle(id, reply.cost)))
     return { kind: "stop", why: "discrepancy" };
   if (reply.kind === "stop") await funds.stop(reply.why);
