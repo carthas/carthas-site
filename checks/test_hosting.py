@@ -373,7 +373,12 @@ def remote(bundle, tmp_path, monkeypatch):
         new=new,
         suffix=suffix,
         main=revision,
-        subdomain={"preview_url_suffix": suffix, "enabled": True, "previews_enabled": True},
+        subdomain={
+            "url": "https://carthas-site.example.workers.dev",
+            "preview_url_suffix": suffix,
+            "enabled": True,
+            "previews_enabled": True,
+        },
         history=[(old, "main-" + previous, "")],
         writes=[],
         checked=[],
@@ -397,7 +402,9 @@ def remote(bundle, tmp_path, monkeypatch):
             **env,
         }.items():
             monkeypatch.setenv(name, value)
-        root = shutil.copytree(bundle, tmp_path / f"run-{len(list(tmp_path.iterdir()))}")
+        root = tmp_path / f"run-{len(list(tmp_path.iterdir()))}"
+        if operation not in {"rollback", "undo"}:
+            shutil.copytree(bundle, root)
         monkeypatch.setattr(release, "BUNDLE", root)
         return release.publish(*release.plan())
 
@@ -406,7 +413,20 @@ def remote(bundle, tmp_path, monkeypatch):
         state.main = state.after_info
         return answer
 
-    def cloud(*args):
+    def cloud(*args, cwd=None):
+        if args[0] == "deployments":
+            return json.dumps(
+                [
+                    {
+                        "versions": [{"version_id": uid, "percentage": 100}],
+                        "annotations": {"workers/message": message},
+                    }
+                    for uid, _, message in reversed(state.history)
+                ]
+            )
+        if args[0] == "versions":
+            tag = next(label for uid, label, _ in state.history if uid == args[2])
+            return json.dumps({"annotations": {"workers/tag": tag}})
         state.writes.append(args)
         if args[0] == "preview":
             name, digest = args[args.index("--name") + 1], args[args.index("--message") + 1]
@@ -429,13 +449,12 @@ def remote(bundle, tmp_path, monkeypatch):
 
     state.start, state.after_info = start, revision
     monkeypatch.setattr(release, "worker_info", info)
-    monkeypatch.setattr(release, "recent", lambda: state.history[:2])
     monkeypatch.setattr(release, "github", lambda path: {"object": {"sha": state.main}})
     monkeypatch.setattr(release, "cloud", cloud)
     monkeypatch.setattr(
         release,
         "check_page",
-        lambda host, wanted, *, runs=False: state.checked.append((host, wanted, runs)),
+        lambda host, wanted, *, runs=False, recovery=False: state.checked.append((host, wanted, runs)),
     )
     return state
 
@@ -481,6 +500,9 @@ def test_AC_app_100_first_package(remote):
     remote.checked.clear()
     assert remote.start("workflow_dispatch", "bootstrap", "first", **boot) == f"https://{host}/"
     pair = {"BOOTSTRAP": remote.old, "EXPECTED": remote.new, "TARGET": remote.old}
+    # Recovery must work after a merge, without Preview addresses or a downloaded artifact.
+    remote.after_info = remote.previous
+    remote.subdomain = {"url": f"https://{host}/", "previews_enabled": False}
     remote.start("workflow_dispatch", "bootstrap", "rollback", **pair)
     remote.start(
         "workflow_dispatch", "bootstrap", "undo", **{**pair, "EXPECTED": remote.old, "TARGET": remote.new}
@@ -489,10 +511,12 @@ def test_AC_app_100_first_package(remote):
     assert [args[0] for args in remote.writes] == ["preview", "preview", "deploy", "rollback", "rollback"]
 
     # Restoring an older release waits for that release, not for this package.
+    inactive = str(UUID(remote.previous[:32]))
     remote.history = [
         (remote.new, "main-" + remote.revision, ""),
+        (inactive, "", ""),
         (remote.old, "main-" + remote.previous, ""),
     ]
     remote.checked.clear()
-    remote.start("workflow_dispatch", "active", "rollback", **pair)
+    remote.start("workflow_dispatch", "active", "rollback", **{**pair, "BOOTSTRAP": inactive})
     assert remote.checked == [(host, remote.previous, False)]

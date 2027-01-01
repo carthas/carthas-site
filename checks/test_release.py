@@ -219,6 +219,60 @@ def test_AC_app_93_99_rollout():
         ]
 
 
+def test_AC_app_93_recovery_dispatch():
+    """Recovery follows the active deployment, not a later merge on protected main."""
+    for mode, stage, private, fork, main, default, current in product(
+        ("rollback", "undo"), ("bootstrap", "active", ""), *([(True, False)] * 5)
+    ):
+        repo = {"private": private, "fork": fork, "default_branch": "main" if default else "next"}
+        payload = {"repository": repo, "ref": "main" if main else "next", "inputs": {"operation": mode}}
+        args = ("workflow_dispatch", payload, stage, PREVIOUS, PREVIOUS if current else HEAD)
+        if stage and not private and not fork and main and default:
+            assert release.select(*args) == (mode, PREVIOUS, "main")
+        else:
+            with pytest.raises(ValueError):
+                release.select(*args)
+
+
+def test_AC_app_93_recovery_history():
+    """Rollback may cross releases, but undo reverses only the immediately preceding pair."""
+    revisions = subprocess.check_output(["git", "rev-list", "--max-count=4", "HEAD"], text=True).splitlines()
+    ids = [str(UUID(rev[:32])) for rev in revisions]
+    active, previous, older, absent = ids
+    for mode, expected, target, message_target, labels in product(
+        ("rollback", "undo"),
+        ids,
+        ids,
+        (previous, older, None),
+        product(("main", "preview", "inactive"), repeat=3),
+    ):
+        if labels.count("inactive") > 1:
+            continue
+        bootstrap = ids[labels.index("inactive")] if "inactive" in labels else absent
+        message = f"rollback {message_target} {active}" if message_target else ""
+        history = [
+            (uid, "" if label == "inactive" else f"{label}-{rev}", message if i == 0 else "")
+            for i, (uid, rev, label) in enumerate(zip(ids, revisions, labels))
+        ]
+        args = (mode, HEAD, history, expected, target, bootstrap)
+        allowed = expected == active and target in (previous, older) and "preview" not in labels[:2]
+        if target == older and labels[2] == "preview":
+            allowed = False
+        if mode == "undo" and not (target == previous == message_target):
+            allowed = False
+        if allowed:
+            assert release.rollout(*args) == [
+                "rollback",
+                target,
+                "--yes",
+                "--message",
+                f"{mode} {active} {target}",
+            ]
+        else:
+            with pytest.raises(ValueError):
+                release.rollout(*args)
+
+
 def test_AC_app_91_tool_changes():
     """Both Git diff and the pull request API must include the old path of a rename."""
     repo = {"id": 1, "owner": {"id": 1}}

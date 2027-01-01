@@ -17,6 +17,7 @@ from hosting.tools import WRANGLER
 from checks.toolchain import TOOLS as PINS
 
 MAIN = "refs/heads/main"
+RECOVERY = {"rollback", "undo"}
 TOOLS = {"pyproject.toml", "uv.lock", "hosting/wrangler.lock", ".github/dependabot.yml"}
 
 
@@ -76,7 +77,13 @@ def preview(run, pr, repo, files):
 
 def select(event, payload, stage, head, current):
     repo = payload["repository"]
-    if repo["private"] or repo["fork"] or repo["default_branch"] != "main" or head != current:
+    recovery = event == "workflow_dispatch" and payload["inputs"]["operation"] in RECOVERY
+    if (
+        repo["private"]
+        or repo["fork"]
+        or repo["default_branch"] != "main"
+        or (not recovery and head != current)
+    ):
         raise ValueError("Not the active public main revision")
     if stage not in {"bootstrap", "active"}:
         raise ValueError("Hosting not enabled")
@@ -87,7 +94,9 @@ def select(event, payload, stage, head, current):
         (pr,) = [
             p
             for p in pulls
-            if p["state"] == "open" and p["head"]["sha"] == revision and p["base"]["ref"] == "main"
+            if p["state"] == "open"
+            and p["head"]["sha"] == revision
+            and p["base"]["ref"] == "main"
             # A stranger's fork can carry the same commit. Its repository is null once deleted.
             and (p["head"]["repo"] or {}).get("id") == repo["id"]
         ]
@@ -101,7 +110,7 @@ def select(event, payload, stage, head, current):
     if event not in {"push", "workflow_dispatch"} or payload["ref"] not in {MAIN, "main"}:
         raise ValueError("Not a main event")
     mode = "deploy" if event == "push" else payload["inputs"]["operation"]
-    if mode in {"rollback", "undo"} or (stage, mode) in {
+    if mode in RECOVERY or (stage, mode) in {
         ("active", "deploy"),
         ("bootstrap", "first"),
         ("bootstrap", "baseline"),
@@ -114,14 +123,15 @@ def select(event, payload, stage, head, current):
 def rollout(mode, sha, history, expected, target, bootstrap):
     """History is newest first, each entry a single 100% deployment (id, tag, message)."""
     active, tag, message = history[0]
-    if mode in {"rollback", "undo"}:
-        if expected != active or target == active or len(history) < 2 or target != history[1][0]:
+    if mode in RECOVERY:
+        position = next((i for i, row in enumerate(history) if row[0] == target), None)
+        if expected != active or not position:
             raise ValueError("The reviewed deployment pair changed")
-        if mode == "undo" and message != f"rollback {target} {active}":
+        if mode == "undo" and (position != 1 or message != f"rollback {target} {active}"):
             raise ValueError("Not the reversal of the last rollback")
         if any(
             uid != bootstrap and not re.fullmatch(r"main-[a-f0-9]{40}", label)
-            for uid, label, _ in history[:2]
+            for uid, label, _ in history[: position + 1]
         ):
             raise ValueError("Target was not a main deployment")
         return ["rollback", target, "--yes", "--message", f"{mode} {active} {target}"]
@@ -137,7 +147,7 @@ def rollout(mode, sha, history, expected, target, bootstrap):
     return ["deploy", "--tag", f"main-{sha}"]
 
 
-def cloud(*args):
+def cloud(*args, cwd=None):
     # Wrangler output can include account details and private URLs. Never copy it to the public run log.
     env = {
         k: v
@@ -154,7 +164,7 @@ def cloud(*args):
         }
     }
     result = subprocess.run(
-        [WRANGLER, *args], capture_output=True, cwd=BUNDLE, stdin=subprocess.DEVNULL, env=env
+        [WRANGLER, *args], capture_output=True, cwd=cwd, stdin=subprocess.DEVNULL, env=env
     )
     if result.returncode:
         raise RuntimeError(f"Wrangler {args[0]} failed; reconcile provider state before another operation")
@@ -173,7 +183,7 @@ def worker_info():
         response = connection.getresponse()
         data = json.loads(response.read())
         if response.status != 200 or data["success"] is not True:
-            raise RuntimeError("Cannot confirm Worker Preview settings")
+            raise RuntimeError("Cannot confirm Worker address settings")
         return data["result"]
     finally:
         connection.close()
@@ -189,7 +199,7 @@ def ask(host, method, path):
         connection.close()
 
 
-def page_fault(host, revision, runs):
+def page_fault(host, revision, runs, recovery):
     """Name what is wrong at a public address, or return None."""
     status, headers, body = ask(host, "GET", "/")
     if status != 200:
@@ -203,7 +213,7 @@ def page_fault(host, revision, runs):
         return "no noindex"
     if headers.get_all("X-Release") != [revision]:
         return "another release"
-    if revision == json.loads((BUNDLE / "manifest.json").read_bytes())["revision"]:
+    if not recovery and revision == json.loads((BUNDLE / "manifest.json").read_bytes())["revision"]:
         rules = (BUNDLE / "dist/_headers").read_text()
         (policy,) = re.findall(r"^  Content-Security-Policy: (.+)$", rules, re.M)
         if headers.get_all("Content-Security-Policy") != [policy]:
@@ -216,13 +226,13 @@ def page_fault(host, revision, runs):
     return None
 
 
-def check_page(host, revision, *, runs=False, wait=120):
+def check_page(host, revision, *, runs=False, recovery=False, wait=120):
     """Wait until visitors get this revision. An empty one means the original inactive version."""
     # A new address or version takes a while to reach every Cloudflare server.
     deadline = time.monotonic() + wait
     while True:
         try:
-            fault = page_fault(host, revision, runs)
+            fault = page_fault(host, revision, runs, recovery)
         except (OSError, HTTPException) as error:
             fault = type(error).__name__
         if fault is None:
@@ -260,10 +270,10 @@ def verify_deployment(deployment, tag, digest):
         raise ValueError("Preview does not match the checked revision and package")
 
 
-def recent():
+def recent(target=None):
     deployments = json.loads(cloud("deployments", "list", "--json"))
     result = []
-    for item in reversed(deployments[-2:]):
+    for item in reversed(deployments):
         (version,) = item["versions"]
         if version["percentage"] != 100:
             raise ValueError("Cannot replace a split deployment")
@@ -272,6 +282,8 @@ def recent():
             json.loads(cloud("versions", "view", uid, "--json")).get("annotations", {}).get("workers/tag", "")
         )
         result.append((uid, label, item.get("annotations", {}).get("workers/message", "")))
+        if (target and uid == target) or (not target and len(result) == 2):
+            break
     return result
 
 
@@ -289,37 +301,45 @@ def plan():
 
 
 def publish(mode, revision, alias):
-    verify(BUNDLE, revision, preview=mode == "preview")
-    digest = sha256((BUNDLE / "manifest.json").read_bytes()).hexdigest()
-    configure(BUNDLE, mode == "baseline", preview=mode == "preview")
+    recovery = mode in RECOVERY
+    target = os.getenv("TARGET")
+    if recovery:
+        url = worker_info()["subdomain"]["url"]
+        match = re.fullmatch(r"https://(carthas-site\.[a-z0-9-]+\.workers\.dev)/?", url)
+        if not match:
+            raise ValueError("Unexpected Worker address")
+        host = match[1]
+    else:
+        verify(BUNDLE, revision, preview=mode == "preview")
+        digest = sha256((BUNDLE / "manifest.json").read_bytes()).hexdigest()
+        configure(BUNDLE, mode == "baseline", preview=mode == "preview")
+        suffix = preflight()
+        host = suffix.removeprefix("-")
     args = rollout(
         mode,
         revision,
-        recent(),
+        recent(target if mode == "rollback" else None),
         os.getenv("EXPECTED"),
-        os.getenv("TARGET"),
+        target,
         os.getenv("BOOTSTRAP"),
     )
-    if mode in {"preview", "baseline"}:
-        args.extend(["--name", alias, "--message", digest])
-    suffix = preflight()
     if plan() != (mode, revision, alias):
         raise ValueError("Revision changed while preparing the upload")
     if mode in {"preview", "baseline"}:
-        result = json.loads(cloud(*args))
+        args.extend(["--name", alias, "--message", digest])
+        result = json.loads(cloud(*args, cwd=BUNDLE))
         deployment = result["deployment"]
         verify_deployment(deployment, f"{mode}-{revision}", digest)
         host, immutable = preview_hosts(alias, suffix, result["preview"], deployment)
         for address in (host, immutable):
             check_page(address, revision, runs=mode == "baseline")
     else:
-        cloud(*args)
+        cloud(*args, cwd=None if recovery else BUNDLE)
         uid, label, _ = recent()[0]
         matched = uid == args[1] if args[0] == "rollback" else label == f"main-{revision}"
         if not matched:
             raise RuntimeError("Unexpected active version; reconcile before retrying")
-        host = suffix.removeprefix("-")
-        check_page(host, label.removeprefix("main-"))
+        check_page(host, label.removeprefix("main-"), recovery=recovery)
     print(f"Completed {mode} for {revision}")
     return f"https://{host}/"
 
@@ -333,6 +353,7 @@ if __name__ == "__main__":
     match sys.argv[1]:
         case "plan":
             with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+                print(f"recovery={str(mode in RECOVERY).lower()}", file=output)
                 print("node=" + PINS["node"], file=output)
                 print(f"mode={mode}\nrevision={revision}\ndestination={alias}", file=output)
         case "publish":
