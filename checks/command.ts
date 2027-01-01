@@ -292,13 +292,14 @@ async function restore() {
   await stays.next("visitor-events");
   const late = await pairNamed("Late");
   const loss =
-    /Everything after .+ is lost: 0 chats began and 1 message came in since\.\nThese phones must pair again: Late\./;
+    /Everything after .+ is lost: 0 chats began and 1 message came in since\. Summaries written since are lost too\.\nThese phones must pair again: Late\./;
   await stops(`restore ${point}`, loss, { input: "no\n" });
   assert.deepEqual(await late.retry(), late.receipt, "asking changed nothing");
   const day = 86_400_000,
     old = new Date(Date.now() - 31 * day).toISOString();
   const shown = (await stops(`restore ${old}`, /can go back to .+ at most/)).match(/to (.+) at most/)![1];
-  await stops(`restore ${shown}`, /^Everything after/m, { input: "no\n" });
+  // One of the two chats has only its summary left. The messages its visitor deleted are not lost again.
+  await stops(`restore ${shown}`, /is lost: 2 chats began and 2 messages came in since\./, { input: "no\n" });
   // The command reads its times in the zone that owned() sets.
   process.env.TZ = "America/Los_Angeles";
   const spare = new Date(shown.replace(" ", "T")).getTime() - (Date.now() - 30 * day);

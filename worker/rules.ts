@@ -458,16 +458,20 @@ export class Store {
     else this.kv.put(record(id), s);
     return false;
   }
-  // What a restore to this moment gives up. Reading stops at 10,000 events.
+  // What a restore to this moment gives up. Reading stops at 10,000 events and as many chats.
+  // Chats are read from the list, because one that keeps only its summary has no event of its start.
   since(time: number) {
-    const count = { began: 0, message: 0 };
-    let read = 0;
-    for (const [, e] of this.kv.list<Event>({ prefix: "event/", reverse: true, limit: 10_000 })) {
+    const limit = 10_000;
+    let read = 0,
+      messages = 0;
+    for (const [, e] of this.kv.list<Event>({ prefix: "event/", reverse: true, limit })) {
       if (e.at <= time) break;
       ++read;
-      if (e.event === "began" || e.event === "message") ++count[e.event];
+      if (e.event === "message") ++messages;
     }
-    return { chats: count.began, messages: count.message, more: read === 10_000 };
+    const listed = [...this.kv.list<string>({ prefix: "list/", reverse: true, limit })];
+    const chats = listed.filter(([, id]) => this.state(id)!.chat.began_at > time).length;
+    return { chats, messages, more: read === limit || listed.length === limit };
   }
   replay(after: number, id?: string) {
     const prefix = id ? `${detail(id)}visitor/` : "event/";

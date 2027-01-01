@@ -364,7 +364,8 @@ def restore(run, at):
     began, sent = (
         number(loss[key], one, loss["more"]) for key, one in (("chats", "chat"), ("messages", "message"))
     )
-    print(f"Everything after {moment(at)} is lost: {began} began and {sent} came in since.")
+    came = f"{began} began and {sent} came in since"
+    print(f"Everything after {moment(at)} is lost: {came}. Summaries written since are lost too.")
     if loss["phones"]:
         print(f"These phones must pair again: {', '.join(map(line, loss['phones']))}.")
     print(
