@@ -504,6 +504,63 @@ async function restarts() {
   );
 }
 
+async function badRequest() {
+  const page = await open();
+  reply = () => new Response(null, { status: 400 });
+  for (const [message] of bakery.turns.slice(0, 3)) {
+    await send(page, message);
+    await page.next("offline");
+  }
+  await open();
+  assert.equal(asked.length, 3);
+  const { scheduled, expected, held } = await request<{ scheduled: number; expected: number; held: number }>(
+    "/age-holds",
+  );
+  assert.equal(scheduled, expected, "wake for the oldest request or an earlier expiry");
+  assert.equal(held, 3 * answerHold + summaryHold, "no charge before the hour");
+  await until("the outside alarm after restart", async () => (await money()) === summaryHold);
+  for (let i = 0; i < 2; i++) {
+    const other = await open();
+    await send(other, bakery.turns[0][0]);
+    await other.next("offline");
+  }
+  await (await tab(random())).next("offline");
+  console.log(
+    "AC-app-123/138: only three distinct senders with unexplained 400s closed chat; after restart the outside alarm charged the requests, not the future summary",
+  );
+}
+
+const forbidden = (summary: boolean, denied: boolean) => async () => {
+  const page = await open();
+  if (summary) await ask(page, bakery.turns[0][0]);
+  reply = () => new Response(null, { status: 403 });
+  if (summary) {
+    page.close();
+    await page.closed();
+  } else {
+    await send(page, bakery.turns[0][0]);
+    await page.next("offline");
+  }
+  const [closed] = await letter(words("mail.offline.subject"));
+  assert.equal(closed.text, words("mail.offline.trouble"));
+  await (await tab(random())).next("offline");
+  if (!denied) reply = () => says("ASK\nWho does the typing?");
+  await request("/pass", "probe");
+  if (denied) {
+    const [, stopped] = await letter(words("mail.offline.subject"), 2);
+    assert.equal(stopped.text, words("mail.offline.stopped"));
+    await (await tab(random())).next("offline");
+  } else {
+    await letter(words("mail.back.subject"));
+    await open();
+  }
+  assert.equal(asked.length, summary ? 3 : 2);
+  assert.ok(!JSON.stringify(asked.at(-1)).includes(bakery.turns[0][0]));
+  console.log(
+    `AC-app-124/138: unknown 403 on ${summary ? "summary" : "answer"}; the probe ${denied ? "confirmed the stop" : "reopened chat"}`,
+  );
+};
+
 // Answers that arrive and cannot be used count once for each visitor.
 async function oneVisitor() {
   const fails = async (page: Tab, answer: () => Response) => {
@@ -635,7 +692,12 @@ await run(
         { status: 429, headers: { "Retry-After": "60" } },
       ),
     ),
-    refusal("403", 1, () => new Response(null, { status: 403 })),
+    refusal("401", 1, () => new Response(null, { status: 401 })),
+    badRequest,
+    forbidden(false, false),
+    forbidden(false, true),
+    forbidden(true, false),
+    forbidden(true, true),
     refusal("another model", 1, () =>
       Response.json({ ...completion("ASK\nHello?"), model: "deepseek-v4.1-pro" }),
     ),

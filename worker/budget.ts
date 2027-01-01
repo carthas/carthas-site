@@ -22,6 +22,9 @@ export type Attempt = Subject & {
   kind: "start" | "answer" | "summary" | "probe";
 };
 type PendingCost = { chat: string; amount: number; provision: boolean; at: number; windows: string[] };
+// Attempt ids increase at reservation. Pad them so the first KV row is the oldest,
+// including when the sequence passes from 9 to 10.
+const holdKey = (id: number) => `hold/${serial(id)}`;
 const amount = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export const localDay = (now: number) => pacific.format(now);
 // Pacific midnight can be 23 or 25 hours away. Both offsets are whole hours.
@@ -50,8 +53,9 @@ function periodEnd(period: string) {
   return zone === "u" ? end : pacificMidnight(end);
 }
 
-// Outside owns all totals. Unsettled amounts count in every new window until
-// usage is reconciled, even if the chat or the local reservation reference is gone.
+// The outside store keeps submitted costs even after chat deletion. An hour
+// without a receipt spends the full reservation; it cannot follow new senders
+// across midnight indefinitely.
 export class Ledger {
   kv: KV;
   now: number;
@@ -264,7 +268,7 @@ export class Ledger {
       this.kv.delete(reserve);
       this.kv.delete(`provision/${a.chat}`);
     }
-    this.kv.put<PendingCost>(`hold/${a.id}`, {
+    this.kv.put<PendingCost>(holdKey(a.id), {
       chat: a.chat,
       amount: charge,
       provision,
@@ -278,28 +282,47 @@ export class Ledger {
   get next() {
     return this.total("sequence") + 1;
   }
-  settle(id: number, confirmed: number | null) {
-    const key = `hold/${id}`,
-      hold = this.kv.get<PendingCost>(key);
-    if (!hold || confirmed === null) return false;
-    const f = this.kv.get<Funding>("funding");
-    if (!f || !amount(confirmed) || confirmed > hold.amount || confirmed > f.balance) {
-      this.stop("discrepancy");
-      return false;
+  closeUnconfirmed() {
+    // Bound a delayed alarm's work. An overdue remainder wakes on the next tick.
+    for (let count = 0; ; count++) {
+      const oldest = first(this.kv.list<PendingCost>({ prefix: "hold/", limit: 1 }));
+      if (!oldest) return Infinity;
+      const [key, hold] = oldest;
+      const due = hold.at + day / 24;
+      if (due > this.now || count === 20) return due;
+      this.charge(key, hold);
     }
-    const excess = hold.amount - confirmed;
+  }
+  settle(id: number, confirmed: number | null) {
+    const key = holdKey(id);
+    const hold = this.kv.get<PendingCost>(key);
+    if (!hold || confirmed === null) return false;
+    return this.charge(key, hold, confirmed);
+  }
+  private charge(key: string, hold: PendingCost, receipt?: number) {
+    const cost = receipt ?? hold.amount;
+    const id = Number(key.slice(5));
+    const f = this.kv.get<Funding>("funding");
+    if (!f || !amount(cost) || cost > hold.amount || cost > f.balance) {
+      this.stop("discrepancy");
+      if (receipt !== undefined) return false;
+    }
+    const excess = hold.amount - cost;
     this.adjust("held", -hold.amount);
     this.adjust("submitted", -hold.amount);
     // Global holds span rollovers. Never resurrect a closed window on a late receipt.
     const active = windows(this.now);
     for (const period of active.slice(2)) {
       if (hold.windows.includes(period)) this.adjustPeriod(period, -hold.amount, "submitted/");
-      else this.adjustPeriod(period, confirmed, "crossed/");
+      else if (receipt !== undefined) this.adjustPeriod(period, cost, "crossed/");
     }
-    if (this.kv.get(`cost/${hold.chat}`)) this.adjust(`cost/${hold.chat}`, -excess);
-    this.kv.put("funding", { ...f, balance: f.balance - confirmed });
-    for (const period of active) this.adjustPeriod(period, confirmed);
-    for (const account of this.kv.get<string[]>(`billing/${id}`) ?? []) this.adjustAccount(account, -excess);
+    if (excess) {
+      if (this.kv.get(`cost/${hold.chat}`)) this.adjust(`cost/${hold.chat}`, -excess);
+      for (const account of this.kv.get<string[]>(`billing/${id}`) ?? [])
+        this.adjustAccount(account, -excess);
+    }
+    if (f) this.kv.put("funding", { ...f, balance: Math.max(0, f.balance - cost) });
+    for (const period of active) this.adjustPeriod(period, cost);
     this.kv.delete(`billing/${id}`);
     this.kv.delete(key);
     return true;
@@ -307,7 +330,7 @@ export class Ledger {
   // The request never left, so all that its reservation took comes back, with
   // the summary that it paid ahead. Its number stays used.
   cancel(id: number) {
-    const hold = this.kv.get<PendingCost>(`hold/${id}`);
+    const hold = this.kv.get<PendingCost>(holdKey(id));
     if (!hold || !this.settle(id, 0)) return false;
     if (hold.provision) this.release(hold.chat);
     if (!this.total(`cost/${hold.chat}`)) this.kv.delete(`cost/${hold.chat}`);

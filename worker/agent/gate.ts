@@ -316,7 +316,7 @@ const units = new Map(
   }).flatMap(([unit, names]) => names.split(" ").map((each) => [each, unit] as const)),
 );
 const spans = new RegExp(
-  String.raw`(?<!\d[.,]*)(?:(\d[\d.,]*)\s*(?:-|to|or|o|a|bis|oder|ou|à)\s*)?(\d[\d.,]*|\b(?:few|several|couple of|pocas|pocos|paar|einige|quelques))\s*-?\s*(${[...units.keys()].join("|")})(?:e?[sn]|e)?(?!\p{L})`,
+  String.raw`(?=[\p{L}\d])(?<!\d[.,]*)(?:(\d[\d.,]*)\s*(?:-|to|or|o|a|bis|oder|ou|à)\s*)?(\d[\d.,]*|\b(?:few|several|couple of|pocas|pocos|paar|einige|quelques))\s*-?\s*(${[...units.keys()].join("|")})(?:e?[sn]|e)?(?!\p{L})`,
   "gu",
 );
 // "40 orders a day" is a rate, and "about a day" is a length of time.
@@ -370,10 +370,14 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
   const visitor = lines.filter((item) => item.by === "visitor");
   const everything = visitor.map((item) => item.text).join("\n");
   const need = line(data.need, 200);
-  if (!need || !grounding(everything)(need) || !kinds.includes(data.kind as string)) return;
+  if (!need || !kinds.includes(data.kind as string)) return;
+  const whole = grounding(everything);
+  if (!whole(need)) return;
   if (!Array.isArray(data.facts) || data.facts.length > 12 || !Array.isArray(data.unknown)) return;
   if (!data.unknown.every((label) => label === "contact" || labels.includes(label))) return;
   const facts: Fact[] = [];
+  const sources = new Map<Line, typeof whole>();
+  if (visitor.length === 1) sources.set(visitor[0], whole);
   for (const fact of data.facts) {
     if (fact === null || typeof fact !== "object") return;
     const { label, value, message, ...extra } = fact as Record<string, unknown>;
@@ -386,8 +390,10 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
     )
       return;
     const source = visitor[(message as number) - 1];
-    if (source && grounding(source.text)(text))
-      facts.push({ label: label as Fact["label"], value: text, message_id: source.id });
+    if (!source) continue;
+    const grounded = sources.get(source) ?? grounding(source.text);
+    sources.set(source, grounded);
+    if (grounded(text)) facts.push({ label: label as Fact["label"], value: text, message_id: source.id });
   }
   const result: Draft = {
     kind: data.kind as Summary["kind"],

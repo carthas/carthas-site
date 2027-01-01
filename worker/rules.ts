@@ -185,6 +185,8 @@ export class Store {
   }
   accepts(state: RecordState | undefined, sender: Traffic | undefined, availability: Availability) {
     if (state?.chat.answered_by === "answerer" && active(state, this.now)) return true;
+    // A chat too large for the model can accumulate messages without a single answer.
+    if (state?.chat.answered_by === "ai-agent" && state.local >= 200) return false;
     if (availability !== "ready" || (state && within(state.answers, this.now, day).length >= 40))
       return false;
     return active(state, this.now) || (!!sender && this.site(availability, sender).open);

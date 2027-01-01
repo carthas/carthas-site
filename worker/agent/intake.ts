@@ -3,7 +3,7 @@ import type { Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
 import { draft, mayLeave, parse, reachable, replyBy, sourced } from "./gate.ts";
 import { answerRequest, askContact, recapDue, summaryTurns, type Line } from "./prompt.ts";
-import { ask, fixed, inputBound, type Billed, type Kind, type Refusal, type Reply } from "./provider.ts";
+import { ask, fixed, inputBound, type Billed, type Refusal, type Reply } from "./provider.ts";
 
 // The visitor's page waits 20 seconds from Send. One second is left for the
 // way there and back.
@@ -34,6 +34,7 @@ export type Outcome<T> =
   | { kind: "done"; value: T }
   // Delivered: the service did answer, but with nothing that can be shown.
   | { kind: "failed"; delivered?: boolean }
+  | { kind: "check" }
   | { kind: "stopped" }
   | { kind: "unfunded" }
   | { kind: "stale" };
@@ -61,14 +62,13 @@ export async function attempt(
   limit: () => number,
   current: () => boolean,
 ): Promise<Reply | { kind: "stale" } | undefined> {
-  const kind: Kind = purpose === "summary" ? "summary" : "answer";
   const id = await reserve(funds, { ...subject, chat, kind: purpose });
   if (id === undefined) return;
   if (!current()) {
     await funds.cancel(id);
     return { kind: "stale" };
   }
-  const reply = await ask(key, kind, messages, bound, limit());
+  const reply = await ask(key, purpose === "start" ? "answer" : purpose, messages, bound, limit());
   if (reply.cost !== undefined && !(await funds.settle(id, reply.cost)))
     return { kind: "stop", why: "discrepancy" };
   if (reply.kind === "stop") await funds.stop(reply.why);
@@ -119,14 +119,14 @@ export async function answer(
     const limit = () => Math.max(1, left());
     const reply = await attempt(funds, key, who, "answer", messages, bound, limit, current);
     if (!reply) return { kind: "unfunded" };
-    if (reply.kind === "stale") return reply;
+    if (reply.kind === "stale" || reply.kind === "check") return reply;
     if (reply.kind === "stop") return { kind: "stopped" };
     if (reply.kind === "declined")
       return {
         kind: "done",
         value: { ...ordinary, text: words("contact.messages.declined") },
       };
-    delivered ||= reply.cost !== undefined;
+    delivered ||= reply.cost !== undefined || (reply.kind === "failed" && !!reply.delivered);
     if (reply.kind === "text") {
       const value = decide(reply.text, lines, memory, due);
       const billed = { print: fixed.print, through: lines.at(-1)!.n, tokens: reply.input };
@@ -151,7 +151,7 @@ export async function summarize(
   const turns = summaryTurns(lines);
   const reply = await attempt(funds, key, payer, "summary", turns, bound, () => limit, current);
   if (!reply) return { kind: "unfunded" };
-  if (reply.kind === "stale") return reply;
+  if (reply.kind === "stale" || reply.kind === "check") return reply;
   if (reply.kind === "stop") return { kind: "stopped" };
   const written = reply.kind === "text" ? draft(reply.text, lines) : undefined;
   if (!written) return { kind: "failed" };

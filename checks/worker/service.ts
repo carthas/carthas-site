@@ -64,6 +64,31 @@ export class TestOutside extends Outside {
   held() {
     return this.ctx.storage.kv.get<number>("held") ?? 0;
   }
+  private readonly instance = crypto.randomUUID();
+  restarted(previous: string) {
+    return this.instance !== previous;
+  }
+  restart() {
+    this.ctx.abort();
+  }
+  async ageHolds() {
+    const storage = this.ctx.storage;
+    const scheduled = await storage.getAlarm();
+    const holds = [...storage.kv.list<{ at: number }>({ prefix: "hold/" })];
+    const [expiry] = storage.kv.list({ prefix: "expiry/", limit: 1 });
+    const deadline = Math.min(...holds.map(([, hold]) => hold.at + 3_600_000));
+    // Leave the last second to the real alarm, including a restart after it is set.
+    const at = Date.now() - 3_599_000;
+    for (const [key, hold] of holds) storage.kv.put(key, { ...hold, at });
+    await storage.deleteAlarm();
+    await super.alarm();
+    return {
+      instance: this.instance,
+      scheduled,
+      expected: Math.min(deadline, expiry ? Number(expiry[0].split("/")[1]) : Infinity),
+      held: this.held(),
+    };
+  }
   cap(id: string) {
     this.ctx.storage.kv.put(`cost/${id}`, 50_000_000);
   }
@@ -244,17 +269,30 @@ export class TestChat extends Chat {
   lastReceipt() {
     return this.receipt;
   }
-  async populate(key: string, visitor: SayFrame, ended = 0) {
+  async populate(key: string, visitor: SayFrame, phone: string, ended = 0, events = 263) {
     this.paused = true;
     const kv = this.ctx.storage.kv,
       outside = this.env.OUTSIDE.getByName("outside");
     for (let i = -ended; i < 19; i++) {
       const chat = crypto.randomUUID(),
-        count = i === 0 ? 263 : 1;
+        count = i === 0 ? events : 1;
       const visitorKey = await fingerprint(i === 0 ? key : crypto.randomUUID());
       for (let n = 0; n < count; n++) {
         // The ended ones began hours apart, or the limit on starts would refuse them.
         const at = Date.now() - (count - n - 1) * 6000 + Math.min(i, 0) * 180 * minute;
+        // A real Join lets the long conversation cross both replay page boundaries.
+        if (n === 1) {
+          const join = new Store(kv, at, crypto.randomUUID());
+          join.act(phone, {
+            kind: "join",
+            call: "join",
+            conversation: chat,
+            generation: 0,
+            history: join.head.history,
+          });
+          join.finish(await outside.apply(join.pending!));
+          continue;
+        }
         const s = new Store(kv, at, chat);
         const result = s.say(
           visitorKey,
@@ -330,6 +368,14 @@ export default {
         break;
       case "/held":
         return Response.json(await outside.held());
+      case "/age-holds": {
+        const before = await outside.ageHolds();
+        const restarted = await outside
+          .restart()
+          .catch(() => env.TEST_OUTSIDE.getByName("outside").restarted(before.instance));
+        if (!restarted) throw Error("The outside object did not restart");
+        return Response.json(before);
+      }
       case "/letters":
         return Response.json(await chat.letters());
       case "/snapshot":
@@ -371,8 +417,14 @@ export default {
         await chat.resume();
         break;
       case "/populate": {
-        const { key, visitor, ended } = await req.json<{ key: string; visitor: SayFrame; ended?: number }>();
-        await chat.populate(key, visitor, ended);
+        const { key, visitor, phone, ended, events } = await req.json<{
+          key: string;
+          visitor: SayFrame;
+          phone: string;
+          ended?: number;
+          events?: number;
+        }>();
+        await chat.populate(key, visitor, phone, ended, events);
         break;
       }
       case "/race": {

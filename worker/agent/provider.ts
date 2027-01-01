@@ -47,7 +47,8 @@ export type Reply =
   | { kind: "text"; text: string; cost: number; input: number }
   | { kind: "declined"; cost?: number }
   // Another try may follow. Without a cost the whole reservation stays.
-  | { kind: "failed"; again: boolean; cost?: number }
+  | { kind: "failed"; again: boolean; delivered?: boolean; cost?: number }
+  | { kind: "check"; cost?: never }
   | { kind: "stop"; why: Refusal; cost?: number };
 
 type Receipt = { cost: number; input: number };
@@ -89,21 +90,21 @@ function receipt(usage: unknown, kind: Kind, bound: number): Receipt | undefined
   return { cost: billed, input: sum };
 }
 
-function refused(status: number, headers: Headers, body: string): Reply {
+function refused(status: number, headers: Headers, body: string, probe: boolean): Reply {
   // The provider names no code for a spent budget, only this sentence.
   if (
     status === 402 ||
     (status === 429 && (/budget|funds|balance/i.test(body) || !headers.has("Retry-After")))
   )
     return { kind: "stop", why: "billing" };
-  // DeepSeek's own wording when its filter refuses the text of a chat. OpenCode
-  // also uses 403 for a content policy: one visitor's words must not stop the
-  // chat for everyone, as a refused key or model does.
-  if (
-    (status === 400 && /content exists risk/i.test(body)) ||
-    (status === 403 && /content[ _-]?(?:policy|filter)|moderation/i.test(body))
-  )
-    return { kind: "declined" };
+  if (status === 400)
+    return /content exists risk/i.test(body)
+      ? { kind: "declined" }
+      : { kind: "failed", again: false, delivered: true };
+  // OpenCode uses 403 for both content and access. Only a question without
+  // visitor text can confirm that the account itself cannot use the model.
+  if (status === 403 && !probe)
+    return /content[ _-]?(?:policy|filter)|moderation/i.test(body) ? { kind: "declined" } : { kind: "check" };
   if ([401, 403, 404, 410].includes(status)) return { kind: "stop", why: "access" };
   return { kind: "failed", again: status === 408 || status === 429 || status >= 500 };
 }
@@ -121,11 +122,12 @@ export function requestBody(kind: Kind, messages: Turn[]) {
 
 export async function ask(
   key: string,
-  kind: Kind,
+  purpose: Kind | "probe",
   messages: Turn[],
   bound: number,
   limit: number,
 ): Promise<Reply> {
+  const kind = purpose === "probe" ? "answer" : purpose;
   let status: number, headers: Headers, body: string;
   try {
     const response = await fetch(endpoint, {
@@ -141,7 +143,7 @@ export async function ask(
   } catch {
     return { kind: "failed", again: true };
   }
-  if (status !== 200) return refused(status, headers, body);
+  if (status !== 200) return refused(status, headers, body, purpose === "probe");
   let data: unknown;
   try {
     data = JSON.parse(body);

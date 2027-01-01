@@ -384,9 +384,9 @@ async function paging() {
   // AC-app-105/127: both streams cross two page boundaries; admission changes without a switch request.
   await request("/enable");
   const key = random();
-  await request("/populate", { key, visitor });
-  const login = await pairPhone(),
-    phone = await login(0);
+  const login = await pairPhone();
+  await request("/populate", { key, visitor, phone: login.receipt.phone });
+  const phone = await login(0);
   assert.ok(phone);
   const reader = await tab(key);
   const welcome = await reader.next("welcome");

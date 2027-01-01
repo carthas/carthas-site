@@ -266,7 +266,9 @@ async function manage() {
 async function pages() {
   const visitorKey = random();
   await request("/enable");
-  await request("/populate", { key: visitorKey, visitor, ended: 90 });
+  const login = await pairPhone("plain");
+  // The long chat has 263 messages plus the Join that allows it past 200 visible events.
+  await request("/populate", { key: visitorKey, visitor, phone: login.receipt.phone, ended: 90, events: 264 });
   const all = (await says("chats", /live/)).trim().split("\n");
   assert.equal(new Set(all).size, 109);
   const list = all.filter((row) => row.endsWith("live"));

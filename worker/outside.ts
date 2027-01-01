@@ -188,7 +188,9 @@ export class Outside extends DurableObject<Env> {
     await ledger.rotateTags();
     await this.warnIfLate(ledger.now);
     const kv = this.ctx.storage.kv;
-    const next = Math.min(expire(kv, ledger.now) ?? Infinity, kv.get<number>("copy-due") ?? Infinity);
+    const next = this.ctx.storage.transactionSync(() =>
+      Math.min(ledger.closeUnconfirmed(), expire(kv, ledger.now) ?? Infinity, kv.get<number>("copy-due") ?? Infinity),
+    );
     if (next < Infinity) await this.ctx.storage.setAlarm(alarmTime(next, ledger.now));
   }
 }

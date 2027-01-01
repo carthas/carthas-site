@@ -274,6 +274,26 @@ test("AC-app-127/132/137: strict windows, live sessions and owner requests", asy
   assert.equal(s.say("chat", counts, { ...visitor, id: "late" }, "ready").kind, "done");
 });
 
+test("AC-app-132: 200 visible events cap an unjoined chat even when no AI answer fits", async () => {
+  const { begin, get, inventory } = service();
+  await begin("chat");
+  const send = (n: number, id = `m${n}`) =>
+    get(`send-${n}`, now + n * 6000).say("chat", undefined, { ...visitor, id }, "ready");
+  for (let n = 2; n <= 200; n++) assert.equal(send(n).kind, "done");
+  assert.deepEqual(send(201), { kind: "refused", call: "m201", why: "at-limit" });
+  assert.deepEqual(send(201, "m200"), { kind: "done", call: "m200", n: 200 });
+  const store = get("join", now + 202 * 6000);
+  const common = { conversation: "chat", history: "launch" };
+  store.act("p", { ...common, kind: "join", call: "join", generation: 0 });
+  commit(store, inventory);
+  assert.equal(send(203).kind, "done");
+  const leave = get("leave", now + 204 * 6000);
+  leave.act("p", { ...common, kind: "leave", call: "leave", generation: 1 });
+  commit(leave, inventory);
+  assert.equal(send(205).kind, "refused");
+  assert.equal(leave.state("chat")!.local, 203);
+});
+
 test("AC-app-107: case-fold expansions match in both directions at the original excerpt position", async () => {
   const forms = ["Straße", "STRAẞE", "STRASSE"];
   const prefix = "Wir möchten die Größe der Lieferung ändern. Bitte schicken Sie das Paket an die ";
@@ -545,6 +565,49 @@ test("AC-app-123/134/137: inactive totals expire while late and ambiguous charge
   ]);
   assert.equal(kv.get("held"), 0);
   assert.equal(kv.get("submitted"), 0);
+});
+
+test("AC-app-123/134: an hour without a receipt spends the full hold once, not every sender’s next day", () => {
+  const hour = 60 * minute;
+  for (const at of ["2026-12-31T20:00Z", "2026-12-31T23:30Z", "2027-01-01T07:30Z"])
+    for (const probes of [false, true])
+      for (const deleted of [false, true]) {
+        const start = Date.parse(at);
+        const kv = new Memory();
+        const ledger = new Ledger(kv, start);
+        assert.ok(ledger.approve({ ...funds, verifiedUntil: start + 3 * day }));
+        // Two chats or two sets of service checks near the five-cent ceiling each.
+        for (const chat of ["first", "second"]) {
+          const payer = { ...attempt, chat, identifiedAt: start };
+          for (let n = 0; n < (probes ? 17 : 15); n++)
+            assert.ok(ledger.reserve({ ...payer, id: ledger.next, kind: probes ? "probe" : "answer" }));
+          if (!probes) assert.ok(ledger.reserve({ ...payer, id: ledger.next, kind: "summary" }));
+          if (deleted) ledger.forget(chat);
+          ledger.now++;
+        }
+        const batch = probes ? 17 * answerCost : 15 * answerCost + summaryCost;
+        for (const delta of [-1, 0, 1]) {
+          ledger.now = start + hour + delta;
+          const next = ledger.closeUnconfirmed();
+          assert.equal(next, delta === 1 ? Infinity : ledger.now + 1);
+          assert.equal(kv.get("held"), (1 - delta) * batch);
+          assert.equal(kv.get<{ balance: number }>("funding")!.balance, funds.balance - (1 + delta) * batch);
+        }
+        assert.equal(ledger.settle(1, 1), false, "a late receipt cannot give money back");
+        assert.equal(ledger.closeUnconfirmed(), Infinity);
+        assert.equal(kv.get("submitted"), 0);
+        assert.equal([...kv.list({ prefix: "crossed/" })].length, 0);
+        for (const prefix of ["month/", "day/"])
+          assert.deepEqual(
+            [...kv.list<{ value: number }>({ prefix })].map(([, row]) => row.value),
+            [2 * batch, 2 * batch],
+          );
+        ledger.now = start + day;
+        assert.equal(
+          ledger.status(true, { sender: "new", localSender: "new", identifiedAt: ledger.now }),
+          "ready",
+        );
+      }
 });
 
 test("AC-app-108/123/134: one-use holds across UTC and Pacific windows, deletion and retry", () => {

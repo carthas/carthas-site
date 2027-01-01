@@ -250,6 +250,8 @@ test("AC-app-121: no long message keeps the rules busy", () => {
   for (const [what, text] of [
     ["digits", "1".repeat(size)],
     ["digits with commas", "1,".repeat(size / 2)],
+    ["commas", ",".repeat(size)],
+    ["full stops", ".".repeat(size)],
     ["no space", "a".repeat(size)],
     ["spaces behind a digit", "1" + " ".repeat(size)],
     ["empty lines behind a digit", "1" + "\n".repeat(size)],
@@ -262,6 +264,27 @@ test("AC-app-121: no long message keeps the rules busy", () => {
     const took = performance.now() - began;
     assert.ok(took < 400, `${what}: ${Math.round(took)} ms`);
   }
+});
+
+test("AC-app-111/121: more facts from the same message do not make the summary reread it", () => {
+  const lines = chat("workflow-bakery-orders", 2);
+  const order = lines[2];
+  let reads = 0;
+  lines[2] = {
+    ...order,
+    get text() {
+      reads++;
+      return order.text;
+    },
+  };
+  const facts = [
+    "Orders arrive by phone and email.",
+    "First written on paper.",
+    "Typed into a spreadsheet at night.",
+  ].map((value) => ({ label: "today", value, message: 2 }));
+  const raw = JSON.stringify({ kind: "owner", need: "Enter orders once.", facts, unknown: [] });
+  assert.equal(draft(raw, lines)?.facts.length, 3);
+  assert.ok(reads <= 2, `one read for the whole chat and one for its source facts, got ${reads}`);
 });
 
 test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {
@@ -333,8 +356,8 @@ test("AC-app-124: a refusal about money, access or model stops at one request an
     402: status(402, '{"error":{"message":"Insufficient account funds"}}'),
     "budget 429": status(429, '{"error":{"message":"Policy budget exceeded"}}', { "Retry-After": "60" }),
     401: status(401),
-    403: status(403),
     404: status(404),
+    410: status(410),
     ...Object.fromEntries(
       Object.entries({ other, subscribed, thinking, dear, long, reasoned }).map(([key, body]) => [
         key,
@@ -348,6 +371,22 @@ test("AC-app-124: a refusal about money, access or model stops at one request an
     assert.equal(ledger().status(true), "trouble", name);
     assert.equal(ledger().approve(funding()), true);
     assert.equal(ledger().status(true), "ready", "only new evidence from the owner ends the stop");
+  }
+});
+
+test("AC-app-124/138: an unknown 400 counts as delivered and only a probe confirms a 403", async () => {
+  const refused = await once([status(400)]);
+  assert.deepEqual(refused.outcome, { kind: "failed", delivered: true });
+  assert.equal(refused.sent.length, 1);
+  const first = await once([status(403)]);
+  assert.equal(first.outcome.kind, "check");
+  assert.equal(first.ledger().status(true), "ready");
+  const calls = provider(status(403));
+  try {
+    assert.equal((await probe(first.funds, "key", "probe")).kind, "stopped");
+    assert.equal(first.ledger().status(true), "trouble");
+  } finally {
+    calls.end();
   }
 });
 

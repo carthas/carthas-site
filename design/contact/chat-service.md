@@ -47,6 +47,7 @@ Every answer under `/api/` carries `Cache-Control: no-store` and sets no cookie.
 | New chats from one sender | 3 an hour, 10 a day | The chat is offline for them |
 | New chats in all | 20 at once, 60 a day | Offline until one ends, or until tomorrow |
 | Messages in one chat | 12 a minute, 4,000 characters each | Sent again quietly, then offline |
+| Events visible to the visitor (messages, joins and departures) | 200 across the life of a chat | Refuse new visitor messages at this count unless a person has joined. Retries of accepted messages still get their receipt |
 | Answers of the AI agent in one chat | 40 a day | Offline for that visitor until tomorrow |
 | Money for one chat across its life | $0.05 | No more AI in that chat; the form stays |
 | Money for one sender a day | $0.10 | Offline for that sender until tomorrow |
@@ -73,7 +74,7 @@ There is no puzzle to solve and no third-party script. If these limits are not e
 - When a visitor asks for a person, the chat store marks it and sends that alert. Confirm only a delivered notification, without promising a join or time.
 - When the model declines to answer, one fixed line goes out and the chat goes on.
 - The page gives an answer 20 seconds total from Send, including network time. Allow up to 10 seconds for the first try and only the time left for one quiet retry after a transient failure. No extension for partial text. Discard incomplete output. No paid retry without a fresh reservation. Show only offline and the form; move unsent words, not messages already accepted.
-- After three failed answers in a row the chat takes itself offline (cause: trouble). An answer that arrives but cannot be used counts once for each visitor, so nobody can close the chat for everyone; a service that does not answer counts each time. It then checks every 5 minutes with synthetic text only, within all launch and spending limits. Never auto-retry a billing or provider access failure as a transient error.
+- After three failed answers in a row the chat takes itself offline (cause: trouble). An unusable answer, including an unexplained HTTP 400, counts once per sender. A service that does not answer counts each time. It then checks every 5 minutes with synthetic text only, within all launch and spending limits. An unexplained HTTP 403 on an answer or summary takes the chat offline immediately for the same check. A successful check reopens it. A 403 on the check confirms an access failure and stops paid work until the owner acts. Never auto-retry a billing or confirmed access failure as a transient error.
 
 ### The recap and the summary
 

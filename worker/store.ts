@@ -309,7 +309,7 @@ export class Chat extends DurableObject<Env> {
         const state = store.state(id);
         const job = state && eligible(state, store.head.history, store.now);
         const row = this.kv.get<Answering>(`answering/${id}`);
-        if (!state || !job || !row) {
+        if (!state || !job || !row || this.health.down) {
           this.kv.delete(`answering/${id}`);
           return;
         }
@@ -328,11 +328,12 @@ export class Chat extends DurableObject<Env> {
           store.lines(id),
           state.agent ?? {},
           row.until - second,
-          current,
+          () => !this.health.down && current(),
         );
         const again = await this.locked(async (after) => {
           if (outcome.kind === "done") this.healthy();
           if (outcome.kind === "failed") await this.failed(outcome.delivered ? tags : undefined);
+          if (outcome.kind === "check") await this.pause();
           if (outcome.kind === "done") {
             const { text, ...turn } = outcome.value;
             if (await this.transact(after, () => after.answer(job, message, text, turn))) {
@@ -342,6 +343,7 @@ export class Chat extends DurableObject<Env> {
           }
           if (!current()) return true;
           this.settled(id);
+          if (this.health.down) return false;
           this.tell(offline(), (key) => key === state.key);
           await this.publishStatus();
           await this.schedule();
@@ -397,11 +399,15 @@ export class Chat extends DurableObject<Env> {
     const silent = failures + Number(!tags);
     if (silent + [...this.kv.list({ prefix: "unusable/" })].length < 3)
       this.kv.put<Health>("health", { failures: silent });
-    else {
-      this.kv.put<Health>("health", { failures: 3, down: { probe: now + probeEvery } });
-      const store = this.store();
-      this.tell(offline(), (key) => store.byKey(key)?.chat.answered_by !== "answerer");
-    }
+    else await this.pause();
+  }
+  private async pause() {
+    if (this.health.down) return;
+    this.kv.put<Health>("health", { failures: 3, down: { probe: Date.now() + probeEvery } });
+    const store = this.store();
+    this.tell(offline(), (key) => store.byKey(key)?.chat.answered_by !== "answerer");
+    await this.publishStatus();
+    await this.schedule();
   }
   private async recoverHealth() {
     try {
@@ -460,10 +466,15 @@ export class Chat extends DurableObject<Env> {
               state.agent ?? {},
               state.chat.summary,
               summaryLimit,
-              current,
+              () => !this.health.down && current(),
             )
           : ({ kind: "unfunded" } as const);
-      if (outcome.kind === "stale" || (outcome.kind === "failed" && tries < summaryTries)) return;
+      if (outcome.kind === "check") await this.locked(() => this.pause());
+      if (
+        outcome.kind === "stale" ||
+        ((outcome.kind === "failed" || outcome.kind === "check") && tries < summaryTries)
+      )
+        return;
       await this.locked(async (after) => {
         if (outcome.kind === "done") {
           await this.transact(after, () => after.summary(job, outcome.value));
