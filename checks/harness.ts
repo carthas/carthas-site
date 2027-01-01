@@ -1,4 +1,3 @@
-// The local chat service and its test clients, shared by live.ts and command.ts.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { once, EventEmitter } from "node:events";
@@ -23,8 +22,11 @@ interface Connection extends EventEmitter {
   close(code?: number): void;
   terminate(): void;
 }
-const WebSocket: { new (url: URL, options: { origin: string }): Connection; OPEN: number; CLOSED: number } =
-  createRequire(import.meta.url)("../.tools/wrangler/node_modules/ws");
+const WebSocket: {
+  new (url: URL, options: { origin: string; headers: Record<string, string> }): Connection;
+  OPEN: number;
+  CLOSED: number;
+} = createRequire(import.meta.url)("../.tools/wrangler/node_modules/ws");
 const script = buildSync({
   entryPoints: ["checks/worker/service.ts"],
   bundle: true,
@@ -33,7 +35,7 @@ const script = buildSync({
   external: ["cloudflare:workers"],
 }).outputFiles[0].text;
 const binding = (className: string) => ({ className, useSQLite: true });
-const options = (bindings: Record<string, string>) => ({
+const options = (bindings: Record<string, string>, outbound: () => Promise<Response>) => ({
   host: "127.0.0.1",
   port: 0,
   logRequests: false,
@@ -45,6 +47,7 @@ const options = (bindings: Record<string, string>) => ({
       modules: true,
       compatibilityDate: JSON.parse(readFileSync("worker/chat.jsonc", "utf8")).compatibility_date,
       bindings: { SENDER_SECRET: random(), ...bindings },
+      outboundService: outbound,
       durableObjects: {
         CHAT: binding("TestChat"),
         OUTSIDE: binding("TestOutside"),
@@ -68,10 +71,16 @@ export async function request<T = unknown>(path: string, body?: unknown): Promis
   }
   return (await res.json()) as T;
 }
-export async function connect(role: "phone" | "chat") {
+// Each name counts as another sender, as another internet address would.
+const addresses = new Map<string, string>();
+function address(sender: string) {
+  if (!addresses.has(sender)) addresses.set(sender, `192.0.2.${addresses.size + 1}`);
+  return addresses.get(sender)!;
+}
+export async function connect(role: "phone" | "chat", sender = "first") {
   const url = new URL(`/api/${role}`, await mf.ready);
   url.protocol = "ws:";
-  const client = new WebSocket(url, { origin: site });
+  const client = new WebSocket(url, { origin: site, headers: { "CF-Connecting-IP": address(sender) } });
   clients.add(client);
   const queue: Frame[] = [];
   client.on("upgrade", (res: IncomingMessage) => {
@@ -88,19 +97,23 @@ export async function connect(role: "phone" | "chat") {
     send(frame: unknown) {
       client.send(JSON.stringify(frame));
     },
-    async next<K extends Frame["kind"]>(kind: K) {
+    async take(wanted = "a frame") {
       while (!queue.length) {
-        assert.equal(client.readyState, WebSocket.OPEN, `closed before ${kind}`);
+        assert.equal(client.readyState, WebSocket.OPEN, `closed before ${wanted}`);
         try {
           await once(client, "message", { signal: AbortSignal.timeout(5000) });
         } catch (cause) {
-          throw Error(`${role} did not receive ${kind}; state ${client.readyState}`, { cause });
+          throw Error(`${role} did not receive ${wanted}; state ${client.readyState}`, { cause });
         }
       }
-      const frame = queue.shift()!;
+      return queue.shift()!;
+    },
+    async next<K extends Frame["kind"]>(kind: K) {
+      const frame = await this.take(kind);
       assert.equal(frame.kind, kind);
       return frame as Extract<Frame, { kind: K }>;
     },
+    idle: () => queue.length === 0,
     close() {
       client.close(1000);
     },
@@ -197,8 +210,8 @@ export async function pairPhone(
   };
   return Object.assign(login, { retry, receipt });
 }
-export async function tab(key: string, after = 0, history?: string) {
-  const session = await connect("chat");
+export async function tab(key: string, after = 0, history?: string, sender?: string) {
+  const session = await connect("chat", sender);
   session.send({ ...hello, key, after, history });
   return session;
 }
@@ -229,9 +242,18 @@ export async function between(seen: (call: Call, status: number) => "answer" | "
 
 export async function run(scenarios: (() => Promise<void>)[], bindings: Record<string, string> = {}) {
   for (const scenario of scenarios) {
-    mf = new Miniflare(convertV4MiniflareOptions(options(bindings)));
+    let requests = 0;
+    mf = new Miniflare(
+      convertV4MiniflareOptions(
+        options(bindings, async () => {
+          requests++;
+          return new Response(null, { status: 503 });
+        }),
+      ),
+    );
     try {
       await scenario();
+      assert.equal(requests, 0, "Chat must not make any external requests");
     } finally {
       for (const client of clients) client.terminate();
       clients.clear();

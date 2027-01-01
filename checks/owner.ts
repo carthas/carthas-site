@@ -182,7 +182,7 @@ function options(w: World) {
   if (w.copies.length < 2) ops.push("copy");
   for (const id of ["a", "b"])
     if (!w.begun.includes(id)) {
-      if (w.open !== false) ops.push(`begin ${id}`);
+      if (w.open) ops.push(`begin ${id}`);
     } else if (w.chats.includes(id)) {
       ops.push(`owner-deletes ${id}`);
       if (!w.emptied.includes(id)) ops.push(`visitor-deletes ${id}`);
@@ -208,7 +208,7 @@ async function act(w: World, op: string): Promise<World> {
     case "begin": {
       store.operation = id;
       const sender = { key: `start/${id}`, times: [], hash: id };
-      assert.equal(store.say(`visitor-${id}`, sender, { ...visitor, id }, "ready").kind, "done");
+      assert.equal(store.say(`visitor-${id}`, sender, { ...visitor, id }).kind, "done");
       commit(store, new Inventory(next.outside));
       const s = new Store(next.kv, 0, `end ${id}`),
         { turn, chat } = s.state(id)!;
@@ -248,7 +248,7 @@ const base = initial();
 base.kv.put("phone/p", { name: "p", pairedAt: 0 });
 base.kv.delete("phone/q");
 const none = { copies: [], chats: [], begun: [], gone: [], emptied: [], out: [], restores: 0 };
-let front: World[] = [{ ...base, ...none, paired: ["p"] }];
+let front: World[] = [{ ...base, ...none, open: true, paired: ["p"] }];
 let steps = 0,
   restored = 0;
 for (let depth = 1; depth <= 6; ++depth) {

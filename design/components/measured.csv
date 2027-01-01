@@ -7,12 +7,12 @@ chat-length.left.default,night,largest,249 by 39,26px,words: color.text.secondar
 chat-length.left.default,day,largest,249 by 39,26px,words: color.text.secondary on color.background.page
 chat-length.over.error,night,largest,288 by 84,28px,words: color.text.primary on color.background.page
 chat-length.over.error,day,largest,288 by 84,28px,words: color.text.primary on color.background.page
-contact-panel.chat.default,night,largest,288 by 126,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-contact-panel.chat.default,day,largest,288 by 126,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,night,largest,288 by 294,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,day,largest,288 by 294,28px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
 contact-panel.form.default,night,largest,288 by 192,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
 contact-panel.form.default,day,largest,288 by 192,32px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
-delete-question.closed.default,night,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-delete-question.closed.default,day,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,night,largest,288 by 200,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,day,largest,288 by 200,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 delete-question.open.default,night,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 delete-question.open.default,day,largest,288 by 161,26px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 diagram.tall.default,night,largest,264 by 462,34px,
@@ -59,8 +59,8 @@ message-list.chat.default,night,largest,288 by 460,34px,words: color.text.primar
 message-list.chat.default,day,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
 message-list.chat.focused,night,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
 message-list.chat.focused,day,largest,288 by 460,34px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
-message.agent.default,night,largest,248 by 231,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-message.agent.default,day,largest,248 by 231,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,night,largest,248 by 174,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,day,largest,248 by 174,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 message.event.default,night,largest,288 by 84,28px,words: color.text.secondary on color.background.page
 message.event.default,day,largest,288 by 84,28px,words: color.text.secondary on color.background.page
 message.person.default,night,largest,248 by 270,32px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
@@ -177,8 +177,8 @@ step.row.default,night,largest,264 by 383,34px,words: color.text.primary on colo
 step.row.default,day,largest,264 by 383,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 text-block.body.default,night,largest,288 by 369,34px,words: color.text.primary on color.background.page
 text-block.body.default,day,largest,288 by 369,34px,words: color.text.primary on color.background.page
-text-block.hint.default,night,largest,288 by 126,28px,words: color.text.secondary on color.background.page
-text-block.hint.default,day,largest,288 by 126,28px,words: color.text.secondary on color.background.page
+text-block.hint.default,night,largest,288 by 294,28px,words: color.text.secondary on color.background.page
+text-block.hint.default,day,largest,288 by 294,28px,words: color.text.secondary on color.background.page
 text-block.intro.default,night,largest,288 by 316,34px,words: color.text.secondary on color.background.page
 text-block.intro.default,day,largest,288 by 316,34px,words: color.text.secondary on color.background.page
 text-block.name.default,night,largest,288 by 105,34px,words: color.text.primary on color.background.page
@@ -233,8 +233,8 @@ text-link.sentence.pressed,night,largest,280 by 106,34px,words: color.accent.pre
 text-link.sentence.pressed,day,largest,280 by 106,34px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,night,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,day,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-writing-dots.agent.default,night,largest,104 by 62,32px,words: color.text.secondary on color.background.page
-writing-dots.agent.default,day,largest,104 by 62,32px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,night,largest,176 by 62,32px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,largest,176 by 62,32px,words: color.text.secondary on color.background.page
 diagram.tall.default,night,narrow,334 by 560,17px,
 diagram.tall.default,day,narrow,334 by 560,17px,
 brand-link.bar.default,night,normal,167 by 44,17px,
@@ -245,12 +245,12 @@ chat-length.left.default,night,normal,124 by 20,13px,words: color.text.secondary
 chat-length.left.default,day,normal,124 by 20,13px,words: color.text.secondary on color.background.page
 chat-length.over.error,night,normal,163 by 21,14px,words: color.text.primary on color.background.page
 chat-length.over.error,day,normal,163 by 21,14px,words: color.text.primary on color.background.page
-contact-panel.chat.default,night,normal,420 by 21,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-contact-panel.chat.default,day,normal,420 by 21,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,night,normal,420 by 63,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+contact-panel.chat.default,day,normal,420 by 63,14px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
 contact-panel.form.default,night,normal,420 by 48,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
 contact-panel.form.default,day,normal,420 by 48,16px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; words: color.text.on-accent on color.accent.rest; words: color.text.primary on color.background.page; words: color.text.primary on color.background.surface; words: color.text.secondary on color.background.page
-delete-question.closed.default,night,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-delete-question.closed.default,day,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,night,normal,420 by 83,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+delete-question.closed.default,day,normal,420 by 83,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 delete-question.open.default,night,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 delete-question.open.default,day,normal,420 by 64,13px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 diagram.wide.default,night,normal,1064 by 297,17px,
@@ -297,8 +297,8 @@ message-list.chat.default,night,normal,420 by 230,17px,words: color.text.primary
 message-list.chat.default,day,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
 message-list.chat.focused,night,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
 message-list.chat.focused,day,normal,420 by 230,17px,words: color.text.primary on color.background.message; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.message; words: color.text.secondary on color.background.page
-message.agent.default,night,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-message.agent.default,day,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,night,normal,157 by 44,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+message.agent.default,day,normal,157 by 44,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 message.event.default,night,normal,165 by 21,14px,words: color.text.secondary on color.background.page
 message.event.default,day,normal,165 by 21,14px,words: color.text.secondary on color.background.page
 message.person.default,night,normal,361 by 68,16px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
@@ -415,8 +415,8 @@ step.row.default,night,normal,336 by 121,17px,words: color.text.primary on color
 step.row.default,day,normal,336 by 121,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 text-block.body.default,night,normal,420 by 53,17px,words: color.text.primary on color.background.page
 text-block.body.default,day,normal,420 by 53,17px,words: color.text.primary on color.background.page
-text-block.hint.default,night,normal,341 by 21,14px,words: color.text.secondary on color.background.page
-text-block.hint.default,day,normal,341 by 21,14px,words: color.text.secondary on color.background.page
+text-block.hint.default,night,normal,420 by 63,14px,words: color.text.secondary on color.background.page
+text-block.hint.default,day,normal,420 by 63,14px,words: color.text.secondary on color.background.page
 text-block.intro.default,night,normal,420 by 56,18px,words: color.text.secondary on color.background.page
 text-block.intro.default,day,normal,420 by 56,18px,words: color.text.secondary on color.background.page
 text-block.name.default,night,normal,152 by 26,17px,words: color.text.primary on color.background.page
@@ -471,5 +471,5 @@ text-link.sentence.pressed,night,normal,165 by 49,17px,words: color.accent.press
 text-link.sentence.pressed,day,normal,165 by 49,17px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,night,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,day,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-writing-dots.agent.default,night,normal,52 by 43,16px,words: color.text.secondary on color.background.page
-writing-dots.agent.default,day,normal,52 by 43,16px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,night,normal,88 by 43,16px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,normal,88 by 43,16px,words: color.text.secondary on color.background.page

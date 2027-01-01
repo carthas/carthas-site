@@ -16,6 +16,10 @@ import type {
 } from "../chat/generated/message_format.ts";
 import { day, expiring, minute, serial, type KV } from "./keys.ts";
 import type { Change, Deletion, Head, Pending, Survivor } from "./inventory.ts";
+import { withdraws } from "./agent/contact.ts";
+import { identity, removed, answerRows, unchanged, type Memory } from "./agent/guide.ts";
+import { answerList } from "./agent/answers.ts";
+import type { Notice } from "./mail.ts";
 
 export type RecordState = {
   chat: Conversation;
@@ -25,12 +29,13 @@ export type RecordState = {
   recent: number[];
   answers: number[];
   human: boolean;
+  agent?: Memory;
   summaryEvent?: number;
   openedEvent?: number;
 };
 export type Traffic = { times: number[]; key: string; hash: string };
 export type Job = { id: string; history: string; generation: number; turn: number };
-export type Availability = "ready" | "trouble" | "limit";
+export type Posted = Notice & { stamp: string };
 export type Result = DoneFrame | RefusedFrame;
 export const denied = (call: string, why: RefusedFrame["why"]): RefusedFrame => ({
   kind: "refused",
@@ -68,6 +73,8 @@ export class Store {
   operation: string;
   emitted: Event[] = [];
   visible: VisitorEvent[] = [];
+  // Off until somebody can send mail, so that no row waits for a sender.
+  mailing = false;
   constructor(kv: KV, now: number, operation: string) {
     this.kv = kv;
     this.now = now;
@@ -91,6 +98,16 @@ export class Store {
   }
   phone(id: string) {
     return !!this.kv.get(`phone/${id}`);
+  }
+  lines(id: string) {
+    return [...this.kv.list<Message>({ prefix: `${detail(id)}message/` })].map(([, m]) => m);
+  }
+  // One row for each thing to say, so a newer one replaces an unsent older one.
+  post(notice: Notice) {
+    if (!this.mailing) return;
+    const about = "chat" in notice ? notice.chat : notice.kind === "began" ? this.operation : "site";
+    const kind = notice.kind === "back" ? "offline" : notice.kind;
+    this.kv.put<Posted>(`outbox/${kind}/${about}`, { ...notice, stamp: this.operation });
   }
   revoke(phone: string, proof?: string) {
     const device = this.kv.get<{ name: string }>(`phone/${phone}`);
@@ -126,7 +143,7 @@ export class Store {
     this.kv.put("head", head);
     this.kv.delete("pending");
   }
-  site(availability: Availability, sender?: Traffic): SiteChatFrame {
+  site(sender?: Traffic): SiteChatFrame {
     const starts = this.starts();
     const times = sender?.times ?? [];
     const limited =
@@ -134,24 +151,18 @@ export class Store {
       [...this.kv.list<number>({ prefix: "live/" })].filter(([, at]) => at > this.now).length >= 20 ||
       times.length >= 10 ||
       within(times, this.now, 60 * minute).length >= 3;
-    const cause =
-      availability !== "ready"
-        ? availability
-        : limited
-          ? "limit"
-          : this.kv.get<boolean>("open") === false
-            ? "turned-off"
-            : undefined;
+    const cause = limited ? "limit" : this.kv.get<boolean>("open") !== true ? "turned-off" : undefined;
     return cause ? { kind: "site-chat", open: false, cause } : { kind: "site-chat", open: true };
   }
   starts() {
     return within(this.kv.get<number[]>("starts") ?? [], this.now, day);
   }
-  accepts(state: RecordState | undefined, sender: Traffic | undefined, availability: Availability) {
+  accepts(state: RecordState | undefined, sender: Traffic | undefined) {
     if (state?.chat.answered_by === "answerer" && active(state, this.now)) return true;
-    if (availability !== "ready" || (state && within(state.answers, this.now, day).length >= 40))
-      return false;
-    return active(state, this.now) || (!!sender && this.site(availability, sender).open);
+    // Keep the history bounded even if messages outpace replies.
+    if (state?.chat.answered_by === "ai-agent" && state.local >= 200) return false;
+    if (state && within(state.answers, this.now, day).length >= 40) return false;
+    return active(state, this.now) || (!!sender && this.site(sender).open);
   }
   private append(state: RecordState, event: Event["event"], data: Partial<Event> = {}, at = this.now) {
     const c = state.chat,
@@ -180,21 +191,45 @@ export class Store {
     this.emitted.push(e);
     return e;
   }
-  private message(state: RecordState, by: Message["by"], id: string, text: string) {
+  private forgetReply(state: RecordState) {
+    this.stage({ action: "withdraw", id: state.chat.id, summary: !!state.chat.summary });
+    this.removeDestination(state);
+    this.kv.put(record(state.chat.id), state);
+  }
+  private removeDestination(state: RecordState) {
+    const previous = state.chat.summary;
+    if (!previous || !(previous.phone || previous.email)) return;
+    delete previous.email;
+    delete previous.phone;
+    delete previous.reply_by;
+    previous.version++;
+    this.append(state, "summary", { summary: previous });
+  }
+  private message(state: RecordState, by: Message["by"], id: string, text: string, courtesy = false) {
     const c = state.chat,
       root = detail(c.id),
       n = this.last + 1;
     const message = { n, by, text, id, at: this.now };
     c.last_message_at = this.now;
-    c.waiting = by === "visitor";
-    if (by === "visitor") state.turn = n;
-    else this.kv.delete(`turn/${c.id}`);
+    if (!courtesy) c.waiting = by === "visitor";
+    const withdrawn = by === "visitor" && withdraws(text);
+    if (by === "visitor" && !courtesy) {
+      state.turn = n;
+      // A message to a person must not become an answer to a pending question on Leave.
+      if (c.answered_by === "answerer" && state.agent) state.agent.lastJoined = id;
+    }
     if (by === "answerer") state.human = true;
     this.kv.put(`${root}id/${id}`, n);
     this.kv.put(`${root}message/${serial(n)}`, message);
     this.kv.put(searchKey(this.now, c.id, n), { id: c.id, n });
     if (c.status === "live") this.kv.put(live(c.id), this.now + 10 * minute);
     this.append(state, "message", { message, waiting: c.waiting });
+    // A restore can leave a destination only in an older image or the home copy.
+    // Only a brand-new registration is certain to have no previous choice.
+    if (withdrawn && state.local > 1) {
+      if (state.agent) state.agent.answers[19] = null;
+      this.forgetReply(state);
+    }
     if (by === "answerer" && c.summary?.reply_by !== undefined) {
       delete c.summary.reply_by;
       ++c.summary.version;
@@ -202,7 +237,7 @@ export class Store {
     }
     return n;
   }
-  say(key: string, sender: Traffic | undefined, frame: SayFrame, availability: Availability): Result {
+  say(key: string, sender: Traffic | undefined, frame: SayFrame): Result {
     let s = this.byKey(key);
     const duplicate = s && this.kv.get<number>(`${detail(s.chat.id)}id/${frame.id}`);
     if (duplicate) {
@@ -215,10 +250,12 @@ export class Store {
       this.end(s.chat.id);
       s = this.byKey(key);
     }
-    if (!this.accepts(s, sender, availability)) return denied(frame.id, "at-limit");
+    if (!this.accepts(s, sender)) return denied(frame.id, "at-limit");
     const recent = within(s?.recent ?? [], this.now, minute);
     if (recent.length >= 12) return denied(frame.id, "too-many");
-    if (!s || s.chat.status === "ended") {
+    // A courtesy after confirmation is not another start or a new summary turn.
+    const closing = s?.chat.answered_by === "ai-agent" && unchanged(s.agent, frame.text);
+    if (!s || (s.chat.status === "ended" && !closing)) {
       if (!sender) return denied(frame.id, "at-limit");
       this.kv.put("starts", [...this.starts(), this.now]);
       expiring(this.kv, sender.key, { at: this.now, hash: sender.hash }, this.now + day);
@@ -248,13 +285,22 @@ export class Store {
       this.stage({ action: "register", id, key });
       this.kv.put(`key/${key}`, id);
       this.append(s, "began");
+      this.post({ kind: "began", at: this.now });
     }
-    s.chat.status = "live";
-    delete s.chat.ended_at;
+    if (!closing) {
+      // On resumption, a queued list may already be out of date. The next
+      // close queues the current answers instead, even after a failed send.
+      if (s.chat.status === "ended") this.kv.delete(`outbox/summary/${s.chat.id}`);
+      s.chat.status = "live";
+      delete s.chat.ended_at;
+    }
     s.recent = [...recent, this.now];
-    this.message(s, "visitor", frame.id, frame.text);
-    this.kv.put(`${detail(s.chat.id)}echo/${frame.id}`, s.local);
-    return done(frame.id, s.local);
+    this.message(s, "visitor", frame.id, frame.text, !!closing);
+    const echo = s.local;
+    this.kv.put(`${detail(s.chat.id)}echo/${frame.id}`, echo);
+    const notice = closing || (s.chat.answered_by === "answerer" && withdraws(frame.text) && removed);
+    if (notice) this.message(s, "ai-agent", this.operation, notice, true);
+    return done(frame.id, echo);
   }
   end(id: string) {
     const s = this.state(id);
@@ -263,12 +309,19 @@ export class Store {
     s.chat.ended_at = this.now;
     this.kv.delete(live(id));
     this.append(s, "ended");
+    // End and record the same answers in one transaction. A later edit cannot
+    // race a separate writer, and a crash cannot orphan the owner notice.
+    if (s.agent)
+      this.summary(
+        { id, history: this.head.history, generation: s.chat.generation, turn: s.turn },
+        answerList(this.lines(id), s.agent, this.now, s.chat.summary),
+      );
   }
   idle() {
     for (const [key, until] of [...this.kv.list<number>({ prefix: "live/" })])
       if (until <= this.now) this.end(key.slice(5));
   }
-  answer(job: Job, id: string, text: string) {
+  answer(job: Job, id: string, text: string, turn?: Memory) {
     const s = this.state(job.id);
     const expected = s && eligible(s, this.head.history, this.now);
     if (
@@ -283,7 +336,14 @@ export class Store {
     const times = within(s.answers, this.now, day);
     if (times.length >= 40) return false;
     s.answers = [...times, this.now];
+    if (turn) {
+      if (turn.person && !s.agent?.person) this.append(s, "wants-person");
+      if ((s.agent?.answers[19] || s.agent?.step === 19) && s.agent.answers[19] !== turn.answers[19])
+        this.forgetReply(s);
+      s.agent = turn;
+    }
     this.message(s, "ai-agent", id, text);
+    if (turn?.confirmed) this.end(job.id);
     return true;
   }
   summary(job: Job, value: Summary) {
@@ -296,19 +356,20 @@ export class Store {
       (s.chat.summary?.version ?? 0) + 1 !== value.version
     )
       return false;
-    const messages = this.kv.list<Message>({ prefix: `${detail(job.id)}message/` });
-    const visitors = new Map<string, string>();
-    for (const [, m] of messages) if (m.by === "visitor") visitors.set(m.id, m.text);
-    const summary = { ...value, facts: value.facts.filter((f) => visitors.has(f.message_id)).slice(0, 12) };
+    const visitors = this.lines(job.id).filter((m) => m.by === "visitor");
+    const ids = new Set(answerRows(visitors, s.agent).map((m) => m.message_id));
+    const destination = identity(visitors, s.agent);
+    const summary = { ...value, facts: value.facts.filter((f) => ids.has(f.message_id)).slice(0, 12) };
     for (const field of ["email", "phone"] as const) {
       const v = value[field];
-      if (!v || ![...visitors.values()].some((text) => text.includes(v))) delete summary[field];
+      if (!v || v !== destination[field]) delete summary[field];
     }
     if (s.human || !(summary.phone || summary.email)) delete summary.reply_by;
     delete summary.replied_at;
     if (s.chat.summary?.replied_at !== undefined) summary.replied_at = s.chat.summary.replied_at;
     s.chat.summary = summary;
     this.append(s, "summary", { summary });
+    this.post({ kind: "summary", chat: job.id });
     return true;
   }
   act(
@@ -405,7 +466,7 @@ export class Store {
       root = detail(c.id);
     if (s.key) this.kv.delete(`key/${s.key}`);
     this.kv.delete(live(c.id));
-    this.kv.delete(`turn/${c.id}`);
+    if (!keep) this.kv.delete(`outbox/summary/${c.id}`);
     this.kv.delete(position(c));
     let startAfter: string | undefined;
     for (;;) {
@@ -430,6 +491,7 @@ export class Store {
     this.kv.delete(record(c.id));
     if (keep) {
       delete s.key;
+      delete s.agent;
       Object.assign(s, { local: 0, turn: 0, recent: [], answers: [] });
       Object.assign(c, {
         status: "ended",
@@ -446,6 +508,12 @@ export class Store {
   // Whether this image had brought back something that was deleted.
   reconcile(id: string, row: Survivor | null) {
     const s = this.state(id)!;
+    // Compare against the image, not its event numbers: those can repeat after
+    // a restore. A new destination in a later image survives this same cutoff.
+    if (row?.withdrawn !== undefined && this.head.revision < row.withdrawn) {
+      if (s.agent?.answers[19]) s.agent.answers[19] = null;
+      this.removeDestination(s);
+    }
     if (!row || row.scope === "summary-only") {
       const back = !!s.key || !row;
       if (back) this.wipe(s, !!row);

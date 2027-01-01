@@ -1,6 +1,5 @@
 import type { Env } from "./store.ts";
 import { DurableObject } from "cloudflare:workers";
-import { type Attempt, Ledger, type Subject } from "./budget.ts";
 import { Inventory, type Head, type Pending, type Restoration } from "./inventory.ts";
 import { missedCopy, type CopyStatus } from "./copy.ts";
 import { ownerMail } from "./owner.ts";
@@ -13,9 +12,6 @@ type CopyKey = { key: string; since: number; grant: string };
 export class Outside extends DurableObject<Env> {
   private get inventory() {
     return new Inventory(this.ctx.storage.kv);
-  }
-  private get ledger() {
-    return new Ledger(this.ctx.storage.kv, Date.now());
   }
   start(bootstrap: boolean) {
     return this.inventory.start(bootstrap ? random() : undefined);
@@ -127,50 +123,20 @@ export class Outside extends DurableObject<Env> {
     return current<unknown>(this.ctx.storage.kv, `revoked/${phone}`, Date.now()) !== undefined;
   }
   async apply(request: Pending) {
-    const head = this.ctx.storage.transactionSync(() => {
-      const change = request.change;
-      const result = this.inventory.apply(request);
-      if (change.action === "erase") this.ledger.forget(change.deletion.id);
-      return result;
-    });
+    const head = this.ctx.storage.transactionSync(() => this.inventory.apply(request));
     await this.alarm();
     return head;
-  }
-  admission() {
-    const ledger = this.ledger;
-    return { availability: ledger.status(true), edge: ledger.nextBoundary() };
-  }
-  status(start: boolean, subject?: Subject) {
-    return this.ledger.status(start, subject);
-  }
-  nextAttempt() {
-    return this.ledger.next;
-  }
-  async reserve(attempt: Attempt) {
-    const before = this.ledger.status(true);
-    const ok = this.ctx.storage.transactionSync(() => this.ledger.reserve(attempt));
-    if (ok) await this.alarm();
-    if (before !== this.ledger.status(true))
-      this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
-    return ok;
-  }
-  async settle(id: number, confirmed: number | null) {
-    const before = this.ledger.status(true);
-    const ok = this.ctx.storage.transactionSync(() => this.ledger.settle(id, confirmed));
-    if (ok) await this.alarm();
-    if (before !== this.ledger.status(true))
-      this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
-    return ok;
   }
   protected get alarmNow() {
     return Date.now();
   }
   async alarm() {
-    const ledger = new Ledger(this.ctx.storage.kv, this.alarmNow);
-    await ledger.rotateTags();
-    await this.warnIfLate(ledger.now);
+    const now = this.alarmNow;
+    await this.warnIfLate(now);
     const kv = this.ctx.storage.kv;
-    const next = Math.min(expire(kv, ledger.now) ?? Infinity, kv.get<number>("copy-due") ?? Infinity);
-    if (next < Infinity) await this.ctx.storage.setAlarm(alarmTime(next, ledger.now));
+    const next = this.ctx.storage.transactionSync(() =>
+      Math.min(expire(kv, now) ?? Infinity, kv.get<number>("copy-due") ?? Infinity),
+    );
+    if (next < Infinity) await this.ctx.storage.setAlarm(alarmTime(next, now));
   }
 }

@@ -3,13 +3,13 @@ Run: node check_order_rules.ts [name of a planted fault] [seconds] [deepest orde
 The build replaces the class Service with the real one and keeps the check. One minute of this model is one step of the clock.
 
 The rules, in plain words:
-1. The AI agent never writes while the answerer is in the chat.
+1. The guide never writes while the answerer is in the chat.
 2. The answerer's message is taken only before its last moment and only while they are joined.
 3. A message with one id is stored once, however often it arrives.
 4. Publish each deletion once. A repeat does nothing. Only an owner can remove a summary left by a visitor.
    Never restore or send deleted words.
 5. A phone that was away ends up with the same conversations as a phone that never was.
-6. A surviving join lasts until confirmed Leave. Only the latest live unanswered turn can resume AI work.
+6. A surviving join lasts until confirmed Leave. Only the latest live unanswered turn can resume guide work.
 7. A phone that was unpaired stays shut out, also after a restore. */
 export {};
 declare const process: { argv: string[]; exit(code: number): never };
@@ -156,10 +156,10 @@ function step(from: World, op: Op, path: Path): World {
       case "agent":
         w.asked = w.asked.filter(([id, g, h]) => id !== op[1] || g !== op[2] || h !== op[3]);
         out = s.agentSays(op[1], op[2], op[3]);
-        if (out.length && s.history !== op[3]) stop("an AI job crossed a restore", path);
+        if (out.length && s.history !== op[3]) stop("a guide job crossed a restore", path);
         if (out.length && c && (!c.live || !c.waits || c.turn !== op[1])) stop("no live pending turn", path);
-        if (out.length && c && c.generation !== op[2]) stop("a cancelled AI job resumed", path);
-        if (out.length && c?.joined) stop("the AI agent wrote while the answerer was in the chat", path);
+        if (out.length && c && c.generation !== op[2]) stop("a cancelled guide job resumed", path);
+        if (out.length && c?.joined) stop("the guide wrote while the answerer was in the chat", path);
         break;
       case "join": out = s.join(); break;
       case "leave": out = s.leave(op[1]);
@@ -255,7 +255,7 @@ function step(from: World, op: Op, path: Path): World {
   if (s.gone && [...all, ...fresh].some(e => e.words)) stop("words of a deleted conversation are there again", path);
   if (s.gone && op[0] !== "delete" && fresh.some(e => e.event === "summary")) stop("a summary was written after the delete", path);
   if (now && !s.gone && now.waits && now.live && !now.joined &&
-      !w.asked.some(([id, g, h]) => id === now.turn && g === now.generation && h === s.history)) stop("missing AI work", path);
+      !w.asked.some(([id, g, h]) => id === now.turn && g === now.generation && h === s.history)) stop("missing guide work", path);
   if (s.unpaired.has("p") && s.phones.has("p")) stop("an unpaired phone is let in again", path);
   return w;
 }

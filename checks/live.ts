@@ -14,6 +14,7 @@ async function exercise() {
   });
   assert.equal(foreign.status, 403);
   assert.equal(foreign.headers.get("cache-control"), "no-store");
+  await (await tab(random())).next("offline");
   await request("/enable");
   assert.deepEqual(await request("/api/health"), { open: true });
   const malformed = await connect("chat");
@@ -45,7 +46,7 @@ async function exercise() {
   await resumed.next("welcome");
   assert.deepEqual((await resumed.next("visitor-events")).items, []);
   console.log(
-    "AC-app-107/113: closed before funding; foreign origin and malformed greeting refused; two isolated chats, duplicate, wrong-history replay and cursor resume passed",
+    "AC-app-107/113: closed until enabled; foreign origin and malformed greeting refused; two isolated chats, duplicate, wrong-history replay and cursor resume passed",
   );
   const phone = await login(0);
   assert.ok(phone);
@@ -255,7 +256,7 @@ async function replacement() {
   await visitorTab.next("visitor-events");
   assert.equal((await visitorTab.next("offline")).forget, false);
   console.log(
-    "AC-UC-17-b-02/125/126: one pairing winner; fresh retries refused after unpair and restore; pending Join survived close, reopen and restore; replacement Leave once, one AI commit, capped Leave offline",
+    "AC-UC-17-b-02/125/126: one pairing winner; fresh retries refused after unpair and restore; pending Join survived close, reopen and restore; replacement Leave once, one guide answer, capped Leave offline",
   );
 }
 
@@ -350,43 +351,13 @@ async function diagnostics() {
   );
 }
 
-async function contention() {
-  // AC-app-123: one remaining first-answer-plus-summary provision during rollback.
-  await request("/enable");
-  const login = await pairPhone();
-  await request("/snapshot");
-  const result = await request<{
-    first: boolean;
-    second: boolean;
-    history: string;
-    held: number;
-    status: string;
-    retry: boolean;
-    next: boolean;
-  }>("/race");
-  assert.notEqual(result.history, login.receipt.history);
-  assert.deepEqual(
-    await login.retry(),
-    { error: "code" },
-    "a surviving installation cannot revive a consumed link on rollback",
-  );
-  assert.notEqual(result.first, result.second);
-  assert.equal(result.held, 6_604_800);
-  assert.equal(result.status, "limit");
-  assert.equal(result.retry, false);
-  assert.equal(result.next, false);
-  console.log(
-    "AC-app-123: one winning reservation in a rollback race, 6,604,800 held, zero headroom; duplicate and next authorization refused",
-  );
-}
-
 async function paging() {
   // AC-app-105/127: both streams cross two page boundaries; admission changes without a switch request.
   await request("/enable");
   const key = random();
-  await request("/populate", { key, visitor });
-  const login = await pairPhone(),
-    phone = await login(0);
+  const login = await pairPhone();
+  await request("/populate", { key, visitor, phone: login.receipt.phone });
+  const phone = await login(0);
   assert.ok(phone);
   const reader = await tab(key);
   const welcome = await reader.next("welcome");
@@ -459,4 +430,4 @@ async function paging() {
     "AC-app-105/127: 300 prior events plus one interleaved send, 264 ordered local events and a read before page two during a paused pairing upload; admission closed at chat 20 and reopened on end",
   );
 }
-await run([exercise, replacement, returning, diagnostics, contention, paging]);
+await run([exercise, replacement, returning, diagnostics, paging]);

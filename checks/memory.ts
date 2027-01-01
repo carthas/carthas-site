@@ -32,6 +32,7 @@ export class Memory implements KV {
 export function initial() {
   const kv = new Memory(),
     outside = new Memory();
+  kv.put("open", true);
   kv.put("head", new Inventory(outside).start("launch"));
   for (const phone of ["p", "q"]) kv.put(`phone/${phone}`, true);
   return { kv, outside };

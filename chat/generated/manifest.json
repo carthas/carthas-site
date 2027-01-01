@@ -2,7 +2,7 @@
   "version": 1,
   "sha256": {
     "message-format.csv": "49dfd109eceac7954bc2848beeed552d58eb3bef2076c357551fea95807929f8",
-    "message-parts.csv": "5247817978a41af3117ba75bdd74c7668af7381c33c7613db0730bb35edc46d8",
+    "message-parts.csv": "bec6fe1e1a17989074cfd4ac66834bf661af880443fdc6dc72d4b6cb77526ac2",
     "message-samples.json": "fd4262c44a838f16940a5ffe75a44565a1a56ed2c65e6706cab005e79c62b789",
     "MessageFormat.kt": "baba3a43517f4115cd575955520f939a784d144a9f49f2b2b36e17b04cf645fd"
   }

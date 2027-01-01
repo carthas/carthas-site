@@ -6,12 +6,11 @@ import {
   type HelloPhoneFrame,
   type Event,
   type VisitorEvent,
-  type Summary,
 } from "../chat/generated/message_format.ts";
 import { readCopy, type CopyRequest } from "./copy.ts";
-import type { MailBindings } from "./owner.ts";
+import { ownerMail, type MailBindings, type OwnerMail } from "./owner.ts";
 import { computer } from "./computer.ts";
-import { alarmTime, current, day, expire, expiring, fingerprint, minute, random } from "./keys.ts";
+import { alarmTime, current, day, expire, fingerprint, minute, random } from "./keys.ts";
 import { consistent, type Deletion } from "./inventory.ts";
 import { identify, issueTicket, traffic, type Ticket } from "./sender.ts";
 import { Outside } from "./outside.ts";
@@ -26,7 +25,9 @@ import {
   type PairRequest,
 } from "./pairing.ts";
 import { leave, recover } from "./recovery.ts";
-import { active, denied, done, eligible, Store, type Job, type RecordState } from "./rules.ts";
+import { active, denied, done, eligible, Store, type Posted, type RecordState } from "./rules.ts";
+import { answer, answerRows } from "./agent/guide.ts";
+import { compose } from "./mail.ts";
 import { page, type SearchState } from "./search.ts";
 export { Outside };
 
@@ -54,7 +55,7 @@ function close(ws: WebSocket) {
   if (ws.readyState === WebSocket.OPEN) ws.close(1000);
 }
 
-function diagnose(operation: "store" | "search") {
+function diagnose(operation: "store" | "search" | "mail") {
   console.error(JSON.stringify({ operation, id: random(), at: Date.now() }));
 }
 
@@ -124,10 +125,15 @@ export class Chat extends DurableObject<Env> {
     return this.ctx.getWebSockets();
   }
   private store() {
-    return new Store(this.kv, Date.now(), random());
+    const store = new Store(this.kv, Date.now(), random());
+    store.mailing = !!this.inbox;
+    return store;
   }
+  private sending = false;
+  private readonly inbox?: OwnerMail;
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.inbox = ownerMail(env);
     ctx.blockConcurrencyWhile(async () => {
       const previous = this.kv.get<{ history: string }>("head");
       const recovered = await recover(ctx.storage, this.outside, Date.now());
@@ -146,9 +152,19 @@ export class Chat extends DurableObject<Env> {
     // A normal close would end the just-restored pending turn.
     for (const ws of this.sockets) if (ws.readyState === WebSocket.OPEN) ws.close(1012);
   }
-  private async schedule() {
+  private get unsent() {
+    return [...this.kv.list({ prefix: "outbox/", limit: 1 })].length > 0;
+  }
+  protected async schedule() {
     const now = Date.now();
     let alarm = expire(this.kv, now) ?? Infinity;
+    if (this.inbox) {
+      if (this.unsent) {
+        const due = this.kv.get<number>("mail-retry") ?? now;
+        alarm = Math.min(alarm, this.sending && due <= now ? now + minute : due);
+      }
+      alarm = Math.min(alarm, this.kv.get<number>("admission-check") ?? Infinity);
+    }
     for (const [, at] of this.kv.list<number>({ prefix: "live/" })) alarm = Math.min(alarm, at);
     for (const ws of this.sockets) {
       const a = attachment(ws);
@@ -162,7 +178,7 @@ export class Chat extends DurableObject<Env> {
     const scheduled = await this.ctx.storage.getAlarm();
     if (alarm < Infinity && (scheduled === null || scheduled > alarm)) await this.ctx.storage.setAlarm(alarm);
   }
-  private async transact<T>(store: Store, change: () => T): Promise<T> {
+  protected async transact<T>(store: Store, change: () => T): Promise<T> {
     const result = this.ctx.storage.transactionSync(change);
     const pending = store.pending;
     if (pending) {
@@ -173,6 +189,7 @@ export class Chat extends DurableObject<Env> {
     this.broadcast(store);
     if (pending?.change.action === "erase") this.notify(pending.change.deletion);
     await this.publishStatus();
+    this.work();
     await this.schedule();
     return result;
   }
@@ -204,6 +221,54 @@ export class Chat extends DurableObject<Env> {
       if (a.kind !== "visitor" || a.key !== d.key) continue;
       send(ws, d.owner ? offline(true) : done(d.call));
       close(ws);
+    }
+  }
+  private tell(frame: Frame, to: (key: string) => boolean) {
+    for (const ws of this.sockets) {
+      const a = attachment(ws);
+      if (a.kind === "visitor" && to(a.key)) send(ws, frame);
+    }
+  }
+  // Serialize fixed turns so two quick messages cannot answer the same question.
+  protected async begin(id: string) {
+    const store = this.store();
+    const state = store.state(id);
+    const job = state && eligible(state, store.head.history, store.now);
+    if (!state || !job) return;
+    const message = random();
+    const turn = answer(store.lines(id), state.agent);
+    this.tell({ kind: "writing", id: message }, (key) => key === state.key);
+    await this.transact(store, () => store.answer(job, message, turn.text, turn.state));
+  }
+  private async deliver() {
+    try {
+      // A restart during sending tries again at this time.
+      this.kv.put("mail-retry", Date.now() + 5 * minute);
+      for (const [key, row] of [...this.kv.list<Posted>({ prefix: "outbox/" })]) {
+        if (this.kv.get<Posted>(key)?.stamp !== row.stamp) continue;
+        const store = this.store();
+        const state = "chat" in row ? store.state(row.chat) : undefined;
+        const full = state?.agent ? answerRows(store.lines(state.chat.id), state.agent) : [];
+        const mail = compose(row, state?.chat, full);
+        if (mail) await this.inbox!.send(mail);
+        // A newer row that took this place during sending stays for the next round.
+        if (this.kv.get<Posted>(key)?.stamp === row.stamp) this.kv.delete(key);
+      }
+      this.kv.delete("mail-retry");
+    } finally {
+      this.sending = false;
+      await this.ctx.blockConcurrencyWhile(() => this.schedule());
+    }
+  }
+  private work() {
+    if (
+      this.inbox &&
+      !this.sending &&
+      (this.kv.get<number>("mail-retry") ?? 0) <= Date.now() &&
+      this.unsent
+    ) {
+      this.sending = true;
+      this.ctx.waitUntil(this.deliver().catch(() => diagnose("mail")));
     }
   }
   async alarm() {
@@ -264,37 +329,40 @@ export class Chat extends DurableObject<Env> {
     });
   }
   private async siteStatus() {
-    return this.store().site(await this.outside.status(true));
+    return this.store().site();
   }
   private async publishStatus(newPeer?: WebSocket) {
     const peers = this.sockets.filter((ws) => {
       const a = attachment(ws);
       return ws.readyState === WebSocket.OPEN && a.kind === "paired" && this.kv.get(`phone/${a.phone}`);
     });
-    if (!peers.length) return;
-    const { availability, edge } = await this.outside.admission();
-    const status = this.store().site(availability);
+    if (!peers.length && !this.inbox) return;
+    const store = this.store();
+    const status = store.site();
     const encoded = JSON.stringify(status);
     if (this.kv.get("site-status") !== encoded) {
       this.kv.put("site-status", encoded);
       for (const peer of peers) send(peer, status);
     } else if (newPeer) send(newPeer, status);
-    const starts = this.store().starts();
-    const next = Math.min(edge, starts.length >= 60 ? starts[0] + day : Infinity);
+    const starts = store.starts();
+    const full = starts.length >= 60;
+    const next = full ? starts[0] + day : Infinity;
     if (next !== this.kv.get("admission-check")) this.kv.put("admission-check", next);
+    // A chat that never opened has no prior availability to announce.
+    const before = this.kv.get<boolean>("reported-full");
+    if (!store.mailing || before === full || (before === undefined && full)) return;
+    this.kv.put("reported-full", full);
+    if (before === undefined) return;
+    if (full) store.post({ kind: "offline" });
+    else if (status.open) store.post({ kind: "back" });
+    else this.kv.delete("outbox/offline/site");
   }
   private async admission(store: Store, state: RecordState | undefined, ticket?: Ticket) {
     const tags = ticket && (await identify(ticket, this.env.SENDER_SECRET!, store.now));
     if (!tags) return;
     const start = !active(state, store.now);
-    const availability = await this.outside.status(start, {
-      chat: state?.chat.id,
-      identifiedAt: tags.identifiedAt,
-      sender: tags.sender,
-      localSender: tags.localSender,
-    });
     const counts = start ? await traffic(this.kv, store.now, tags, store.operation) : undefined;
-    return { counts, availability };
+    return { counts };
   }
   private async lookup(store: Store, key: string) {
     const answer = await this.outside.lookup(key).catch(() => {
@@ -344,7 +412,7 @@ export class Chat extends DurableObject<Env> {
       return;
     }
     const check = await this.admission(store, state, a.ticket);
-    if (!check || !store.accepts(state, check.counts, check.availability)) return send(ws, offline());
+    if (!check || !store.accepts(state, check.counts)) return send(ws, offline());
     const history = await fingerprint(`${store.head.history}/${key}`),
       last = state?.local ?? 0;
     send(ws, {
@@ -416,17 +484,13 @@ export class Chat extends DurableObject<Env> {
         if (f.kind !== "say") return close(ws);
         const check = await this.admission(store, state, a.ticket);
         if (!check) return send(ws, offline());
-        const result = await this.transact(store, () => {
-          const answer = store.say(a.key, check.counts, f, check.availability);
-          if (store.visible.length && a.ticket)
-            expiring(this.kv, `turn/${store.byKey(a.key)!.chat.id}`, a.ticket, a.ticket.expires);
-          return answer;
-        });
+        const result = await this.transact(store, () => store.say(a.key, check.counts, f));
         if (result.kind === "refused") return send(ws, result.why === "too-many" ? result : offline());
         if (!store.visible.length && a.replay === undefined) {
           const [echo] = store.replay(result.n! - 1, store.byKey(a.key)!.chat.id);
           send(ws, { kind: "visitor-events", items: [echo as VisitorEvent], more: false });
         }
+        if (store.visible.length) await this.begin(store.byKey(a.key)!.chat.id);
         return;
       }
       const device = this.kv.get<Phone>(`phone/${a.phone}`)!;
@@ -471,17 +535,12 @@ export class Chat extends DurableObject<Env> {
           if (f.kind === "leave" && store.emitted.length) {
             const state = store.state(f.conversation)!;
             if (!eligible(state, store.head.history, store.now)) return;
-            const check = await this.admission(
-              store,
-              state,
-              current<Ticket>(this.kv, `turn/${f.conversation}`, store.now),
-            );
-            if (!check || !store.accepts(state, check.counts, check.availability)) {
+            if (!store.accepts(state, undefined)) {
               for (const peer of this.sockets) {
                 const tab = attachment(peer);
                 if (tab.kind === "visitor" && tab.key === state.key) send(peer, offline());
               }
-            }
+            } else await this.begin(f.conversation);
           }
           return;
         }
@@ -554,24 +613,6 @@ export class Chat extends DurableObject<Env> {
   }
   // Private binding operations. computer.ts admits the owner before it invokes
   // any of them. Test controls have no route.
-  async admissionChanged() {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      await this.publishStatus();
-      await this.schedule();
-    });
-  }
-  async commitSummary(job: Job, summary: Summary) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const s = this.store();
-      return this.transact(s, () => s.summary(job, summary));
-    });
-  }
-  async commitAnswer(job: Job, id: string, text: string) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const s = this.store();
-      return this.transact(s, () => s.answer(job, id, text));
-    });
-  }
   async issueLink() {
     return this.ctx.blockConcurrencyWhile(async () => {
       const link = await issue(this.kv, Date.now());

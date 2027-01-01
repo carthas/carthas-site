@@ -32,4 +32,4 @@ No secret stands in the repository, on a command line or in a file.
 If the Mac is lost, a new Mac makes a new key, and the next deployment replaces the public half.
 `chat/command/setup.py` makes the key, installs the command and shows the public half. A second run keeps the key.
 
-Before revoking the last phone, warn that visitors in joined conversations can wait until a replacement answers or explicitly leaves. A restore does not grant AI control. Show a reset day only if known.
+Before revoking the last phone, warn that visitors in joined conversations can wait until a replacement answers or explicitly leaves. A restore does not return control to the guide. Show a reset day only if known.

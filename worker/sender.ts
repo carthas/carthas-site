@@ -1,5 +1,4 @@
 import { bytes, day, encode, fingerprint, type KV } from "./keys.ts";
-import { localDay } from "./budget.ts";
 
 export function prefix(address: string) {
   if (!address.includes(":")) return address;
@@ -45,19 +44,15 @@ export async function identify(ticket: Ticket, secret: string, now: number) {
   );
   const tag = (purpose: string) => fingerprint(`${purpose}/${digest}`);
   const period = Math.floor(now / day);
-  const local = await tag(localDay(now));
   const halfDay = Math.floor((2 * now) / day);
   return {
-    identifiedAt: now,
     sender: await tag(String(period)),
     previous: await tag(String(period - 1)),
-    localSender: localDay(now - day) === localDay(now) ? await fingerprint(local) : local,
     pairing: [await tag(`pair/${halfDay}`), await tag(`pair/${halfDay - 1}`)],
   };
 }
 
-// Salt each start independently. No sender key survives from one accepted
-// start to another, and each row expires exactly one day after its own start.
+// Independently salted start records expire one day after each accepted start.
 export async function traffic(
   kv: KV,
   now: number,

@@ -13,8 +13,16 @@ from checks.runtime import isolated
         ("order.ts", "through six actions on Store and Inventory"),
         ("store.test.ts", "# fail 0"),
         ("live.ts", "empty snapshot and no replayed content"),
+        ("agent.test.ts", "# fail 0"),
+        ("agent-live.ts", "the unsent mail left after the sender worked"),
     ],
-    ids=["AC-app-103", "AC-app-107-137-contracts", "AC-app-107-137-worker"],
+    ids=[
+        "AC-app-103",
+        "AC-app-107-137-contracts",
+        "AC-app-107-137-worker",
+        "AC-app-110-138-agent",
+        "AC-app-114-138-agent-worker",
+    ],
 )
 def test_store(script, signal):
     run = subprocess.run(

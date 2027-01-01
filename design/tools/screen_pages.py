@@ -1,8 +1,11 @@
 """Compile the small screen templates to file links. No forms submit and no scripts run."""
 
-import csv, json, html, tomllib, re, string
+import csv
+import html
+import json
+import string
+import tomllib
 from datetime import date as calendar_date
-from pathlib import Path
 from tokens import DESIGN as D, load
 from generate import with_breakpoints
 from screen_art import pose, study
@@ -440,11 +443,19 @@ class Page:
         s = self.state
         name = WORDS["about.name", ""]
         log = fixture("conversation")
-        n = {"reply": 4, "recap": 5, "again": 5, "thanks": 7, "thanks-no-address": 7, "after-join": 2}.get(
-            s, self.f["messages"]
-        )
+        n = {
+            "reply": 4,
+            "recap": len(log) - 2,
+            "again": len(log) - 2,
+            "thanks": len(log),
+            "thanks-no-address": len(log),
+            "after-join": 2,
+        }.get(s, self.f["messages"])
         if s == "thanks-no-address":
-            log[-2][1] = fixture("no-address")["confirmation"]
+            skipped = fixture("no-address")
+            log[-3][1] = log[-3][1].replace(log[-4][1], say("contact.messages.skipped"))
+            log[-4][1] = skipped["reply"]
+            log[-2][1] = skipped["confirmation"]
             log[-1][1] = "thanks-no-address"
         if n == 200:
             from datetime import datetime, timedelta

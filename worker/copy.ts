@@ -51,7 +51,13 @@ export async function readCopy(store: Store, outside: DurableObjectStub<Outside>
         const held = store.state(id);
         const scope = survivor?.scope ?? "remove-all";
         if (held && (held.key ? "keep" : "summary-only") !== scope) throw Error("Inventory disagreement");
-        return { id, scope };
+        // After a restore, home may hold the only summary. No replacement
+        // event can reach that copy, so include the non-content cutoff.
+        return {
+          id,
+          scope,
+          ...(!held?.chat.summary && survivor?.withdrawn && { withdrawn: survivor.withdrawn }),
+        };
       });
       return { ...page, rows };
     }

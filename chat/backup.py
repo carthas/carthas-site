@@ -226,14 +226,20 @@ class Mirror:
             ids.append(identifier(path.stem))
         return sorted(ids)
 
-    def apply(self, decisions, previous):
+    def apply(self, decisions, previous, withdrawn):
         removed = set()
         for chat, scope in decisions.items():
             path = self.chats / f"{chat}.json"
-            if scope == "keep" or not path.exists():
+            if (scope == "keep" and chat not in withdrawn) or not path.exists():
                 continue
-            summary = load(path).get("summary") if scope == "summary-only" else None
-            if summary:
+            record = load(path)
+            summary = record.get("summary")
+            if chat in withdrawn and summary:
+                for field in ("email", "phone", "reply_by"):
+                    summary.pop(field, None)
+            if scope == "keep":
+                write(self.draft / path.name, record)
+            elif scope == "summary-only" and summary:
                 write(self.draft / path.name, {"id": chat, "summary": summary})
             else:
                 write(self.draft / f"{chat}.remove", None)
@@ -364,8 +370,9 @@ class Download:
                         )
                         decisions[chat] = row["scope"]
                 else:
-                    return decisions, previous["last"]
+                    return decisions, previous["last"], set()
         decisions = {}
+        withdrawn = set()
         for start in range(0, len(ids), 100):
             batch = ids[start : start + 100]
             rows = self.read("copy-decisions", ids=batch)["rows"]
@@ -373,7 +380,12 @@ class Download:
             for row in rows:
                 require(row["scope"] in ("keep", "summary-only", "remove-all"))
                 decisions[row["id"]] = row["scope"]
-        return decisions, 0
+                if "withdrawn" in row:
+                    cutoff = number(row["withdrawn"])
+                    require(0 < cutoff <= head["revision"])
+                    if previous is None or previous["revision"] < cutoff:
+                        withdrawn.add(row["id"])
+        return decisions, 0, withdrawn
 
     def update(self, mirror):
         ids = mirror.ids()
@@ -384,9 +396,9 @@ class Download:
             require(not ids and not mirror.cursor.exists())
             write(source, self.head["source"])
         previous = load(mirror.cursor) if mirror.cursor.exists() else None
-        decisions, after = self.changes(previous, ids)
+        decisions, after, withdrawn = self.changes(previous, ids)
         self.read("copy-check")
-        removed = mirror.apply(decisions, previous)
+        removed = mirror.apply(decisions, previous, withdrawn)
         for rows in self.pages("copy-events", after, until=self.head["last"]):
             mirror.import_page(rows, decisions)
         # A deletion can land after the last page, even without a new event.

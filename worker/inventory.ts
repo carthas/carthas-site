@@ -1,7 +1,9 @@
 import { current, day, expiring, serial, type KV } from "./keys.ts";
 
 export type Ownership = { generation: number; answered_by: "answerer" | "ai-agent" };
-export type Survivor = ({ scope: "keep"; key: string } & Ownership) | { scope: "summary-only" };
+export type Survivor = (({ scope: "keep"; key: string } & Ownership) | { scope: "summary-only" }) & {
+  withdrawn?: number;
+};
 export type Deletion = {
   id: string;
   key?: string;
@@ -13,6 +15,7 @@ export type Deletion = {
 };
 export type Change =
   | { action: "register"; id: string; key: string }
+  | { action: "withdraw"; id: string; summary: boolean }
   | { action: "ownership"; id: string; ownership: Ownership }
   | { action: "erase"; deletion: Deletion }
   | { action: "revoke"; phone: string; name: string; at: number; proof?: string };
@@ -45,6 +48,10 @@ export function verify(report: Report, head: Head, ids: string[]) {
       const row = report.rows[i];
       return (
         row?.id !== id ||
+        (row.survivor?.withdrawn !== undefined &&
+          (!Number.isSafeInteger(row.survivor.withdrawn) ||
+            row.survivor.withdrawn < 1 ||
+            row.survivor.withdrawn > head.revision)) ||
         !(
           row.survivor === null ||
           row.survivor?.scope === "summary-only" ||
@@ -172,6 +179,15 @@ export class Inventory {
         kv.put(`item/${id}`, { scope: "keep", key, generation: 0, answered_by: "ai-agent" });
         break;
       }
+      case "withdraw": {
+        const row = kv.get<Survivor>(`item/${change.id}`);
+        if (row?.scope !== "keep") throw Error("Lost reply withdrawal");
+        kv.put(`item/${change.id}`, { ...row, withdrawn: h.revision + 1 });
+        // Without a summary event, a post-restore copy cannot catch up by
+        // replay alone. Use the same reconciliation floor as an expired deletion.
+        if (!change.summary && this.restoration()) kv.put("expired-through", h.revision + 1);
+        break;
+      }
       case "ownership": {
         const row = kv.get<Survivor>(`item/${change.id}`);
         if (row?.scope !== "keep" || change.ownership.generation !== row.generation + 1)
@@ -184,7 +200,11 @@ export class Inventory {
         const row = kv.get<Survivor>(`item/${d.id}`);
         if (!row || (row.scope === "keep" ? row.key !== d.key : !d.owner || !!d.key))
           throw Error("Lost erasure");
-        if (d.summary) kv.put(`item/${d.id}`, { scope: "summary-only" });
+        if (d.summary)
+          kv.put(`item/${d.id}`, {
+            scope: "summary-only",
+            ...(row.withdrawn && { withdrawn: row.withdrawn }),
+          });
         else kv.delete(`item/${d.id}`);
         if (d.owner) expiring(kv, `owner/${d.id}`, d.n, d.at + 60 * day);
         if (d.key) {

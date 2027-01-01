@@ -27,7 +27,9 @@ test("AC-app-01: every example and shared label, including repeated and missing 
       if (maximum !== null) {
         const uses = template.split(`{${field}}`).length - 1;
         const room = Math.floor((maximum - Array.from(expected).length) / uses);
-        const padding = Array.from((values[field] + " ").repeat(room)).slice(0, room).join("");
+        const padding = Array.from((values[field] + " ").repeat(room))
+          .slice(0, room)
+          .join("");
         const full = { ...values, [field]: values[field] + padding };
         assert.doesNotThrow(() => words(key, full), key);
         assert.throws(() => words(key, { ...full, [field]: full[field] + "." }), /Too long/, key);
@@ -38,10 +40,18 @@ test("AC-app-01: every example and shared label, including repeated and missing 
   assert.throws(() => words("case-study.ownership"), /Unknown/);
 });
 
+test("UC-15: Privacy and deletion describe the emailed answer list that survives chat deletion", () => {
+  assert.match(words("privacy.statement.chat"), /answers by topic/);
+  assert.match(words("privacy.statement.chat"), /email/);
+  assert.match(words("privacy.statement.summary"), /answer list/);
+  for (const key of ["contact.clear-chat.stays", "contact.clear-question"] as const)
+    assert.match(words(key), /answer list/);
+});
+
 test("AC-app-01: zero and many take the other form, only one takes the singular", () => {
   for (const { key, values, expected } of examples) {
     if (typeof values.count !== "number" || values.count === 1) continue;
-    const singular = examples.find(row => row.key === key && row.values.count === 1)!;
+    const singular = examples.find((row) => row.key === key && row.values.count === 1)!;
     for (let count = 0; count <= 12_000; count++) {
       const digits = String(count).replace(/\B(?=(\d{3})+$)/g, ",");
       const phrase = count === 1 ? singular.expected : expected.replace(/[0-9,]+/, digits);
@@ -54,11 +64,11 @@ test("AC-app-01: zero and many take the other form, only one takes the singular"
 });
 
 test("AC-app-01: one substitution pass keeps plain text for mail and pages", () => {
-  const example = examples.find(row => row.key === "mail.form.body")!;
+  const example = examples.find((row) => row.key === "mail.form.body")!;
   const message = `${example.values.message} {name} $&`;
   const body = words(example.key, { ...example.values, message });
   assert.equal(body, `${example.expected} {name} $&`);
-  const { who } = examples.find(row => row.key === "contact.spoken.answer")!.values;
+  const { who } = examples.find((row) => row.key === "contact.spoken.answer")!.values;
   const answer = words("contact.spoken.answer", { who, text: body });
   assert.equal(answer, `${who}: ${body}`);
 });

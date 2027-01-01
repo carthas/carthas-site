@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createInterface } from "node:readline";
 import { bytes, encode, random } from "../worker/keys.ts";
 import { site } from "../worker/pairing.ts";
-import { mf, request, run, tab } from "./harness.ts";
+import { mf, pairPhone, request, run, tab } from "./harness.ts";
 import { reply, summary, visitor } from "./store-fixture.ts";
 
 const owner = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, false, [
@@ -24,6 +24,7 @@ async function command<T>(call: string, args = {}) {
   return request<T>("/api/computer", { call, pass, ...args });
 }
 const visitors = new Map<string, Awaited<ReturnType<typeof tab>>>();
+const keys = new Map<string, string>();
 const summarize = (id: string) => request<boolean>("/summary", { id, value: summary });
 async function operate({
   action,
@@ -46,17 +47,48 @@ async function operate({
       return (await command<{ last?: { at: number; count: number } }>("copies")).last ?? null;
     case "summarize":
       return summarize(id);
+    case "reply-with-snapshot":
+    case "reply":
     case "unsummarized":
     case "chat": {
-      const page = await tab(random());
+      const key = random();
+      const page = await tab(key);
       await page.next("welcome");
-      page.send(visitor);
+      const replyRequested = action === "reply" || action === "reply-with-snapshot";
+      page.send(replyRequested ? { ...visitor, text: "person" } : visitor);
       await page.next("visitor-events");
       const { conversations } = await command<{ conversations: { id: string }[] }>("chats");
       const newest = conversations[0].id;
       visitors.set(newest, page);
+      if (replyRequested) {
+        keys.set(newest, key);
+        const advance = async () => {
+          await request("/guide", newest);
+          await page.next("writing");
+          await page.next("visitor-events");
+        };
+        await advance();
+        if (action === "reply-with-snapshot") await request("/snapshot");
+        page.send({ ...visitor, id: "reply", text: summary.email! });
+        await page.next("visitor-events");
+        await advance();
+        assert.equal(await summarize(newest), true);
+      }
       if (action === "chat") assert.equal(await summarize(newest), true);
       return newest;
+    }
+    case "resume": {
+      const page = await tab(keys.get(id)!);
+      await page.next("welcome");
+      await page.next("visitor-events");
+      visitors.set(id, page);
+      return true;
+    }
+    case "withdraw": {
+      const page = visitors.get(id)!;
+      page.send({ ...visitor, id: "withdraw", text: "Please delete my email" });
+      assert.equal((await page.next("visitor-events")).items[0].message?.id, "withdraw");
+      return true;
     }
     case "visitor": {
       const page = visitors.get(id)!;
@@ -72,8 +104,17 @@ async function operate({
       assert.deepEqual(await request("/answer", { id, text: reply }), [true, false]);
       await visitors.get(id)?.next("visitor-events");
       return true;
-    case "many":
-      return request("/populate", { key: random(), visitor, ended: 85 });
+    case "many": {
+      const login = await pairPhone("plain");
+      return request("/populate", {
+        key: random(),
+        visitor,
+        ended: 85,
+        events: 264,
+        phone: login.receipt.phone,
+        leave: true,
+      });
+    }
     case "snapshot":
       return request("/snapshot");
     case "restore":
