@@ -58,7 +58,7 @@ Every answer under `/api/` carries `Cache-Control: no-store` and sets no cookie.
 | A new connection without a greeting | 10 seconds | Closed. An established idle connection sleeps without disconnecting |
 
 A sender is counted by a scrambled form of the internet address, made with a key that changes each day. It is deleted after 24 hours. For newer addresses (IPv6) the first half counts.
-The strict traffic counts sit in the chat store. Reserve spending outside the restorable chat data as specified in `launch.md`. The front program counts roughly on its own, so the form does not need the chat store.
+The strict traffic counts sit in the chat store. Reserve spending outside the restorable chat data as specified in `launch.md`. The front program counts roughly on its own, so the form does not need the chat store. It keeps its counts in memory only. Its key lasts as long as the running copy, because a new key would start every hourly count again. Counts older than 24 hours go when the next form arrives, and everything goes when the copy ends.
 There is no puzzle to solve and no third-party script. If these limits are not enough, Cloudflare Turnstile is the next step, and it needs a change to the privacy page.
 
 ## The AI agent

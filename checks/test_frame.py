@@ -11,8 +11,12 @@ from checks.layout import ENGINES, walk
 from checks.local import ORIGIN, address, serve
 
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
+FORM = ("trap", "name", "email", "message")
 # Suffixes after the heading, in reading order. Repeat an id for each instance, including each link.
 CONTENT = {
+    "contact": ("lead", "prompts", *FORM, "send", "reply-promise", "email-address", "spoken"),
+    "contact-sent": ("reply-promise", "work-link", "home-link"),
+    "contact-failed": ("reason", *FORM, "send-again", "email-address"),
     "home": (
         "intro",
         "get-started",
@@ -76,7 +80,7 @@ SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
 
 
 def frame(screen):
-    """The frame's elements of one page, in reading order. No app is listed at opening."""
+    """The elements of one page, in reading order. No app is listed at opening."""
     rows = [row for name, row in ELEMENTS.items() if name.split(".")[0] == screen]
     rows.sort(key=lambda row: int(row["order"]))
     names = [row["element"] for row in rows if row["element"].split(".")[1].startswith(PARTS)]
@@ -121,14 +125,14 @@ def test_AC_app_46_48_62_words_and_order(page, slots):
         assert items.evaluate_all("all => all.map(e => e.dataset.element)") == frame(screen), path
         for name, item in zip(frame(screen), items.all(), strict=True):
             row = SPOKEN[name]
-            if row["role"] not in ("heading", "link", "button"):
+            if row["role"] not in ("heading", "link", "button", "text field", "log"):
                 continue
-            expect(item).to_have_role(row["role"])
+            expect(item).to_have_role("textbox" if row["role"] == "text field" else row["role"])
             if row["role"] == "heading":
                 expect(item).to_have_js_property("tagName", "H" + row["heading_level"])
             # Page checks resolve labels specific to a repeated item rather than to the whole page.
-            label = DECK[row["label_key"]]
-            if label not in ("{email}", "{project}"):
+            label = DECK[row["label_key"]] if row["label_key"] else ""
+            if label and label not in ("{email}", "{project}"):
                 expect(item).to_have_accessible_name(label.format(**names))
         expect(page.get_by_role("heading", level=1)).to_have_count(1)
 
@@ -140,8 +144,15 @@ def test_AC_app_57_62_63_keyboard(page, slots):
     for path, screen in slots.items():
         page.goto(address(path))
         elements = zip(frame(screen), page.locator("[data-element]").all(), strict=True)
-        stops = [(name, item) for name, item in elements if ELEMENTS[name]["kind"] == "control"]
-        for key, order in ((option + "Tab", stops), (option + "Shift+Tab", stops[-2::-1])):
+        stops = [
+            (name, item)
+            for name, item in elements
+            if ELEMENTS[name]["kind"] in ("control", "field") and not name.endswith(".trap")
+        ]
+        # A refused page opens on its wrong field, so Tab goes on from there.
+        opened = page.evaluate("document.activeElement.dataset.element ?? null")
+        ahead = stops[[name for name, _ in stops].index(opened) + 1 :] if opened else stops
+        for key, order in ((option + "Tab", ahead), (option + "Shift+Tab", stops[-2::-1])):
             for _, item in order:
                 page.keyboard.press(key)
                 expect(item).to_be_focused()

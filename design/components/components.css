@@ -118,6 +118,8 @@ body > :is(header, main, footer) { width: 100%; }
 body > main { flex: 1; }
 .page-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); justify-items: center; margin-bottom: var(--space-11); padding-top: var(--space-10); text-align: center; }
 .page-top h1 { max-width: var(--size-column-work); }
+.lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); justify-items: center; text-align: center; }
+.page-top .lines { margin-top: var(--space-7); }
 
 @media (max-width: {breakpoint.phone}) {
   .top-bar .brand-link { flex: 1 0 60%; }
@@ -241,6 +243,7 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 @media (forced-colors: active) { .diagram, .picture-box .frame { forced-color-adjust: none; } .diagram { background: var(--color-background-page); } }
 
 /* @part contact */
+.contact-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); width: 100%; max-width: var(--size-column-contact); margin-inline: auto; padding-top: var(--space-8); }
 .contact-panel { display: grid; grid-template-columns: minmax(0, 1fr); min-height: var(--size-chat-min); }
 .contact-panel > * { grid-area: 1 / 1; min-width: 0; transition: opacity var(--motion-look) var(--motion-curve-out), visibility var(--motion-look); }
 .contact-panel[data-look=form] .chat, .contact-panel[data-look=chat] .form { visibility: hidden; opacity: 0; }
@@ -288,6 +291,12 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .delete-question button { color: var(--color-text-primary); }
 .send-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4) var(--space-6); }
 .send-row .notice-line { flex-basis: 100%; order: 1; }
+/* The refused page. Its line stands alone above the form, so it is larger than the line beside Send. */
+.retry { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); width: 100%; max-width: var(--size-column-text); margin-inline: auto; }
+.retry .primary-button { justify-self: start; }
+.retry .notice-line { font: var(--type-notice); }
+/* A link alone on its line takes the room of its whole target, so the target covers neither line beside it. */
+:is(.contact-page, .retry) .text-link.sentence { display: inline-flex; align-items: center; max-width: 100%; min-height: var(--size-target); padding-block: 0; overflow-wrap: anywhere; }
 @keyframes dot { 50% { opacity: .35; } }
 @media (max-width: {breakpoint.phone}) { .delete-question > span { flex-basis: 100%; } }
 @media (forced-colors: active) {

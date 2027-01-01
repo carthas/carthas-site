@@ -199,6 +199,20 @@ def ask(host, method, path):
         connection.close()
 
 
+def sealed_policies():
+    """The content policy of each page that the package gives one, the front page's first."""
+    policies, path = {}, None
+    for line in (BUNDLE / "dist/_headers").read_text().splitlines():
+        if not line.startswith(" "):
+            path = line
+        elif match := re.fullmatch(r"  Content-Security-Policy: (.+)", line):
+            # The rule for every path is the front page's, and a page's own rule replaces it there.
+            policies["/" if path == "/*" else path] = match[1]
+    if next(iter(policies), None) != "/" or any("*" in path for path in policies):
+        raise ValueError("Cannot tell which page a content policy belongs to")
+    return policies
+
+
 def page_fault(host, revision, runs, recovery):
     """Name what is wrong at a public address, or return None."""
     status, headers, body = ask(host, "GET", "/")
@@ -214,13 +228,18 @@ def page_fault(host, revision, runs, recovery):
     if headers.get_all("X-Release") != [revision]:
         return "another release"
     if not recovery and revision == json.loads((BUNDLE / "manifest.json").read_bytes())["revision"]:
-        rules = (BUNDLE / "dist/_headers").read_text()
-        (policy,) = re.findall(r"^  Content-Security-Policy: (.+)$", rules, re.M)
-        if headers.get_all("Content-Security-Policy") != [policy]:
-            return "another content policy"
-        if body != (BUNDLE / "dist/index.html").read_bytes():
-            return "another page"
-    # Only the file server answers 405. The program answers 404, and the form will answer 303.
+        for path, policy in sealed_policies().items():
+            if path != "/":
+                status, headers, body = ask(host, "GET", path)
+            if status != 200:
+                return f"status {status} at {path}"
+            if headers.get_all("X-Release") != [revision]:
+                return f"another release at {path}"
+            if headers.get_all("Content-Security-Policy") != [policy]:
+                return f"another content policy at {path}"
+            if body != (BUNDLE / f"dist{path}index.html").read_bytes():
+                return f"another page at {path}"
+    # Only the file server answers 405. The form answers 403 on every host but carthas.com.
     if not runs and ask(host, "POST", "/api/contact")[0] != 405:
         return "a program answers the form"
     return None

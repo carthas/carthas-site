@@ -6,7 +6,7 @@ import profile from "../data/generated/profile.json" with { type: "json" };
 import type { Screen } from "../elements.ts";
 import { icons } from "../files.ts";
 import { link, siteOrigin } from "../link.ts";
-import { organization, styles, theme, themeColors } from "../trusted.ts";
+import { form, organization, styles, theme, themeColors } from "../trusted.ts";
 import { words } from "../words.ts";
 
 interface Props {
@@ -42,6 +42,7 @@ const alt = words("common.share-picture");
     <meta name="twitter:image:alt" content={alt}>
     {screen === "home" && <script is:inline type="application/ld+json" set:html={organization} />}
     {styles(screen).map(css => <style is:inline set:html={css} />)}
+    {screen === "contact" && <script is:inline set:html={form} />}
   </head>
   <body>
     <SkipLink screen={screen} />

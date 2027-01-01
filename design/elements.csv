@@ -168,13 +168,13 @@ contact.clear-keep,control,quiet-button.chat,20,fixed label Keep,full-delete
 contact.app-link,control,text-link.action,21,"fixed label the Carthas app, where the person behind Carthas follows this chat; left out until that app has a case study",loading empty full long-data
 contact.offline,text,contact-panel.form notice-line.offline,22,"fixed text: the chat is offline, and a message left here gets a reply. The only words for every failure. Left out in offline-no-script, and before the chat is launched",offline
 contact.prompts,text,text-block.note,23,fixed text: what slows your team down; how you do it today; who does the work and on which devices; then timeline and budget range if known,offline
-contact.name-problem,text,field-problem.beside,24,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write your name. It stands after the field's label and before the field",offline
-contact.name,field,text-field.line,25,message.name,offline
-contact.email-problem,text,field-problem.beside,26,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write an email address with an @. It stands after the field's label and before the field",offline
-contact.email,field,text-field.line,27,message.email,offline
-contact.message-problem,text,field-problem.beside,28,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write a message; or, past 4,000 characters, by how many to shorten it. It stands after the field's label and before the field",offline
-contact.message,field,text-field.area,29,message.text; it holds any words the chat could not send,offline
-contact.trap,field,unseen-field.form,30,"message.website, an empty field no person sees or hears; a filled one marks a robot",offline
+contact.trap,field,unseen-field.form,24,"message.website, an empty field no person sees or hears; a filled one marks a robot",offline
+contact.name-problem,text,field-problem.beside,25,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write your name. It stands after the field's label and before the field",offline
+contact.name,field,text-field.line,26,message.name,offline
+contact.email-problem,text,field-problem.beside,27,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write an email address with an @. It stands after the field's label and before the field",offline
+contact.email,field,text-field.line,28,message.email,offline
+contact.message-problem,text,field-problem.beside,29,"fixed text, only with scripts on and only while this field is empty or wrong after Send: write a message; or, past 4,000 characters, by how many to shorten it. It stands after the field's label and before the field",offline
+contact.message,field,text-field.area,30,message.text; it holds any words the chat could not send,offline
 contact.send,control,primary-button.send,31,fixed label Send,offline
 contact.send-problem,text,notice-line.send-problem,32,"fixed text: sending is offline, the words are still here, send again or write an email. Left out until a Send fails while scripts are on. No other cause is ever named",offline
 contact.reply-promise,text,text-block.hint,33,fixed text: a reply within two business days,offline
@@ -208,10 +208,10 @@ contact-failed.menu-contact,control,menu-link.bar,6,fixed label Contact,all
 contact-failed.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
 contact-failed.title,heading,page-heading.title,8,fixed text: the message was not sent,all
 contact-failed.reason,text,notice-line.send-problem,9,"message.failure: which field to fix, or that sending is offline. No other cause is ever named",all
-contact-failed.name,field,text-field.line,10,"message.name, as typed",all
-contact-failed.email,field,text-field.line,11,"message.email, as typed",all
-contact-failed.message,field,text-field.area,12,"message.text, as typed",all
-contact-failed.trap,field,unseen-field.form,13,"message.website, an empty field no person sees or hears",all
+contact-failed.trap,field,unseen-field.form,10,"message.website, an empty field no person sees or hears",all
+contact-failed.name,field,text-field.line,11,"message.name, as typed",all
+contact-failed.email,field,text-field.line,12,"message.email, as typed",all
+contact-failed.message,field,text-field.area,13,"message.text, as typed",all
 contact-failed.send-again,control,primary-button.send,14,fixed label Send again,all
 contact-failed.email-address,control,text-link.sentence,15,"site.email, as a mail link",all
 contact-failed.copyright,text,page-footer.page text-block.small,16,fixed text: © Carthas,all

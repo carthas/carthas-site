@@ -1,8 +1,21 @@
 ---
+import ContactPanel from "../../components/ContactPanel.astro";
+import EmailLink from "../../components/EmailLink.astro";
+import FormLines from "../../components/FormLines.astro";
 import PageHeading from "../../components/PageHeading.astro";
+import SpokenLine from "../../components/SpokenLine.astro";
+import TextBlock from "../../components/TextBlock.astro";
+import profile from "../../data/generated/profile.json" with { type: "json" };
 import Page from "../../layouts/Page.astro";
 import { words } from "../../words.ts";
 ---
 <Page screen="contact">
-  <PageHeading screen="contact">{words("contact.title")}</PageHeading>
+  <div class="contact-page">
+    <PageHeading screen="contact">{words("contact.title")}</PageHeading>
+    <TextBlock id="contact.lead" variant="body">{words("contact.lead")}</TextBlock>
+    <ContactPanel look="form" />
+    <p class="text-small"><EmailLink id="contact.email-address" variant="sentence" email={profile.email} /></p>
+    <SpokenLine />
+    <FormLines />
+  </div>
 </Page>

@@ -1,5 +1,5 @@
 ---
-import { room, type Field } from "../contact.ts";
+import { most, room, type Field } from "../contact.ts";
 import { words } from "../words.ts";
 import ChatLength from "./ChatLength.astro";
 import FieldProblem from "./FieldProblem.astro";
@@ -36,7 +36,7 @@ const text = "\n" + value;
     >{text}</textarea>
   : <input
       id={id} data-element={id} name={field} type={field === "email" ? "email" : "text"} value={value} required
-      autocomplete={field} autocapitalize={field === "name" ? "words" : "none"}
+      maxlength={most[field]} autocomplete={field} autocapitalize={field === "name" ? "words" : "none"}
       aria-invalid={invalid ? "true" : undefined} aria-describedby={described || undefined} autofocus={refused && problem}
     >}
   {chat && <ChatLength left={left} />}

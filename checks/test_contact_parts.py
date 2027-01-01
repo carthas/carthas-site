@@ -3,8 +3,10 @@
 The expected elements, words and order come from the design tables and shared samples, never from the site's code.
 """
 
+from email import message_from_bytes
+from email.policy import HTTP
 import re
-from urllib.parse import parse_qsl, urlsplit
+from urllib.parse import urlsplit
 
 from playwright.sync_api import expect
 import pytest
@@ -316,7 +318,12 @@ def test_AC_UC_05_native_form(page):
     assert urlsplit(request.url).path == "/api/contact"
     # HTML sends each line break of a field as two characters.
     posted = values | {"message": "Two people.\r\nOn laptops.", "website": ""}
-    assert dict(parse_qsl(request.post_data, keep_blank_values=True)) == posted
+    head = f"Content-Type: {request.header_value('content-type')}\r\n\r\n"
+    parts = message_from_bytes(head.encode() + request.post_data_buffer, policy=HTTP).iter_parts()
+    found = {
+        part.get_param("name", header="content-disposition"): part.get_payload(decode=True) for part in parts
+    }
+    assert found == {name: value.encode() for name, value in posted.items()}
 
 
 def test_AC_app_50_autofill(page):
@@ -367,13 +374,15 @@ def test_AC_app_72_forced_colors(engine, parts):
         context.route("**/*", answer(parts))
         page = context.new_page()
         page.goto(f"{ORIGIN}/panels/full-writing/")
-        ink, ground = page.evaluate("""() => {
+        ink, ground = page.evaluate(
+            """() => {
               const probe = document.body.appendChild(document.createElement("i"));
               return ["CanvasText", "Canvas"].map(name => {
                 probe.style.color = name;
                 return getComputedStyle(probe).color;
               });
-            }""")
+            }"""
+        )
         assert ink != ground
         sent = page.locator(".message.visitor").first
         expect(sent).to_have_css("border-top-style", "solid")
@@ -402,11 +411,13 @@ def test_AC_app_131_length_counts(engine, staged):
     """Characters typed and characters left or too many always add up to the limit of the message format."""
     page = engine.new_page()
     page.set_content((staged / "drafts/index.html").read_text())
-    rows = page.locator("section").evaluate_all("""all => all.map(e => {
+    rows = page.locator("section").evaluate_all(
+        """all => all.map(e => {
           const [chat, form] = e.querySelectorAll("textarea");
           const line = name => e.querySelector(`[data-element="contact.${name}"]`)?.textContent ?? "";
           return [line("chat-length"), chat.getAttribute("aria-invalid"), line("message-problem"), form.value];
-        })""")
+        })"""
+    )
     page.close()
     for draft, row in zip(components.DRAFTS, rows, strict=True):
         # The format's readers count as JavaScript and Kotlin do, in units of two bytes.

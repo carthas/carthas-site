@@ -67,6 +67,10 @@ def approved_head(screen="home"):
     # Read the approved sheet here, not through the site's code, so a wrong page cannot approve itself.
     css = sheet("site").replace("/fonts/space-grotesk-latin-wght.woff2", "/" + font_file(), 1)
     scripts = [subprocess.check_output(["node", "site/theme.ts"]).decode()]
+    if screen == "contact":
+        scripts.append(subprocess.check_output(["node", "site/form-script.ts"]).decode())
+    if screen in ("contact", "contact-failed"):
+        return {"style": [css, sheet("contact")], "script": scripts}
     return {"style": [css, sheet(SHEETS[screen])] if screen in SHEETS else [css], "script": scripts}
 
 
@@ -88,11 +92,12 @@ def validate(html, policy, expected):
         "img-src": "'self'",
     }
     for kind, values in expected.items():
-        # One response policy covers all pages, but the HTML above must use only its own sheets.
-        if kind == "style":
+        # Static pages share the site, Home and Work hashes. Each form has its own exact policy.
+        shared = kind == "style" and sheet("contact") not in values
+        if shared:
             values = [values[0], *(sheet(name) for name in set(SHEETS.values()))]
         hashes = ["'sha256-" + b64encode(sha256(value.encode()).digest()).decode() + "'" for value in values]
-        directives[kind + "-src"] = " ".join(sorted(hashes)) or "'none'"
+        directives[kind + "-src"] = " ".join(sorted(hashes) if shared else hashes) or "'none'"
     actual = [entry.strip().split(" ", 1) for entry in policy.split(";")]
     if len(actual) != len(directives) or dict(actual) != directives:
         raise ValueError("Unexpected response policy")

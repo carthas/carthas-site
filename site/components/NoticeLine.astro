@@ -1,7 +1,8 @@
 ---
+import type { Problem } from "../contact.ts";
 import { words } from "../words.ts";
 
-type Reason = "name" | "email" | "message-empty" | "message-long" | "sending";
+type Reason = Problem | "sending";
 type Props =
   | { id: "contact.offline" | "contact.send-problem"; reason?: never; over?: never }
   | { id: "contact-failed.reason"; reason: Exclude<Reason, "message-long">; over?: never }

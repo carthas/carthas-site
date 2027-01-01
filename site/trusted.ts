@@ -3,6 +3,7 @@ import type { Screen } from "./elements.ts";
 import home from "./assets/generated/home.css?raw";
 import work from "./assets/generated/work.css?raw";
 import sheet from "./assets/generated/site.css?raw";
+import contactSheet from "./assets/generated/contact.css?raw";
 import colors from "./assets/generated/theme-color.html?raw";
 import mark from "./assets/generated/logo/mark.svg?raw";
 import name from "./assets/generated/logo/name.svg?raw";
@@ -15,6 +16,7 @@ import silk from "./assets/generated/pictures/silk-about.svg?raw";
 import reader from "./assets/generated/pictures/diagram-lesswrong-reader.svg?raw";
 import readerTall from "./assets/generated/pictures/diagram-lesswrong-reader-tall.svg?raw";
 import { font, icons } from "./files.ts";
+import { formScript } from "./form-script.ts";
 import { link, siteOrigin } from "./link.ts";
 import { themeScript } from "./theme.ts";
 
@@ -26,6 +28,8 @@ function stylesheet(source: string) {
 const common = stylesheet(sheet).replace("/fonts/space-grotesk-latin-wght.woff2", font);
 if (!common.includes(font)) throw new Error("Missing font");
 const extra: Partial<Record<Screen, string>> = {
+  contact: contactSheet,
+  "contact-failed": contactSheet,
   home,
   work,
   "case-study": work,
@@ -38,6 +42,7 @@ export function styles(screen: Screen) {
 }
 
 export const theme = themeScript();
+export const form = formScript;
 
 export const themeColors = [...colors.matchAll(/<meta name="theme-color" media="([^"]+)" content="([^"]+)">/g)]
   .map(([, media, content]) => ({ media, content }));

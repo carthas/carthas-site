@@ -1,10 +1,17 @@
 ---
 import PageHeading from "../../components/PageHeading.astro";
+import TextBlock from "../../components/TextBlock.astro";
+import TextLink from "../../components/TextLink.astro";
 import Page from "../../layouts/Page.astro";
 import { words } from "../../words.ts";
 ---
 <Page screen="contact-sent" noindex>
   <div class="page-top">
     <PageHeading screen="contact-sent">{words("contact-sent.title")}</PageHeading>
+    <TextBlock id="contact-sent.reply-promise" variant="intro">{words("contact-sent.reply-promise")}</TextBlock>
+    <div class="lines">
+      <TextLink id="contact-sent.work-link" variant="action" href="/work/">{words("contact-sent.work-link")}</TextLink>
+      <TextLink id="contact-sent.home-link" variant="action" href="/">{words("contact-sent.home-link")}</TextLink>
+    </div>
   </div>
 </Page>
