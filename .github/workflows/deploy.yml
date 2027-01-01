@@ -16,7 +16,7 @@ on:
         description: Active version ID for first deploy or recovery
         type: string
       target:
-        description: Immediately preceding version ID for recovery
+        description: Earlier deployed version ID (undo uses the preceding version)
         type: string
 permissions:
   contents: read
@@ -38,6 +38,7 @@ jobs:
       destination: ${{ steps.select.outputs.destination }}
       revision: ${{ steps.select.outputs.revision }}
       node: ${{ steps.select.outputs.node }}
+      recovery: ${{ steps.select.outputs.recovery }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -52,7 +53,7 @@ jobs:
         run: uv run --locked python -m hosting.release plan
   build:
     needs: plan
-    if: github.event_name != 'workflow_run'
+    if: github.event_name != 'workflow_run' && needs.plan.outputs.recovery != 'true'
     uses: ./.github/workflows/check.yml
     permissions:
       contents: read
@@ -60,7 +61,8 @@ jobs:
     needs: [plan, build]
     if: >-
       !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mode != 'local' &&
-      (needs.build.result == 'success' || (github.event_name == 'workflow_run' && needs.build.result == 'skipped'))
+      (needs.build.result == 'success' || (needs.build.result == 'skipped' &&
+      (github.event_name == 'workflow_run' || needs.plan.outputs.recovery == 'true')))
     concurrency:
       group: hosting-${{ needs.plan.outputs.destination }}
       cancel-in-progress: false
@@ -84,13 +86,14 @@ jobs:
           package-manager-cache: false
       - run: uv run --locked python -m hosting.tools
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: needs.plan.outputs.recovery != 'true'
         with:
           name: checked-${{ needs.plan.outputs.revision }}
           path: .tools/release
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id || github.run_id }}
       - id: publish
-        name: Recheck revision and publish only the sealed build
+        name: Publish the sealed build or restore a reviewed version
         env:
           GH_TOKEN: ${{ github.token }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

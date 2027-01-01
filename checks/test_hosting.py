@@ -286,7 +286,7 @@ def published(bundle, monkeypatch):
     return served
 
 
-def test_AC_app_84_public_address(bundle, server, published, tmp_path):
+def test_AC_app_84_public_address(bundle, server, published, tmp_path, monkeypatch):
     """Accept only the sealed page, its policy, noindex and a form post that reaches no program."""
     host = "carthas-site.example.workers.dev"
     revision = json.loads((bundle / "manifest.json").read_bytes())["revision"]
@@ -331,6 +331,12 @@ def test_AC_app_84_public_address(bundle, server, published, tmp_path):
     with pytest.raises(RuntimeError, match="another release"):
         release.check_page(host, older, wait=0)
 
+    with monkeypatch.context() as patch:
+        patch.setattr(release, "BUNDLE", tmp_path / "missing")
+        release.check_page(host, revision, recovery=True, wait=0)
+        with pytest.raises(RuntimeError, match="another release"):
+            release.check_page(host, older, recovery=True, wait=0)
+
     root = shutil.copytree(bundle, tmp_path / "runs")
     package.configure(root, True)
     with edge.local_worker(root) as (port, _):
@@ -373,7 +379,11 @@ def remote(bundle, tmp_path, monkeypatch):
         new=new,
         suffix=suffix,
         main=revision,
-        subdomain={"preview_url_suffix": suffix, "enabled": True, "previews_enabled": True},
+        subdomain={
+            "preview_url_suffix": suffix,
+            "enabled": True,
+            "previews_enabled": True,
+        },
         history=[(old, "main-" + previous, "")],
         writes=[],
         checked=[],
@@ -397,7 +407,9 @@ def remote(bundle, tmp_path, monkeypatch):
             **env,
         }.items():
             monkeypatch.setenv(name, value)
-        root = shutil.copytree(bundle, tmp_path / f"run-{len(list(tmp_path.iterdir()))}")
+        root = tmp_path / f"run-{len(list(tmp_path.iterdir()))}"
+        if operation not in {"rollback", "undo"}:
+            shutil.copytree(bundle, root)
         monkeypatch.setattr(release, "BUNDLE", root)
         return release.publish(*release.plan())
 
@@ -406,7 +418,20 @@ def remote(bundle, tmp_path, monkeypatch):
         state.main = state.after_info
         return answer
 
-    def cloud(*args):
+    def cloud(*args, cwd=None):
+        if args[0] == "deployments":
+            return json.dumps(
+                [
+                    {
+                        "versions": [{"version_id": uid, "percentage": 100}],
+                        "annotations": {"workers/message": message},
+                    }
+                    for uid, _, message in reversed(state.history)
+                ]
+            )
+        if args[0] == "versions":
+            tag = next(label for uid, label, _ in state.history if uid == args[2])
+            return json.dumps({"annotations": {"workers/tag": tag}})
         state.writes.append(args)
         if args[0] == "preview":
             name, digest = args[args.index("--name") + 1], args[args.index("--message") + 1]
@@ -429,13 +454,14 @@ def remote(bundle, tmp_path, monkeypatch):
 
     state.start, state.after_info = start, revision
     monkeypatch.setattr(release, "worker_info", info)
-    monkeypatch.setattr(release, "recent", lambda: state.history[:2])
     monkeypatch.setattr(release, "github", lambda path: {"object": {"sha": state.main}})
     monkeypatch.setattr(release, "cloud", cloud)
     monkeypatch.setattr(
         release,
         "check_page",
-        lambda host, wanted, *, runs=False: state.checked.append((host, wanted, runs)),
+        lambda host, wanted, *, runs=False, recovery=False: state.checked.append(
+            (host, wanted, runs, recovery)
+        ),
     )
     return state
 
@@ -475,24 +501,49 @@ def test_AC_app_100_first_package(remote):
         address = remote.start("workflow_dispatch", "bootstrap", operation, **boot)
         assert address == f"https://{name}{remote.suffix}/"
         assert remote.checked == [
-            (name + remote.suffix, remote.revision, runs),
-            ("9387e76d" + remote.suffix, remote.revision, runs),
+            (name + remote.suffix, remote.revision, runs, False),
+            ("9387e76d" + remote.suffix, remote.revision, runs, False),
         ]
     remote.checked.clear()
     assert remote.start("workflow_dispatch", "bootstrap", "first", **boot) == f"https://{host}/"
     pair = {"BOOTSTRAP": remote.old, "EXPECTED": remote.new, "TARGET": remote.old}
+    # Recovery must work after a merge, without Preview addresses or a downloaded artifact.
+    remote.after_info = remote.previous
+    remote.subdomain["previews_enabled"] = False
     remote.start("workflow_dispatch", "bootstrap", "rollback", **pair)
     remote.start(
         "workflow_dispatch", "bootstrap", "undo", **{**pair, "EXPECTED": remote.old, "TARGET": remote.new}
     )
-    assert remote.checked == [(host, wanted, False) for wanted in (remote.revision, "", remote.revision)]
+    assert remote.checked == [
+        (host, remote.revision, False, False),
+        (host, "", False, True),
+        (host, remote.revision, False, True),
+    ]
     assert [args[0] for args in remote.writes] == ["preview", "preview", "deploy", "rollback", "rollback"]
 
     # Restoring an older release waits for that release, not for this package.
+    inactive = str(UUID(remote.previous[:32]))
     remote.history = [
         (remote.new, "main-" + remote.revision, ""),
+        (inactive, "", ""),
         (remote.old, "main-" + remote.previous, ""),
     ]
     remote.checked.clear()
-    remote.start("workflow_dispatch", "active", "rollback", **pair)
-    assert remote.checked == [(host, remote.previous, False)]
+    remote.start("workflow_dispatch", "active", "rollback", **{**pair, "BOOTSTRAP": inactive})
+    assert remote.checked == [(host, remote.previous, False, True)]
+
+
+def test_AC_app_93_replay_after_recovery(remote):
+    """A delayed deploy cannot undo two consecutive rollbacks of bad releases."""
+    oldest = subprocess.check_output(["git", "rev-parse", "HEAD~2"], text=True).strip()
+    first = str(UUID(oldest[:32]))
+    remote.history = [
+        (remote.new, "main-" + remote.revision, ""),
+        (remote.old, "main-" + remote.previous, ""),
+        (first, "main-" + oldest, ""),
+    ]
+    for active, target in ((remote.new, remote.old), (remote.old, first)):
+        remote.start("workflow_dispatch", "active", "rollback", EXPECTED=active, TARGET=target)
+    with pytest.raises(ValueError, match="do not replay"):
+        remote.start("push", "active")
+    assert [args[:2] for args in remote.writes] == [("rollback", remote.old), ("rollback", first)]
