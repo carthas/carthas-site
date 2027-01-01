@@ -1,4 +1,5 @@
 ---
+import ChatLines from "../../components/ChatLines.astro";
 import ContactPanel from "../../components/ContactPanel.astro";
 import EmailLink from "../../components/EmailLink.astro";
 import FormLines from "../../components/FormLines.astro";
@@ -8,12 +9,14 @@ import TextBlock from "../../components/TextBlock.astro";
 import profile from "../../data/generated/profile.json" with { type: "json" };
 import Page from "../../layouts/Page.astro";
 import { words } from "../../words.ts";
+const chat = process.env.CARTHAS_CHAT === "enabled";
 ---
-<Page screen="contact">
+<Page screen="contact" chat={chat}>
   <div class="contact-page">
     <PageHeading screen="contact">{words("contact.title")}</PageHeading>
     <TextBlock id="contact.lead" variant="body">{words("contact.lead")}</TextBlock>
-    <ContactPanel look="form" />
+    <ContactPanel look="form" starting={chat} chat={chat ? { messages: [] } : undefined} />
+    {chat && <ChatLines />}
     <p class="text-small"><EmailLink id="contact.email-address" variant="sentence" email={profile.email} /></p>
     <SpokenLine />
     <FormLines />

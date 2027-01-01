@@ -26,15 +26,16 @@ interface Props {
   };
   /** The line that the chat is offline. Without a chat to miss, there is none. */
   offline?: boolean;
+  starting?: boolean;
   values?: Partial<Record<Field, string>>;
   problems?: readonly Field[];
   sending?: boolean;
   failed?: boolean;
 }
-const { look, chat, offline = false, values = {}, problems = [], sending = false, failed = false } = Astro.props;
+const { look, chat, starting, offline = false, values = {}, problems = [], sending = false, failed = false } = Astro.props;
 const about = [...(offline ? ["contact.offline"] : []), "contact.prompts"];
 ---
-<div class="contact-panel" data-look={look}>
+<div class="contact-panel" data-look={look} data-start={starting || undefined}>
   {chat && <section class="chat" inert={look !== "chat"}>
     <TextBlock id="contact.agent-note" variant="hint" describes>{words(chat.joinable ? "contact.agent-note.later" : "contact.agent-note")}</TextBlock>
     <MessageList>{chat.messages.map(entry => <Message entry={entry} />)}{chat.writing && <WritingDots />}</MessageList>
@@ -46,7 +47,7 @@ const about = [...(offline ? ["contact.offline"] : []), "contact.prompts"];
   </section>}
   {/* Percent encoding would triple a message in many scripts, past what the service reads. */}
   <form class="form" method="post" action={link("/api/contact")} enctype="multipart/form-data" inert={look !== "form"}>
-    {offline && <NoticeLine id="contact.offline" />}
+    {(offline || starting) && <NoticeLine id="contact.offline" />}
     <TextBlock id="contact.prompts" variant="note" describes>{words("contact.prompts")}</TextBlock>
     <UnseenField screen="contact" />
     {fields.map(field => <TextField

@@ -1,0 +1,28 @@
+---
+import { words } from "../words.ts";
+import ChatLength from "./ChatLength.astro";
+import Message from "./Message.astro";
+import DeleteQuestion from "./DeleteQuestion.astro";
+import WritingDots from "./WritingDots.astro";
+
+const person = words("about.name");
+const time = words("contact.messages.time", { time: "{time}" });
+---
+<template data-chat="greeting"><Message entry={{ by: "agent", text: words("contact.messages.greeting") }} /></template>
+<template data-chat="visitor"><Message entry={{ by: "visitor", text: "", time }} /></template>
+<template data-chat="answerer"><Message entry={{ by: "person", person, text: "", time }} /></template>
+<template data-chat="ai-agent"><Message entry={{ by: "agent", text: "", time }} /></template>
+<template data-chat="joined"><Message entry={{ by: "event", event: "joined", person }} /></template>
+<template data-chat="left"><Message entry={{ by: "event", event: "left", person }} /></template>
+<template data-chat="writing"><WritingDots /></template>
+<template data-chat="clear"><DeleteQuestion /></template>
+<template data-chat="ask"><DeleteQuestion asks="open" /></template>
+{[1, 2].map(count => <Fragment>
+  <template data-chat={`left-${count}`}><ChatLength left={count} /></template>
+  <template data-chat={`over-${count}`}><ChatLength left={-count} /></template>
+</Fragment>)}
+<template data-chat="speech" data-sent={words("contact.spoken.sent")} data-back={words("contact.spoken.back")}
+  data-earlier={words("contact.spoken.earlier")} data-deleted={words("contact.spoken.deleted")}
+  data-answer={words("contact.spoken.answer", { who: "{who}", text: "{text}" })}
+  data-joinable={words("contact.agent-note.later")}
+  data-title={words("contact.joined.tab-title", { person })} />

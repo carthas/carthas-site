@@ -13,6 +13,7 @@
     "store.test.ts",
     "harness.ts",
     "agent-live.ts",
+    "chat-browser.ts",
     "agent.test.ts"
   ]
 }

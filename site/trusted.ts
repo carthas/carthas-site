@@ -16,6 +16,7 @@ import silk from "./assets/generated/pictures/silk-about.svg?raw";
 import reader from "./assets/generated/pictures/diagram-lesswrong-reader.svg?raw";
 import readerTall from "./assets/generated/pictures/diagram-lesswrong-reader-tall.svg?raw";
 import { font, icons } from "./files.ts";
+export { chatScript } from "./form-script.ts";
 import { formScript } from "./form-script.ts";
 import { link, siteOrigin } from "./link.ts";
 import { themeScript } from "./theme.ts";
