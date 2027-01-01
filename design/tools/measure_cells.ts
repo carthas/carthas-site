@@ -61,8 +61,10 @@ type Reading = {
       const words = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent?.trim());
       if (!e.closest('svg') && words) {
         pair('words', style.color, ground(e));
-        if (e.scrollWidth > e.clientWidth + 1 && style.display !== 'inline') {
-          out.problems.push(e.className + ' is cut off');
+        // Spacing also follows the last letter or a hanging space of a line, where no ink can be cut off.
+        const blank = (parseFloat(style.letterSpacing) || 0) + (parseFloat(style.wordSpacing) || 0);
+        if (e.scrollWidth > e.clientWidth + 1 + Math.max(0, blank) && style.display !== 'inline') {
+          out.problems.push(`${e.className || e.tagName.toLowerCase()} is cut off`);
         }
       }
       if (e.matches('input,textarea')) {

@@ -10,6 +10,7 @@ import pytest
 
 from checks import components, policy
 from checks.inputs import DESIGN, table
+from checks.layout import unlisted
 from design.tools import render
 
 
@@ -23,17 +24,10 @@ def test_built_parts(parts, tmp_path, chrome_options):
     rows = asyncio.run(components.readings(tmp_path, parts["cells"], chrome_options))
     assert {row["cell"] for row in rows} == set(parts["cells"])
     _, themes = render.load()
-    listed = [(row["text_or_shape"], row["background"]) for row in table("tokens/contrast.csv")]
     for row in rows:
         where = row["cell"], row["theme"], row["layout"]
         assert not row["problems"], where
-        roles = themes[row["theme"]]
-        # Several roles can share a color, and only one of them stands in the table.
-        checked = {tuple(render.css_color(roles[role]["final"]) for role in pair) for pair in listed}
-        for pair in filter(None, render.measurement(row, themes)[-1].split("; ")):
-            used = pair.partition(": ")[2].split(" on ")
-            assert not any(role.startswith("unknown") for role in used), (*where, pair)
-            assert tuple(render.css_color(roles[role]["final"]) for role in used) in checked, (*where, pair)
+        assert not list(unlisted(row, themes)), where
 
 
 ROUTES = {

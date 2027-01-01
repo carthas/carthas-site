@@ -1,6 +1,8 @@
 """Pin the build runtime and the packages. No install script ever runs."""
 
+import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tomllib
@@ -47,3 +49,19 @@ def compiler():
     if version != "Version " + PACKAGES["devDependencies"]["typescript"]:
         raise RuntimeError(f"Run npm ci: {version}")
     return BIN.absolute()
+
+
+def chrome():
+    """How to start the pinned Chrome, on a desk or on a clean runner. Any other build is refused."""
+    pin = TOOLS["chrome"]
+    testing = os.environ.get("TEST_CHROME")
+    name = "Google Chrome for Testing" if testing else "Google Chrome"
+    contents = Path(testing or "/Applications/Google Chrome.app") / "Contents"
+    framework = (
+        contents / f"Frameworks/{name} Framework.framework/Versions" / pin["version"] / f"{name} Framework"
+    )
+    with framework.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if digest != pin["testing-framework-sha256" if testing else "mac-framework-sha256"]:
+        raise RuntimeError(f"Unpinned Chrome: {framework}")
+    return {"channel": "chrome", "executable_path": contents / "MacOS" / name, "args": ["--disable-gpu"]}

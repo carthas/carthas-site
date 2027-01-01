@@ -1,27 +1,22 @@
 """The project and service parts in every state of their pages. The pages themselves come with later steps."""
 
-import asyncio
 import base64
 from itertools import product
 import re
 import subprocess
 from urllib.parse import urlsplit
 
-from playwright.async_api import async_playwright
 from playwright.sync_api import expect
 import pytest
 
 from checks import build, cases, components, inputs, policy
+from checks.layout import ENGINES, walk
 from checks.local import ORIGIN
-from render import measure_script
-from render_screens import layout, problems
-from typography import inspect
 
 CASES = cases.read()
 DECK = {(row["key"], row["plural"]): row["text"] for row in inputs.table("copy/en.csv")}
 SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
 SAMPLE = (inputs.DESIGN / "components/examples/app-screen.svg").read_bytes()
-WIDE = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em}"
 PHONE, DRAWING = 640, 960
 
 
@@ -120,71 +115,33 @@ def expected(name):
 
 
 # First in the file: the other tests keep one browser open until the file ends, and asyncio.run cannot start beside it.
-@pytest.mark.parametrize("name", ["chromium", "firefox", "webkit"])
-def test_AC_parts_layout(name, parts, tmp_path, chrome_options):
-    """AC-case-study-long-data-01 and AC-app-53, 55 and 66: the longest values fit at every width, in both
-    themes, with doubled and with widely spaced text. The columns and the drawing change where the rows say.
+@pytest.mark.parametrize("name", ENGINES)
+def test_AC_parts_layout(name, parts, chrome_options):
+    """AC-case-study-long-data-01 and AC-app-51, 53, 55, 66 and 141: the longest values fit at every width, in
+    both themes, with enlarged and widely spaced text. The columns and the drawing change where the rows say.
     """
-    probe = measure_script(tmp_path)
-    devices = [row for row in inputs.table("mockups/devices.csv") if row["platform"] == name]
-    narrow = int(devices[0]["width"])
-    found = []
 
-    async def walk(browser, theme, chosen):
-        page = await browser.new_page(color_scheme=theme, reduced_motion="reduce")
-        await page.route("**/*", serve(parts))
-        for case in chosen:
-            await page.goto(f"{ORIGIN}/{case}")
-            await page.evaluate("document.fonts.ready")
-            # About without a portrait shows a drawing alone.
-            words = (await page.locator("main").inner_text()).strip()
-            sizes = [(int(row["width"]), int(row["height"]), None) for row in devices]
-            sizes += [(narrow, 256, "html{font-size:200%}"), (narrow, 256, WIDE)]
-            for width, height, css in sizes:
-                await page.set_viewport_size({"width": width, "height": height})
-                extra = await page.add_style_tag(content=css) if css else None
-                where = case, theme, width, css
-                found.extend((*where, why) for why in problems(case, await layout(page, probe)))
-                cut = await page.evaluate(CUT)
-                found.extend((*where, "cut off", why) for why in cut)
-                if name == "chromium":
-                    try:
-                        await inspect(page, width, width == narrow and not css and bool(words))
-                    except ValueError as why:
-                        found.append((*where, str(why)))
-                if not css:
-                    for part in await page.evaluate(COLUMNS):
-                        beside = part["columns"] == part["most"] and part["columns"] > 1
-                        if beside != (width > PHONE):
-                            found.append((*where, part))
-                    for form in await page.evaluate(DRAWN):
-                        wide = width > DRAWING
-                        if form["form"] != ("wide" if wide else "tall") or form["smallest"] < 13:
-                            found.append((*where, form))
-                if extra:
-                    await extra.evaluate("e => e.remove()")
-        await page.close()
+    async def forms(page, width, css):
+        found = ["the words leave their picture frame"] * await page.evaluate(SPILLED)
+        if css:
+            return found
+        for part in await page.evaluate(COLUMNS):
+            beside = part["columns"] == part["most"] and part["columns"] > 1
+            if beside != (width > PHONE):
+                found.append(str(part))
+        for form in await page.evaluate(DRAWN):
+            if form["form"] != ("wide" if width > DRAWING else "tall") or form["smallest"] < 13:
+                found.append(str(form))
+        return found
 
-    async def run():
-        async with async_playwright() as play:
-            browser = await getattr(play, name).launch(**(chrome_options if name == "chromium" else {}))
-            names = list(CASES)
-            try:
-                await asyncio.gather(
-                    *(walk(browser, t, names[i::2]) for t, i in product(("light", "dark"), range(2)))
-                )
-            finally:
-                await browser.close()
-
-    asyncio.run(run())
-    assert not found
+    options = chrome_options if name == "chromium" else {}
+    pages = [(f"{ORIGIN}/{case}", case) for case in CASES]
+    assert not walk(name, options, pages, lambda theme: serve(parts), forms)
 
 
-# Words that leave the box of the part that holds them.
-CUT = """() => [...document.querySelectorAll('main :is(p, li, h2, h3, a, figcaption, .words, .frame)')]
-  .filter(e => e.offsetParent && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline' ||
-    e.matches('.frame') && e.querySelector('.words')?.getBoundingClientRect().height > e.getBoundingClientRect().height))
-  .map(e => e.className || e.tagName)"""
+SPILLED = """() => [...document.querySelectorAll('main .frame')].filter(e => e.offsetParent &&
+  (e.scrollWidth > e.clientWidth + 1 ||
+    e.querySelector('.words')?.getBoundingClientRect().height > e.getBoundingClientRect().height)).length"""
 COLUMNS = """() => [...document.querySelectorAll('.steps, .pictures, .pair-list li')].map(e => ({
   part: e.className || e.parentElement.className, most: e.children.length,
   columns: new Set([...e.children].map(child => Math.round(child.getBoundingClientRect().x))).size,

@@ -1,12 +1,35 @@
 """The hand-off's browser probes also invoke tsc by name."""
 
 import hashlib
+import json
 import os
 from pathlib import Path
+import platform
 
+import playwright
 import pytest
 
-from checks.toolchain import TOOLS, compiler
+from checks import build, inputs
+from checks.toolchain import TOOLS, chrome, compiler
+
+
+def pytest_report_header():
+    """AC-app-140: what this run measures with, so that two runs that differ can be compared."""
+    browsers = json.loads((Path(playwright.__file__).parent / "driver/package/browsers.json").read_text())
+    engines = {
+        b["name"]: f"{b['browserVersion']} ({b['revision']})"
+        for b in browsers["browsers"]
+        if b["name"] in ("firefox", "webkit")
+    }
+    content = hashlib.sha256()
+    for name, data in inputs.inputs():
+        content.update(f"{name} {hashlib.sha256(data).hexdigest()}\n".encode())
+    return [
+        f"image: {platform.platform()}, Node {TOOLS['node']}",
+        f"browsers: Chrome {TOOLS['chrome']['version']}, Firefox {engines['firefox']}, WebKit {engines['webkit']}",
+        f"font: {hashlib.sha256(build.FONT.read_bytes()).hexdigest()}",
+        f"inputs: {content.hexdigest()}",
+    ]
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -19,14 +42,4 @@ def pinned_compiler():
 @pytest.fixture(scope="session")
 def chrome_options():
     """AC-app-78: check the browser bytes on both local and clean hosted runners."""
-    pin = TOOLS["chrome"]
-    testing = os.environ.get("TEST_CHROME")
-    name = "Google Chrome for Testing" if testing else "Google Chrome"
-    contents = Path(testing or "/Applications/Google Chrome.app") / "Contents"
-    framework = (
-        contents / f"Frameworks/{name} Framework.framework/Versions" / pin["version"] / f"{name} Framework"
-    )
-    with framework.open("rb") as stream:
-        expected = pin["testing-framework-sha256" if testing else "mac-framework-sha256"]
-        assert hashlib.file_digest(stream, "sha256").hexdigest() == expected
-    return {"channel": "chrome", "executable_path": contents / "MacOS" / name, "args": ["--disable-gpu"]}
+    return chrome()
