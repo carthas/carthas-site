@@ -8,9 +8,11 @@ const responseHeaders: AstroIntegration = {
   name: "response-headers",
   hooks: {
     // The policy hashes the finished page, so it can only be written after every page exists.
-    "astro:build:done": ({ dir }) => {
+    "astro:build:done": ({ dir, pages }) => {
       const home = readFileSync(new URL("index.html", dir), "utf8");
-      writeFileSync(new URL("_headers", dir), headers(home));
+      const documents = pages.filter(page => page.pathname !== "404/").map(page =>
+        readFileSync(new URL(`${page.pathname}index.html`, dir), "utf8"));
+      writeFileSync(new URL("_headers", dir), headers(home, documents));
     },
   },
 };

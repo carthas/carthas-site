@@ -1,0 +1,83 @@
+---
+import Diagram from "../components/Diagram.astro";
+import EmailLink from "../components/EmailLink.astro";
+import Numbers from "../components/Numbers.astro";
+import PageHeading from "../components/PageHeading.astro";
+import PairList from "../components/PairList.astro";
+import PictureBox from "../components/PictureBox.astro";
+import PlainList from "../components/PlainList.astro";
+import PrimaryLink from "../components/PrimaryLink.astro";
+import ProjectLink from "../components/ProjectLink.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import StatusLabel from "../components/StatusLabel.astro";
+import TextBlock from "../components/TextBlock.astro";
+import TextLink from "../components/TextLink.astro";
+import profile from "../data/generated/profile.json" with { type: "json" };
+import type { Preview, Study } from "../projects.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  project: Study | Preview;
+  next?: { slug: string; name: string };
+  pictureRoot?: string;
+}
+const { project, next, pictureRoot = `/work/${project.slug}/` } = Astro.props;
+const study = "decisions" in project;
+const outcomes = ["result", "meaning"] as const;
+const screen = study ? "case-study" : "project-preview";
+---
+<div class="page-top">
+  <PageHeading screen={screen}>{words(`${screen}.title`, { title: project.title })}</PageHeading>
+  <TextBlock id={`${screen}.name`} variant="name">{words(`${screen}.name`, { project: project.name })}</TextBlock>
+  {study ? <>
+    <TextBlock id="case-study.ownership" variant="quiet">{project.ownership}</TextBlock>
+    <TextBlock id="case-study.availability" variant="quiet">{project.availability}</TextBlock>
+  </> : <StatusLabel variant="page" />}
+</div>
+{study && !!project.numbers?.length && <section class="wide-part"><Numbers project={project} /></section>}
+<section class="part reading-text">
+  <SectionHeading id={`${screen}.problem-heading`} variant="quiet">{words(`${screen}.problem-heading`)}</SectionHeading>
+  <TextBlock id={`${screen}.problem`} variant="paragraph">{project.problem_text}</TextBlock>
+</section>
+{study ? <>
+  <section class="part reading-text">
+    <SectionHeading id="case-study.limits-heading" variant="quiet">{words("case-study.limits-heading")}</SectionHeading>
+    <TextBlock id="case-study.limits" variant="paragraph">{project.limits}</TextBlock>
+  </section>
+  <section class="part wide-part">
+    <SectionHeading id="case-study.built-heading" variant="quiet">{words("case-study.built-heading")}</SectionHeading>
+    <Diagram project={project} />
+    {!!project.pictures?.length && <div class="pictures">{project.pictures.map(({ file, file_dark, alt, caption }) =>
+      <PictureBox id="case-study.pictures" words={words("case-study.pictures", { picture: alt })}
+        picture={{ day: pictureRoot + file, night: pictureRoot + file_dark }}
+        caption={words("case-study.pictures.caption", { caption })} />
+    )}</div>}
+    <PairList variant="decisions" pairs={project.decisions} />
+  </section>
+  {outcomes.map(key => <section class="part reading-text">
+    <SectionHeading id={`case-study.${key}-heading`} variant="quiet">{words(`case-study.${key}-heading`)}</SectionHeading>
+    <TextBlock id={`case-study.${key}`} variant="paragraph">{project[key]}</TextBlock>
+  </section>)}
+  <section class="part reading-text">
+    <SectionHeading id="case-study.stack-heading" variant="quiet">{words("case-study.stack-heading")}</SectionHeading>
+    <ul data-element="case-study.stack" class="tools" role="list">{project.stack.map(tool => <><li>{tool}</li>{" "}</>)}</ul>
+  </section>
+</> : <section class="part reading-text planned">
+  <SectionHeading id="project-preview.planned-heading" variant="quiet">{words("project-preview.planned-heading")}</SectionHeading>
+  <div>
+    <PlainList id="project-preview.planned" points={project.planned} />
+    <TextBlock id="project-preview.planned" variant="quiet">{project.planned_close}</TextBlock>
+  </div>
+</section>}
+{project.source_url && <div class="reading-text">
+  <TextLink id={`${screen}.source-link`} variant="action" href={project.source_url}>{words(`${screen}.source-link`)}</TextLink>
+</div>}
+{study && next && <div class="part center">
+  <span class="text-quiet">{words("case-study.next-case-study.lead")}</span>
+  <ProjectLink id="case-study.next-case-study" project={next} />
+</div>}
+<section class="part center close">
+  <SectionHeading id={`${screen}.closing-question`} variant="statement">{words(`${screen}.closing-question`)}</SectionHeading>
+  <PrimaryLink id={`${screen}.get-started`} />
+  {study && <EmailLink id="case-study.closing-email" variant="bar" email={profile.email} />}
+</section>

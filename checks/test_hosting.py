@@ -104,8 +104,8 @@ def test_AC_app_82_84_96_98(server):
     assert config["previews"] == {}
     assert config["assets"]["run_worker_first"] == ["/api/*", "!/*"]
     assert "routes" not in config and "route" not in config
-    expected = policy.approved_head()
     for name, screen in build.routes():
+        expected = policy.approved_head(screen)
         path = "/" + name.removesuffix("index.html") if screen != "not-found" else "/not-published/"
         for host, preview in HOSTS.items():
             status, h, body = edge.get(server, path, {"Host": host, "Sec-Fetch-Mode": "navigate"})

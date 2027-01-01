@@ -13,7 +13,7 @@ home,signed-out,no,The site has no accounts,,,,
 home,long-data,yes,"The longest approved words; or 200% zoom, or a window 320 pixels wide","Words wrap and the page grows downward. Nothing is cut off, nothing overlaps, and nothing scrolls sideways",everything the full state allows,kept: nothing can be typed on this page,full when the sizes return to normal
 home,missing-data,no,The build stops when a word or the still drawing is missing; a missing motion file is the partial state,,,,
 work,full,yes,The page is opened,"Each published project in its fixed order: name, problem, then one measured number or In planning","follow a project, a menu link or the email address",kept: nothing can be typed on this page,stays
-work,loading,no,"The words, the layout and the styles arrive in one response. Until then the browser keeps the page before on screen, so there is no half-drawn page. The stand-in font has matched sizes, and nothing moves when the real one arrives",,,,
+work,loading,no,"The words, layout and styles arrive together. The introduction holds eight lines at 320 pixels with 200% text, even while the font is on its way. Matched font metrics alone do not keep the same line breaks. Check the swap against AC-app-43",,,,
 work,empty,no,The build stops when no project is published,,,,
 work,partial,no,"Nothing on the page is loaded apart from its words except the font, and the matched stand-in font stays if that fails",,,,
 work,error,no,"An address with no page shows not-found. A fault at the host shows the host's own page, which this site does not draw",,,,

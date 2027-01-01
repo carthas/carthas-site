@@ -1,0 +1,17 @@
+---
+import PageHeading from "../components/PageHeading.astro";
+import ProjectRow from "../components/ProjectRow.astro";
+import TextBlock from "../components/TextBlock.astro";
+import type { Preview, Study } from "../projects.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  projects: readonly (Study | Preview)[];
+}
+const { projects } = Astro.props;
+---
+<div class="page-top">
+  <PageHeading screen="work">{words("work.title")}</PageHeading>
+  <TextBlock id="work.intro" variant="intro">{words("work.intro")}</TextBlock>
+</div>
+<ul class="projects" role="list">{projects.map(project => <ProjectRow project={project} />)}</ul>

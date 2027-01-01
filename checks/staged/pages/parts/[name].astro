@@ -1,14 +1,10 @@
 ---
-import Diagram from "../../../../site/components/Diagram.astro";
 import Drawing from "../../../../site/components/Drawing.astro";
-import Numbers from "../../../../site/components/Numbers.astro";
 import PairList from "../../../../site/components/PairList.astro";
 import PictureBox from "../../../../site/components/PictureBox.astro";
-import PlainList from "../../../../site/components/PlainList.astro";
-import ProjectRow from "../../../../site/components/ProjectRow.astro";
-import StatusLabel from "../../../../site/components/StatusLabel.astro";
 import Steps from "../../../../site/components/Steps.astro";
-import TextBlock from "../../../../site/components/TextBlock.astro";
+import Project from "../../../../site/layouts/Project.astro";
+import Work from "../../../../site/layouts/Work.astro";
 import { words } from "../../../../site/words.ts";
 import { input } from "../../input.ts";
 
@@ -16,26 +12,10 @@ export const partial = true;
 export function getStaticPaths() {
   return Object.entries(input.cases).map(([name, props]) => ({ params: { name }, props }));
 }
-const { screen, projects = [], project, portrait, questions = [] } = Astro.props;
+const { screen, projects = [], project, next, portrait, questions = [] } = Astro.props;
 ---
-{screen === "work" &&
-  <ul class="projects" role="list">{projects.map(project => <ProjectRow project={project} />)}</ul>}
-{screen === "project-preview" && project && <>
-  <StatusLabel variant="page" />
-  <PlainList id="project-preview.planned" points={project.planned ?? []} />
-  <TextBlock id="project-preview.planned" variant="quiet">{project.planned_close}</TextBlock>
-</>}
-{screen === "case-study" && project && <>
-  <Numbers project={project} />
-  <Diagram project={{ slug: project.slug, diagram_text: project.diagram_text ?? "" }} />
-  {project.pictures && <div class="pictures">{project.pictures.map(({ file, file_dark, alt, caption }) => <PictureBox
-    id="case-study.pictures"
-    words={words("case-study.pictures", { picture: alt })}
-    picture={{ day: `/example/${file}`, night: `/example/${file_dark}` }}
-    caption={words("case-study.pictures.caption", { caption })}
-  />)}</div>}
-  <PairList variant="decisions" pairs={project.decisions ?? []} />
-</>}
+{screen === "work" && <Work projects={projects} />}
+{project && <Project project={project} next={next} pictureRoot="/example/" />}
 {screen === "services" && <Steps />}
 {screen === "about" && (portrait
   ? <PictureBox
