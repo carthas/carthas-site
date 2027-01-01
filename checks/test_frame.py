@@ -1,25 +1,19 @@
 """The frame that every page shares. The rows come from the design tables, never from the site's code."""
 
-import asyncio
 import json
 from urllib.parse import urlsplit
 
-from playwright.async_api import async_playwright
 from playwright.sync_api import expect
 import pytest
 
 from checks import inputs
+from checks.layout import ENGINES, walk
 from checks.local import ORIGIN, address, serve
-from render import measure_script
-from render_screens import layout, problems
-from typography import inspect
 
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
 PARTS = ("skip-link", "brand", "menu-", "theme-switch", "title", "headline", "copyright", "footer-")
 ELEMENTS = {row["element"]: row for row in inputs.table("elements.csv")}
 SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
-ENGINES = ("chromium", "firefox", "webkit")
-WIDE = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em}"
 
 
 def frame(screen):
@@ -47,46 +41,11 @@ def page(engine):
 
 
 @pytest.mark.parametrize("name", ENGINES)
-def test_AC_app_53_55_66_layout(name, slots, tmp_path, chrome_options):
-    """AC-app-53, 55, 57 and 66: every page at every width in both themes, then with doubled and spaced text."""
-    probe = measure_script(tmp_path)
-    devices = [row for row in inputs.table("mockups/devices.csv") if row["platform"] == name]
-    narrow = int(devices[0]["width"])
-    found = []
-
-    async def walk(browser, theme):
-        page = await browser.new_page(color_scheme=theme, reduced_motion="reduce")
-        await page.route("**/*", serve)
-        for path, screen in slots.items():
-            sizes = [(int(row["width"]), int(row["height"]), None) for row in devices]
-            sizes += [(narrow, 256, "html{font-size:200%}"), (narrow, 256, WIDE)]
-            for width, height, css in sizes:
-                await page.set_viewport_size({"width": width, "height": height})
-                if css or width == narrow:
-                    await page.goto(address(path))
-                    await page.evaluate("document.fonts.ready")
-                if css:
-                    await page.add_style_tag(content=css)
-                box = await layout(page, probe)
-                where = path.as_posix(), theme, width, css
-                found.extend((*where, why) for why in problems(screen, box))
-                if name == "chromium":
-                    try:
-                        await inspect(page, width, not css and width == narrow)
-                    except ValueError as why:
-                        found.append((*where, str(why)))
-        await page.close()
-
-    async def run():
-        async with async_playwright() as play:
-            browser = await getattr(play, name).launch(**(chrome_options if name == "chromium" else {}))
-            try:
-                await asyncio.gather(walk(browser, "light"), walk(browser, "dark"))
-            finally:
-                await browser.close()
-
-    asyncio.run(run())
-    assert not found
+def test_AC_app_53_55_66_layout(name, slots, chrome_options):
+    """AC-app-51, 53, 55, 57, 66 and 141: every built page, with all that its owner has added, at every width."""
+    options = chrome_options if name == "chromium" else {}
+    pages = [(address(path), screen) for path, screen in slots.items()]
+    assert not walk(name, options, pages, lambda theme: serve)
 
 
 def test_AC_app_46_48_62_words_and_order(page, slots):

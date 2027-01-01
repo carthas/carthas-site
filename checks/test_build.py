@@ -3,6 +3,7 @@
 from itertools import combinations
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tomllib
@@ -11,7 +12,7 @@ from xml.etree import ElementTree
 import pytest
 
 from checks import build, inputs, sources
-from checks.toolchain import BIN, PACKAGES, TOOLS
+from checks.toolchain import BIN, PACKAGES, TOOLS, chrome
 
 
 def test_AC_app_78_packages():
@@ -143,3 +144,31 @@ def test_AC_app_01_and_79_literals():
 def test_AC_app_78_79_templates():
     result = subprocess.run(["node", "--test", "checks/templates.test.ts"], capture_output=True, text=True)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_AC_app_79_drawing_rights(staged):
+    """Each drawing inside a page is, byte for byte, a file whose source and license assets.csv gives."""
+
+    def shapes(markup):
+        return re.findall(r"<svg\b[^>]*>(.*?)</svg>", markup, re.S)
+
+    owned = {
+        shape
+        for row in inputs.table("assets.csv")
+        if row["file"].endswith(".svg")
+        for shape in shapes((inputs.DESIGN / row["file"]).read_text())
+    }
+    drawn = {path: shapes(path.read_text()) for root in (build.DIST, staged) for path in root.rglob("*.html")}
+    assert all(drawn[build.DIST / path] for path, _ in build.routes())
+    assert not {path.as_posix() for path, found in drawn.items() if not owned.issuperset(found)}
+
+
+def test_AC_app_140_other_browser(monkeypatch, tmp_path):
+    """A Chrome of the pinned version with other bytes stops the run instead of measuring."""
+    name, version = "Google Chrome for Testing", TOOLS["chrome"]["version"]
+    folder = tmp_path / f"Contents/Frameworks/{name} Framework.framework/Versions" / version
+    folder.mkdir(parents=True)
+    (folder / f"{name} Framework").write_bytes(b"another build")
+    monkeypatch.setenv("TEST_CHROME", str(tmp_path))
+    with pytest.raises(RuntimeError, match="Unpinned Chrome"):
+        chrome()

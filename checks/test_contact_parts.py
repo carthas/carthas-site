@@ -3,24 +3,19 @@
 The expected elements, words and order come from the design tables and shared samples, never from the site's code.
 """
 
-import asyncio
 import re
 from urllib.parse import parse_qsl, urlsplit
 
-from playwright.async_api import async_playwright
 from playwright.sync_api import expect
 import pytest
 
 from checks import components, inputs
+from checks.layout import ENGINES, walk
 from checks.local import ORIGIN
-from render import measure_script
-from render_screens import layout, problems
-from typography import inspect
 
 DECK = {(row["key"], row["plural"]): row["text"] for row in inputs.table("copy/en.csv")}
 ELEMENTS = {row["element"]: row for row in inputs.table("elements.csv")}
 SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
-ENGINES = ("chromium", "firefox", "webkit")
 PANELS = components.panels()
 REFUSALS = components.refusals()
 
@@ -43,7 +38,6 @@ SHOWN = {
     "offline-no-script": FORM,
     "offline-wrong-field": FORM | {"offline", "name-problem", "email-problem", "message-problem"},
 }
-WIDE = "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em}"
 FONT = "fonts/space-grotesk-latin-wght.woff2"
 
 
@@ -117,66 +111,28 @@ SIZES = """() => {
 
 
 @pytest.mark.parametrize("name", ENGINES)
-def test_AC_app_53_55_66_layout(name, parts, tmp_path, chrome_options):
-    """AC-app-53, 55, and 66: every state fits every width, doubled text and wide spacing, in one place."""
-    probe = measure_script(tmp_path)
-    devices = [row for row in inputs.table("mockups/devices.csv") if row["platform"] == name]
-    sizes = [(int(row["width"]), int(row["height"]), "") for row in devices]
-    narrow = sizes[0][0]
-    # At the largest text and at the smallest window, the page scrolls and the messages keep a readable part.
-    sizes += [(narrow, 256, "html{font-size:200%}"), (narrow, 256, WIDE)]
-    found = []
+def test_AC_app_53_55_66_layout(name, parts, chrome_options):
+    """AC-app-51, 53, 55, 66 and 141: every state fits every width and enlarged text, in one place."""
+    pages = [(f"{ORIGIN}/panels/{state}/", "contact") for state in PANELS]
+    pages += [(f"{ORIGIN}/refusals/{reason}/", "contact-failed") for reason in REFUSALS]
 
-    paths = [f"panels/{state}" for state in PANELS] + [f"refusals/{reason}" for reason in REFUSALS]
+    async def panel(page, width, css):
+        if "/panels/" not in page.url:
+            return []
+        box = await page.evaluate(SIZES)
+        found = []
+        if box["place"] != box["other"]:
+            found.append(f"the looks differ in place or height: {box['place']}, {box['other']}")
+        # At the largest text and at the smallest window, the page scrolls and the messages keep a readable part.
+        cramped = (box["list"] or 110) < 110
+        if cramped or box["cut"] or (page.url.endswith("/long-data/") and not box["scrolls"]):
+            found.append(f"the chat leaves its frame: {box}")
+        if box["chat"] and box["chat"][2] > box["chat"][1] + 1:
+            found.append(f"the last line leaves the chat: {box}")
+        return found
 
-    async def walk(browser, theme, paths):
-        context = await browser.new_context(color_scheme=theme, reduced_motion="reduce")
-        await context.route("**/*", answer(parts, theme))
-        page = await context.new_page()
-        for path in paths:
-            screen = "contact" if path.startswith("panels") else "contact-failed"
-            for width, height, css in sizes:
-                await page.set_viewport_size({"width": width, "height": height})
-                if css or width == narrow:
-                    await page.goto(f"{ORIGIN}/{path}/")
-                    await page.evaluate("document.fonts.ready")
-                if css:
-                    await page.add_style_tag(content=css)
-                where = path, theme, width, css
-                found.extend((*where, why) for why in problems(screen, await layout(page, probe)))
-                if name == "chromium":
-                    try:
-                        await inspect(page, width, not css and width == narrow)
-                    except ValueError as why:
-                        found.append((*where, str(why)))
-                if screen != "contact":
-                    continue
-                box = await page.evaluate(SIZES)
-                if box["place"] != box["other"]:
-                    found.append((*where, "the looks differ in place or height", box["place"], box["other"]))
-                if (
-                    (box["list"] or 110) < 110
-                    or box["cut"]
-                    or (path.endswith("long-data") and not box["scrolls"])
-                ):
-                    found.append((*where, "the chat leaves its frame", box))
-                if box["chat"] and box["chat"][2] > box["chat"][1] + 1:
-                    found.append((*where, "the last line leaves the chat", box))
-        await context.close()
-
-    async def run():
-        async with async_playwright() as play:
-            browser = await getattr(play, name).launch(**(chrome_options if name == "chromium" else {}))
-            try:
-                walks = [
-                    walk(browser, theme, paths[half::2]) for theme in ("light", "dark") for half in range(2)
-                ]
-                await asyncio.gather(*walks)
-            finally:
-                await browser.close()
-
-    asyncio.run(run())
-    assert not found
+    options = chrome_options if name == "chromium" else {}
+    assert not walk(name, options, pages, lambda theme: answer(parts, theme), panel)
 
 
 def test_every_contact_state_is_covered():
