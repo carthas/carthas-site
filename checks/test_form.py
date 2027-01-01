@@ -86,8 +86,15 @@ def running(root):
 
 
 @pytest.fixture(scope="module")
-def service(tmp_path_factory):
-    with running(tmp_path_factory.mktemp("form")) as service:
+def service(tmp_path_factory, engine):
+    # The three browsers together exceed one Worker's daily allowance of 50 accepted messages.
+    with running(tmp_path_factory.mktemp(engine.browser_type.name)) as service:
+        yield service
+
+
+@pytest.fixture(scope="module")
+def api(tmp_path_factory):
+    with running(tmp_path_factory.mktemp("api")) as service:
         yield service
 
 
@@ -272,7 +279,8 @@ def test_AC_contact_offline_not_sent_03(engine, service):
         lambda route: route.fulfill(status=204),
         lambda route: route.fulfill(status=200, content_type="text/html", body=html),
         lambda route: route.fulfill(status=503, content_type="text/html", body="<title>Worker error</title>"),
-        lambda route: route.fulfill(status=303, headers={"Location": "/contact/sent/"}),
+        # WebKit needs a real redirect; Playwright cannot fulfill a 303 there.
+        lambda route: route.continue_(url=f"{service.origin}/test/redirect"),
         lambda route: route.abort("internetdisconnected"),
         lambda route: None,
     ]
@@ -392,29 +400,29 @@ def test_AC_UC_06_main_address(engine, service):
                 element(page, "contact.send").click()
 
 
-def test_api_boundary(service):
+def test_api_boundary(api):
     """AC-app-98: every answer of the API has no cookie and is never stored, and only the site's own form is read."""
-    service.mail("accepts")
-    form = service.post(GOOD)
+    api.mail("accepts")
+    form = api.post(GOOD)
     answers = {
-        "GET": (303, service.call("GET", "/api/contact")),
-        "HEAD": (303, service.call("HEAD", "/api/contact")),
-        "PUT": (405, service.call("PUT", "/api/contact")),
-        "other": (404, service.call("GET", "/api/other")),
-        "below": (404, service.call("POST", "/api/contact/")),
+        "GET": (303, api.call("GET", "/api/contact")),
+        "HEAD": (303, api.call("HEAD", "/api/contact")),
+        "PUT": (405, api.call("PUT", "/api/contact")),
+        "other": (404, api.call("GET", "/api/other")),
+        "below": (404, api.call("POST", "/api/contact/")),
         "sent": (303, form),
         "cross-site": (
             403,
-            service.post(GOOD, {"Sec-Fetch-Site": "cross-site", "Origin": "https://example.com"}),
+            api.post(GOOD, {"Sec-Fetch-Site": "cross-site", "Origin": "https://example.com"}),
         ),
-        "sibling": (403, service.post(GOOD, {"Sec-Fetch-Site": "same-site"})),
-        "no browser": (403, service.post(GOOD, {"Sec-Fetch-Site": ""})),
-        "null origin": (403, service.post(GOOD, {"Sec-Fetch-Site": "", "Origin": "null"})),
-        "old browser": (303, service.post(GOOD, {"Sec-Fetch-Site": "", "Origin": service.origin})),
-        "preview": (403, service.post(GOOD, {"Host": "0a1b2c3d-carthas-site.example.workers.dev"})),
-        "www": (403, service.post(GOOD, {"Host": "www.carthas.com"})),
-        "its own host": (303, service.post(GOOD, {"Host": "carthas.com"})),
-        "json": (503, service.call("POST", "/api/contact", "{}", {"Sec-Fetch-Site": "same-origin"})),
+        "sibling": (403, api.post(GOOD, {"Sec-Fetch-Site": "same-site"})),
+        "no browser": (403, api.post(GOOD, {"Sec-Fetch-Site": ""})),
+        "null origin": (403, api.post(GOOD, {"Sec-Fetch-Site": "", "Origin": "null"})),
+        "old browser": (303, api.post(GOOD, {"Sec-Fetch-Site": "", "Origin": api.origin})),
+        "preview": (403, api.post(GOOD, {"Host": "0a1b2c3d-carthas-site.example.workers.dev"})),
+        "www": (403, api.post(GOOD, {"Host": "www.carthas.com"})),
+        "its own host": (303, api.post(GOOD, {"Host": "carthas.com"})),
+        "json": (503, api.call("POST", "/api/contact", "{}", {"Sec-Fetch-Site": "same-origin"})),
     }
     for name, (expected, (status, headers, body)) in answers.items():
         assert status == expected, name
@@ -423,14 +431,14 @@ def test_api_boundary(service):
         assert not body or name == "json", name
     assert answers["GET"][1][1]["location"] == "/contact/" and form[1]["location"] == "/contact/sent/"
     assert answers["PUT"][1][1]["allow"] == "GET, HEAD, POST"
-    assert service.received()["inbox"] == [LETTER] * 3
+    assert api.received()["inbox"] == [LETTER] * 3
 
 
-def test_refused_page_policy(service):
+def test_refused_page_policy(api):
     """AC-app-36 and 38: the refused page runs under its own policy, which allows only its compiled blocks."""
-    service.mail("refuses")
+    api.mail("refuses")
     for fields, expected in ((GOOD, 503), (GOOD | {"name": "<script>alert(1)</script>", "email": ""}, 422)):
-        status, headers, body = service.post(fields)
+        status, headers, body = api.post(fields)
         assert status == expected
         policy.validate(body, headers["content-security-policy"], policy.approved_head("contact-failed"))
         assert headers["content-type"] == "text/html; charset=utf-8"
@@ -464,31 +472,31 @@ class Fields(HTMLParser):
         self.area = False
 
 
-def test_more_than_the_service_reads(service):
+def test_more_than_the_service_reads(api):
     """design/contact/form.md, step 1: a body over 20 KB sends no mail, and the words within it come back."""
-    service.mail("accepts")
+    api.mail("accepts")
     # With the trap last, the cut falls in its header and the parser loses even the name and email.
     long = "é" * 10_125
-    status, _, body = service.post(GOOD | {"message": long})
+    status, _, body = api.post(GOOD | {"message": long})
     assert status == 422
     found = Fields(body.decode()).found
-    contact = service.call("GET", "/contact/")[2]
+    contact = api.call("GET", "/contact/")[2]
     assert tuple(Fields(contact.decode()).found) == tuple(found) == FORM_ORDER
     assert (found["name"], found["email"]) == (GOOD["name"], GOOD["email"])
     words = found["message"].removeprefix("\n")
     assert 9_500 < len(words) < len(long) and long.startswith(words)
     # A short message with bytes after the form is not a message that this service has read whole.
-    assert service.post(GOOD, tail=b"x" * 20 * 1024)[0] == 503
-    assert service.received()["inbox"] == []
+    assert api.post(GOOD, tail=b"x" * 20 * 1024)[0] == 503
+    assert api.received()["inbox"] == []
 
 
 @pytest.fixture(scope="module")
-def returned(service):
+def returned(api):
     """The form of the refused page for every order of up to three hostile pieces, from the running service."""
-    service.mail("refuses")
+    api.mail("refuses")
     forms = []
     for text in components.TYPED:
-        status, _, body = service.post(
+        status, _, body = api.post(
             {"name": text.replace("\n", " "), "email": text.replace("\n", " "), "message": text}
         )
         assert status == 422, repr(text)
@@ -513,9 +521,9 @@ def test_AC_app_69_words_return(engine, returned):
         assert row == [line, line.strip(" \n"), text, parts], repr(text)
 
 
-def test_AC_app_01_mail_kinds(service):
+def test_AC_app_01_mail_kinds(api):
     """AC-app-01: every kind of mail in the deck passes the local mail service to the one address, words unchanged."""
-    service.mail("accepts")
+    api.mail("accepts")
     mails = {}
     for row in ROWS:
         if row["key"].startswith("mail."):
@@ -527,7 +535,7 @@ def test_AC_app_01_mail_kinds(service):
         subject = parts.pop("subject")
         for text in parts.values():
             mail = {"subject": subject, "text": text} | ({"reply": GOOD["email"]} if kind == "form" else {})
-            assert service.call("POST", "/test/mail", json.dumps(mail))[0] == 200
+            assert api.call("POST", "/test/mail", json.dumps(mail))[0] == 200
             letter = {"from": HELLO, "to": OWNER, "subject": subject, "text": text}
             sent.append(letter | ({"replyTo": GOOD["email"]} if kind == "form" else {}))
-    assert service.received()["inbox"] == sent
+    assert api.received()["inbox"] == sent

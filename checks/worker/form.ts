@@ -30,6 +30,8 @@ export default {
         control = await request.json<Control>();
         [inbox, posts] = [[], 0];
         return new Response();
+      case "/test/redirect":
+        return Response.redirect(new URL("/contact/sent/", request.url).href, 303);
       case "/test/inbox":
         return Response.json({ inbox, posts });
       case "/test/mail":
