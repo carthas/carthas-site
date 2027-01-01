@@ -24,8 +24,9 @@ export class Outside extends DurableObject<Env> {
   restoration() {
     return this.inventory.restoration();
   }
-  restored(outcome: Restoration["outcome"]) {
-    this.inventory.restored(outcome);
+  async restored(outcome: Restoration["outcome"], paired: string[]) {
+    this.inventory.restored(outcome, paired);
+    await this.alarm();
   }
   async challenge() {
     const token = challenge(this.ctx.storage.kv, Date.now());

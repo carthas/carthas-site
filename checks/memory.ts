@@ -49,7 +49,7 @@ export async function restart(kv: Memory, outside: Memory, now: number, calling 
       decisions: async (ids) => (calling(), inventory.decisions(ids)),
       revoked: async (phone) => (calling(), current(outside, `revoked/${phone}`, now) !== undefined),
       restoration: async () => (calling(), inventory.restoration()),
-      restored: async (outcome) => (calling(), inventory.restored(outcome)),
+      restored: async (...outcome) => (calling(), inventory.restored(...outcome)),
     },
     now,
   );

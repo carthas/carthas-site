@@ -89,13 +89,16 @@ if (process.argv[2] === "approvals") {
   process.exit();
 }
 
-// Rule 2: after a restore, whichever step it stopped at, deleted chats stay
-// deleted, unpaired phones stay out, the owner's switch stays as it is now, and
-// the outcome says the store went back only if it did.
+// Rule 2: after any restores, whichever step they stopped at, deleted chats stay
+// deleted, a phone that was unpaired or that a restore dropped stays out, the
+// owner's switch stays as it is now, and the outcome says the store went back only
+// if it did. The owner can delete a chat that a restore dropped.
+type Copy = { kv: Memory; chats: string[]; emptied: string[]; paired: string[] };
 type World = {
   kv: Memory;
   outside: Memory;
-  copy?: { kv: Memory; chats: string[]; emptied: string[] };
+  copies: Copy[];
+  paired: string[];
   chats: string[];
   begun: string[];
   gone: string[];
@@ -105,14 +108,15 @@ type World = {
   restores: number;
 };
 const stops = ["sync", "list", "answer", "store", "none"] as const;
-async function goBack(w: World, stop: (typeof stops)[number]) {
+async function goBack(w: World, copy: Copy, stop: (typeof stops)[number]) {
   const history = `restore-${++w.restores}`,
     inventory = new Inventory(w.outside);
   const dies = (step: string) => {
     if (step === stop) throw Error("stopped");
   };
   let went = false;
-  const restoration = { history, time: 0, at: 0, open: w.kv.get<boolean>("open") };
+  const phones = w.paired.map((id) => ({ id, name: id }));
+  const restoration = { history, time: 0, at: 0, open: w.kv.get<boolean>("open"), phones };
   await leave(
     { kv: w.kv, sync: async () => dies("sync") },
     {
@@ -125,7 +129,7 @@ async function goBack(w: World, stop: (typeof stops)[number]) {
     restoration,
     async () => {
       dies("store");
-      w.kv = w.copy!.kv.copy();
+      w.kv = copy.kv.copy();
       went = true;
     },
   ).catch((error) => assert.equal(error.message, "stopped"));
@@ -148,13 +152,16 @@ async function goBack(w: World, stop: (typeof stops)[number]) {
     assert.deepEqual([...list.rows].sort(), [...w.outside.rows].sort());
   }
   if (told) {
-    const back = w.copy!.chats.filter(
-      (id) => w.gone.includes(id) || (w.emptied.includes(id) && !w.copy!.emptied.includes(id)),
+    const back = copy.chats.filter(
+      (id) => w.gone.includes(id) || (w.emptied.includes(id) && !copy.emptied.includes(id)),
     );
     const kept = went ? back.length : 0;
     assert.deepEqual(new Inventory(w.outside).restoration()!.outcome, { went, kept }, "wrong outcome");
   }
-  if (went) w.chats = w.copy!.chats.filter((id) => !w.gone.includes(id));
+  if (!went) return;
+  w.chats = copy.chats.filter((id) => !w.gone.includes(id));
+  w.out = [...w.out, ...w.paired.filter((phone) => !copy.paired.includes(phone))];
+  w.paired = copy.paired.filter((phone) => !w.out.includes(phone));
 }
 function look(w: World) {
   const store = new Store(w.kv, 0, "look");
@@ -164,30 +171,35 @@ function look(w: World) {
     assert.equal(!!store.state(id), here, `${id} came back or went missing`);
     assert.equal(words > 0, here && !w.emptied.includes(id), `words of ${id}`);
   }
-  for (const phone of ["p", "q"]) assert.equal(store.phone(phone), !w.out.includes(phone), `phone ${phone}`);
+  for (const phone of ["p", "q"])
+    assert.equal(store.phone(phone), w.paired.includes(phone), `phone ${phone}`);
+  const listed = new Inventory(w.outside).unpaired(0).map(({ id }) => id);
+  assert.deepEqual(listed.sort(), [...w.out].sort(), "the list of phones that are out");
   assert.equal(w.kv.get("open"), w.open, "the owner's switch moved");
 }
 function options(w: World) {
-  const ops = ["copy", w.open ? "off" : "on"];
+  const ops = [w.open ? "off" : "on"];
+  if (w.copies.length < 2) ops.push("copy");
   for (const id of ["a", "b"])
     if (!w.begun.includes(id)) {
       if (w.open !== false) ops.push(`begin ${id}`);
     } else if (w.chats.includes(id)) {
       ops.push(`owner-deletes ${id}`);
       if (!w.emptied.includes(id)) ops.push(`visitor-deletes ${id}`);
-    }
-  if (!w.out.includes("p")) ops.push("unpair p");
-  if (w.copy) ops.push(...stops.map((stop) => `restore ${stop}`));
+    } else if (!w.gone.includes(id)) ops.push(`owner-deletes ${id}`);
+  if (w.paired.includes("p")) ops.push("unpair p");
+  if (![...w.paired, ...w.out].includes("q")) ops.push("pair q");
+  w.copies.forEach((_, which) => ops.push(...stops.map((stop) => `restore ${stop} ${which}`)));
   return ops;
 }
 async function act(w: World, op: string): Promise<World> {
-  const [name, id] = op.split(" ");
+  const [name, id, which] = op.split(" ");
   const next: World = { ...w, kv: w.kv.copy(), outside: w.outside.copy() };
   // One name for each action, so that two orders with one result count as one situation.
   const store = new Store(next.kv, 0, op);
   switch (name) {
     case "copy":
-      next.copy = { kv: w.kv, chats: w.chats, emptied: w.emptied };
+      next.copies = [...w.copies, { kv: w.kv, chats: w.chats, emptied: w.emptied, paired: w.paired }];
       break;
     case "on":
     case "off":
@@ -207,27 +219,36 @@ async function act(w: World, op: string): Promise<World> {
       break;
     }
     case "owner-deletes":
-    case "visitor-deletes":
-      assert.equal(store.erase(id, op, name === "owner-deletes").kind, "done");
+    case "visitor-deletes": {
+      const { survivor } = new Inventory(w.outside).decisions([id]).rows[0];
+      assert.equal(store.erase(id, op, name === "owner-deletes", survivor).kind, "done");
       if (name === "owner-deletes") {
         next.gone = [...w.gone, id];
         next.chats = w.chats.filter((chat) => chat !== id);
       } else next.emptied = [...w.emptied, id];
       break;
+    }
+    case "pair":
+      next.kv.put(`phone/${id}`, { name: id, pairedAt: 0 });
+      next.paired = [...w.paired, id];
+      break;
     case "unpair":
       store.revoke(id);
       next.out = [...w.out, id];
+      next.paired = w.paired.filter((phone) => phone !== id);
       break;
     case "restore":
-      await goBack(next, id as (typeof stops)[number]);
+      await goBack(next, w.copies[Number(which)], id as (typeof stops)[number]);
   }
   if (name !== "restore") commit(store, new Inventory(next.outside));
   look(next);
   return next;
 }
 const base = initial();
-for (const phone of ["p", "q"]) base.kv.put(`phone/${phone}`, { name: phone, pairedAt: 0 });
-let front: World[] = [{ ...base, chats: [], begun: [], gone: [], emptied: [], out: [], restores: 0 }];
+base.kv.put("phone/p", { name: "p", pairedAt: 0 });
+base.kv.delete("phone/q");
+const none = { copies: [], chats: [], begun: [], gone: [], emptied: [], out: [], restores: 0 };
+let front: World[] = [{ ...base, ...none, paired: ["p"] }];
 let steps = 0,
   restored = 0;
 for (let depth = 1; depth <= 6; ++depth) {
@@ -239,12 +260,22 @@ for (let depth = 1; depth <= 6; ++depth) {
         ++steps;
         if (op.startsWith("restore")) ++restored;
         if (depth < 6)
-          next.set(JSON.stringify([...child.kv.rows, child.outside.rows, child.copy?.kv].map(plain)), child);
+          next.set(
+            JSON.stringify(
+              [...child.kv.rows, child.outside.rows, ...child.copies.map(({ kv }) => kv)].map(plain),
+            ),
+            child,
+          );
       } catch (error) {
         console.error(
           `Counterexample at action ${depth}:`,
           op,
-          JSON.stringify({ ...w, kv: 0, outside: 0, copy: w.copy?.chats }),
+          JSON.stringify({
+            ...w,
+            kv: 0,
+            outside: 0,
+            copies: w.copies.map(({ chats, paired }) => [chats, paired]),
+          }),
         );
         throw error;
       }

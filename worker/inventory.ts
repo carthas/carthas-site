@@ -16,7 +16,7 @@ export type Change =
   | { action: "ownership"; id: string; ownership: Ownership }
   | { action: "erase"; deletion: Deletion }
   | { action: "revoke"; phone: string; name: string; at: number; proof?: string };
-type Revocation = { name: string; at: number; proof?: string; empty?: number };
+type Revocation = { name: string; at: number; proof?: string; empty?: number; dropped?: boolean };
 export type Head = { history: string; revision: number; operation: string };
 // The outcome of the latest restore. It has none until the chat store has reconciled.
 export type Restoration = {
@@ -24,6 +24,8 @@ export type Restoration = {
   time: number;
   at: number;
   open?: boolean;
+  /** The phones paired just before it, until the outcome says which of them it dropped. */
+  phones?: { id: string; name: string }[];
   outcome?: { went: boolean; kept: number };
 };
 export type Pending = { base: Head; operation: string; change: Change };
@@ -84,8 +86,15 @@ export class Inventory {
   restoration() {
     return this.kv.get<Restoration>("restoration");
   }
-  restored(outcome: Restoration["outcome"]) {
-    this.kv.put("restoration", { ...this.restoration()!, outcome });
+  // A dropped phone counts as unpaired. Otherwise a second restore, to a moment
+  // the first one discarded, would let it in again and nobody could prevent that.
+  restored(outcome: Restoration["outcome"], paired: string[]) {
+    const { phones = [], ...restoration } = this.restoration()!;
+    const { at } = restoration;
+    for (const { id, name } of phones)
+      if (!paired.includes(id))
+        expiring(this.kv, `revoked/${id}`, { name, at, dropped: true } satisfies Revocation, at + 60 * day);
+    this.kv.put("restoration", { ...restoration, outcome });
   }
   decisions(ids: string[]): Report {
     if (ids.length > 100) throw Error("Oversized decision page");
@@ -145,7 +154,8 @@ export class Inventory {
         name: value.name,
         at: value.at,
         empty: value.empty,
-        itself: !value.proof,
+        dropped: value.dropped,
+        itself: !value.proof && !value.dropped,
       }))
       .sort((a, b) => b.at - a.at);
   }

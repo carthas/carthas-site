@@ -32,7 +32,7 @@ export class TestOutside extends Outside {
   }
 }
 // Kept outside the object, as Cloudflare's copies are, so it outlives a restart.
-let image: [string, unknown][] = [];
+let images: { at: number; rows: [string, unknown][] }[] = [];
 export class TestChat extends Chat {
   private stuck = false;
   private paused = false;
@@ -61,7 +61,7 @@ export class TestChat extends Chat {
   snapshot() {
     // Old enough that the 30 days are the limit, not the store's own start.
     this.ctx.storage.kv.put("started", Date.now() - 40 * day);
-    image = [...this.ctx.storage.kv.list()];
+    images.push({ at: Date.now(), rows: [...this.ctx.storage.kv.list()] });
   }
   /** Moves the earliest moment past every copy. */
   young() {
@@ -83,14 +83,15 @@ export class TestChat extends Chat {
     while ((expire(kv, Date.now() + 61 * day) ?? Infinity) <= Date.now() + 61 * day) continue;
   }
   // AC-app-104: the service's own restore runs, restart included. Only the
-  // copy that comes back is this earlier image, not one Cloudflare kept.
-  protected async rewind() {
+  // copy that comes back is an earlier image, not one Cloudflare kept.
+  protected async rewind(time: number) {
     const { kv } = this.ctx.storage;
+    const rows = images.filter(({ at }) => at <= time).at(-1)?.rows ?? [];
     return async () => {
       if (this.stuck) return;
       this.ctx.storage.transactionSync(() => {
         for (const [key] of [...kv.list()]) kv.delete(key);
-        for (const [key, value] of image) kv.put(key, value);
+        for (const [key, value] of rows) kv.put(key, value);
       });
       await this.ctx.storage.sync();
     };

@@ -13,7 +13,16 @@ import { alarmTime, current, day, expire, expiring, fingerprint, minute, random 
 import { consistent, type Deletion } from "./inventory.ts";
 import { identify, issueTicket, traffic, type Ticket } from "./sender.ts";
 import { Outside } from "./outside.ts";
-import { challenge, issue, pair, site, validProof, type Phone, type PairRequest } from "./pairing.ts";
+import {
+  challenge,
+  issue,
+  pair,
+  site,
+  validProof,
+  type Link,
+  type Phone,
+  type PairRequest,
+} from "./pairing.ts";
 import { leave, recover } from "./recovery.ts";
 import { active, denied, done, eligible, Store, type Job, type RecordState } from "./rules.ts";
 import { page, type SearchState } from "./search.ts";
@@ -524,9 +533,13 @@ export class Chat extends DurableObject<Env> {
     await this.schedule();
   }
   private async eraseForOwner(store: Store, id: string, call: string) {
-    if (store.state(id)) return this.transact(store, () => store.erase(id, call, true));
+    const survivor = store.state(id) ? null : await this.dropped(id);
+    if (store.state(id) || survivor) return this.transact(store, () => store.erase(id, call, true, survivor));
     const receipt = await this.outside.ownerReceipt(id);
     return receipt === undefined ? denied(call, "deleted") : done(call, receipt);
+  }
+  private async dropped(id: string) {
+    return (await this.outside.decisions([id])).rows[0].survivor;
   }
   private disconnect(phone: string) {
     for (const ws of this.sockets) {
@@ -566,9 +579,10 @@ export class Chat extends DurableObject<Env> {
       const store = this.store();
       const receipt = random(),
         proof = await fingerprint(receipt);
+      const link = current<Link>(this.kv, "pair-link", store.now);
       const changed = await this.transact(store, () => store.revoke(phone, proof));
       this.disconnect(phone);
-      return changed ? { receipt } : undefined;
+      return changed ? { receipt, unlinked: !!link && !link.receipt } : undefined;
     });
   }
   phones() {
@@ -588,7 +602,11 @@ export class Chat extends DurableObject<Env> {
     return this.ctx.blockConcurrencyWhile(async () => {
       const store = this.store(),
         chat = store.state(id)?.chat;
-      if (!chat) return { deleted: (await this.outside.ownerReceipt(id)) !== undefined };
+      if (!chat)
+        return {
+          deleted: (await this.outside.ownerReceipt(id)) !== undefined,
+          dropped: !!(await this.dropped(id)),
+        };
       if (chat.messages_kept === "deleted") return { chat, messages: [], more: false };
       const page = store.load({ kind: "load-messages", call: "show", conversation: id, before });
       return { chat, ...page };
@@ -636,7 +654,8 @@ export class Chat extends DurableObject<Env> {
       const at = Date.now();
       if (time < this.earliest || time > at) throw Error("Restore window");
       const goBack = await this.rewind(time);
-      const restoration = { history, time, at, open: this.kv.get<boolean>("open") };
+      const phones = this.phones().map(({ id, name }) => ({ id, name }));
+      const restoration = { history, time, at, open: this.kv.get<boolean>("open"), phones };
       await leave(this.ctx.storage, this.outside, restoration, goBack);
       this.ctx.abort();
     });

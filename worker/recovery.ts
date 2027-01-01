@@ -8,7 +8,7 @@ interface Authority {
   decisions(ids: string[]): Promise<Report>;
   revoked(id: string): Promise<boolean>;
   restoration(): Promise<Restoration | undefined>;
-  restored(outcome: Restoration["outcome"]): Promise<void>;
+  restored(outcome: Restoration["outcome"], paired: string[]): Promise<void>;
 }
 
 // The mark is on disk before the outside list changes, and the list changes
@@ -76,7 +76,8 @@ export async function recover(
   const restoration = await authority.restoration();
   // An image that still holds the mark never went back.
   const went = kv.get("restoring") !== remote.history;
-  await authority.restored({ went, kept: kv.get<number>(counted) ?? 0 });
+  const paired = [...kv.list({ prefix: "phone/" })].map(([key]) => key.slice("phone/".length));
+  await authority.restored({ went, kept: kv.get<number>(counted) ?? 0 }, paired);
   storage.transactionSync(() => {
     for (const key of ["pending", "restoring", counted]) kv.delete(key);
     // The owner's switch belongs to today, not to the moment that came back.

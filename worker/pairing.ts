@@ -15,7 +15,7 @@ export type Phone = {
 };
 export type PairRequest = Phone & { code: string; challenge: string; signature: string };
 type Receipt = { phone: string; history: string; last: number };
-type Link = { hash: string; expires: number; binding?: string; receipt?: Receipt };
+export type Link = { hash: string; expires: number; binding?: string; receipt?: Receipt };
 const ten = 10 * minute;
 
 function decode(text: string, size: number) {

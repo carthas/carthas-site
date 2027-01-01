@@ -16,6 +16,7 @@ SCENARIOS = {
     "AC-app-125-126": ("command.ts", "phones"),
     "last-phone-of-a-joined-chat": ("command.ts", "waiting"),
     "AC-app-104": ("command.ts", "restore"),
+    "AC-app-104-twice": ("command.ts", "twice"),
     "chats-site-copies": ("command.ts", "manage"),
     "long-chat": ("command.ts", "pages"),
     "AC-app-129-every-order": ("owner.ts", "approvals"),

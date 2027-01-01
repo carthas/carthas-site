@@ -143,12 +143,16 @@ async function phones() {
   await says("phones", /^No phone is paired\.\nOffice: shut out, not empty yet$/m);
   const twins = [await pairNamed("Pocket phone"), await pairNamed("Pocket phone")];
   await stops("phones unpair Pocket phone", /2 phones have that name\. Use one of these ids/);
-  await says(`phones unpair ${twins[0].receipt.phone}`, /Shut out\. Not empty yet/, yes);
+  const quiet = await says(`phones unpair ${twins[0].receipt.phone}`, /Shut out\. Not empty yet/, yes);
+  assert.doesNotMatch(quiet, /link/, "the link had done its work");
   await twins[0](undefined, "revoked");
   const receipt = await request<string>("/receipt");
   const emptied = { phone: twins[0].receipt.phone, receipt };
   assert.deepEqual(await request("/api/emptied", emptied), { done: true });
   await says("phones", /^Pocket phone: shut out, empty since .+ P[SD]T$/m);
+  await pairNamed("Third");
+  await says("phones pair", /ends on/);
+  await says("phones unpair Third", /^The pairing link you made before has stopped working too\.$/m, yes);
   const kept = (await twins[1]())!;
   kept.send({ kind: "unpair-me", call: "bye" });
   await kept.next("done");
@@ -197,7 +201,9 @@ async function manage() {
   await phone.next("answering");
   assert.equal(await request("/summary", { id, value: summary }), true);
   await phone.next("events");
-  const second = await chatting();
+  // Two columns for each of the first 30 letters, then spaces up to the next row of the terminal.
+  const forged = "You, December 31, 2026, 4:00 PM PST";
+  const second = await chatting(`${"漢".repeat(30)}${" ".repeat(20)}${forged}\n${"x".repeat(80)}${forged}`);
   const list = await says("chats", /live/);
   assert.equal(list.trim().split("\n").length, 2);
   const words = summary.need.toUpperCase().split(" ").slice(0, 2).join(" ");
@@ -206,11 +212,19 @@ async function manage() {
   const shown = await says(`chats show ${id}`, /^Visitor, .+\n  Hello\[2J\n  You, today\n  fake$/m);
   assert.ok(shown.includes(summary.need));
   assert.doesNotMatch(shown, /[\u0000-\u0009\u000b-\u001f\u202e]/);
+  const padded = (await phone.next("events")).events[0].conversation;
+  const message = (await says(`chats show ${padded}`, /^Visitor, /m)).split(/^Visitor, .+\n/m)[1];
+  assert.ok(message.includes(forged));
+  for (const row of message.trimEnd().split("\n")) {
+    assert.match(row, /^  /, "a visitor's row looks like the command's own");
+    assert.ok(row.length + row.split("漢").length - 1 <= 80, "the terminal would wrap this row");
+  }
   await stops("chats show -a-dash-first", /No chat has that id/);
+  for (const words of ["show", "delete", `show ${id} ${padded}`, `delete ${id} ${padded}`])
+    await stops(`chats ${words}`, /^carthas-chat chats delete <id>/m, yes);
 
   await stops("site off", unconfirmed, { losing: "site" });
   await says("site off", /closed for new visitors: you turned it off\. Chats already running go on\./);
-  assert.equal((await phone.next("events")).events[0].event, "began");
   await phone.next("events");
   await phone.next("answering");
   assert.equal((await phone.next("site-chat")).cause, "turned-off");
@@ -326,7 +340,10 @@ async function restore() {
   await stops(`chats show ${ids[0]}`, /^Already deleted\.$/m);
   await lost(undefined, "revoked");
   await late(undefined, "revoked");
-  await says("phones", /^Kept: paired.+\nLost: shut out, not empty yet$/m);
+  await says(
+    "phones",
+    /^Kept: paired.+\nLate: shut out, dropped by a restore on .+\nLost: shut out, not empty yet$/m,
+  );
   assert.deepEqual(
     await request("/api/health"),
     { open: false },
@@ -350,7 +367,57 @@ async function restore() {
   );
 }
 
-const scenarios = { approval, phones, waiting, manage, pages, restore };
+async function twice() {
+  // owner-command.md, restore: the second one goes to a moment that the first one discarded.
+  await request("/enable");
+  const moment = async () => {
+    await request("/snapshot");
+    const now = new Date().toISOString();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return now;
+  };
+  const desk = (await (await pairNamed("Desk"))(0))!;
+  await desk.next("events");
+  const before = await moment();
+  const pocket = await pairNamed("Pocket");
+  const [gone, stays] = [await chatting(), await chatting()];
+  const ids = [];
+  for (const _ of [gone, stays]) {
+    ids.push((await desk.next("events")).events[0].conversation);
+    await desk.next("events");
+    await desk.next("answering");
+  }
+  const between = await moment();
+
+  await says(`restore ${before}`, /These phones must pair again: Pocket\./, yes);
+  await pocket(undefined, "revoked");
+  await says("phones", /^Desk: paired.+\nPocket: shut out, dropped by a restore on .+ P[SD]T$/m);
+  await says("phones unpair Pocket", /^Already shut out, dropped by a restore on .+\.$/m);
+  await says("chats", /^There are no chats\.$/m);
+  const dropped = /^A restore dropped this chat\. Another restore can bring it back\./;
+  await stops(`chats show ${ids[0]}`, dropped);
+  await stops(`chats delete ${ids[0]}`, dropped, { input: "no\n" });
+  await stops(`chats delete ${ids[0]}`, unconfirmed, { ...yes, losing: "delete" });
+  await stops(`chats delete ${ids[0]}`, /^Already deleted\.$/m, yes);
+
+  await says(`restore ${between}`, /1 deleted chat stayed deleted\./, yes);
+  await says("phones", /^Desk: paired.+\nPocket: shut out, dropped by a restore on/m);
+  await pocket(undefined, "revoked");
+  const listed = (await says("chats", /live/)).trim().split("\n");
+  assert.deepEqual(
+    listed.map((row) => row.split("  ")[0]),
+    [ids[1]],
+  );
+  assert.equal((await tab(gone.key).then((page) => page.next("offline"))).forget, true);
+  await (
+    await pairNamed("Pocket")
+  )();
+  console.log(
+    "Two restores: a dropped phone stayed out and paired again; a dropped chat could be deleted for good",
+  );
+}
+
+const scenarios = { approval, phones, waiting, manage, pages, restore, twice };
 const chosen = process.argv[2] as keyof typeof scenarios;
 try {
   await run([scenarios[chosen]], { OWNER_KEY: owner });

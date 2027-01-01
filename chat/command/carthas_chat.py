@@ -10,6 +10,7 @@ from datetime import datetime
 from http.client import HTTPException
 import json
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -23,6 +24,7 @@ FOLDER = Path.home() / "Library/Application Support/carthas-chat"
 HELPER, KEY = FOLDER / "carthas-chat", FOLDER / "key"
 NOT_CONFIRMED = "Not confirmed. Run it again; that does no harm."
 NOTHING = "Nothing was done."
+DROPPED = "A restore dropped this chat. Another restore can bring it back."
 USAGE = """\
 carthas-chat phones                 list the paired phones
 carthas-chat phones pair            make a link that pairs one phone within 10 minutes
@@ -158,6 +160,8 @@ def number(count, one, more=False):
 
 
 def emptiness(phone):
+    if phone.get("dropped"):
+        return f"dropped by a restore on {moment(phone['at'])}"
     if phone["itself"]:
         return f"unpaired on the phone itself on {moment(phone['at'])}"
     return f"empty since {moment(phone['empty'])}" if phone.get("empty") else "not empty yet"
@@ -224,9 +228,12 @@ def unpair(run, wanted):
             " until another phone answers or leaves."
         )
     confirm(f"Unpair {name}?")
-    if not run.call("unpair", phone=found[0]["id"])["out"]:
+    answer = run.call("unpair", phone=found[0]["id"])
+    if not answer["out"]:
         raise Stop(NOT_CONFIRMED)
     print("Shut out. Not empty yet: run `carthas-chat phones` later.")
+    if answer.get("unlinked"):
+        print("The pairing link you made before has stopped working too.")
 
 
 def who(chat):
@@ -264,18 +271,44 @@ def chats(run, words):
         print("No summary has these words." if words else "There are no chats.")
 
 
+def cells(letter):
+    """The most columns a terminal may give it."""
+    wide = unicodedata.east_asian_width(letter) in "WFA" or unicodedata.category(letter) == "So"
+    return 2 if wide else 1
+
+
+def indented(text):
+    """Every row after the first starts with two spaces, also where the terminal would wrap it.
+    A visitor could otherwise fill one row and write the next one as if the command had printed it."""
+    room = max(shutil.get_terminal_size().columns - 2, 2)
+    rows = []
+    for row in text.split("\n"):
+        rows.append("")
+        used = 0
+        for letter in row:
+            if used + cells(letter) > room:
+                kept, _, word = rows[-1].rpartition(" ")
+                if not kept.strip():
+                    kept, word = rows[-1], ""
+                rows[-1:] = [kept, word]
+                used = sum(map(cells, word))
+            rows[-1] += letter
+            used += cells(letter)
+    return "\n  ".join(rows)
+
+
 def describe(chat):
-    print(f"{who(chat)}, {chat['status']}, began {moment(chat['began_at'])}")
+    print(indented(f"{who(chat)}, {chat['status']}, began {moment(chat['began_at'])}"))
     if not (summary := chat.get("summary")):
         print("No summary.")
         return
-    print(f"Need: {line(summary['need'])}")
+    print(indented(f"Need: {line(summary['need'])}"))
     print(f"Kind: {summary['kind']}")
     for name in ("email", "phone"):
         if name in summary:
-            print(f"{name.capitalize()}: {line(summary[name])}")
+            print(indented(f"{name.capitalize()}: {line(summary[name])}"))
     for fact in summary["facts"]:
-        print(f"{fact['label'].capitalize()}: {line(fact['value'])}")
+        print(indented(f"{fact['label'].capitalize()}: {line(fact['value'])}"))
     if summary["unknown"]:
         print(f"Still open: {', '.join(summary['unknown'])}")
     print(f"Written: {moment(summary['written_at'])}")
@@ -288,6 +321,8 @@ def describe(chat):
 def find(page):
     if "chat" in page:
         return page["chat"]
+    if page["dropped"]:
+        raise Stop(f"{DROPPED} `carthas-chat chats delete` rules that out.")
     raise Stop("Already deleted." if page["deleted"] else f"No chat has that id. {NOTHING}")
 
 
@@ -302,17 +337,20 @@ def show(run, chat_id):
     for page in reversed(pages):
         for message in reversed(page["messages"]):
             print(f"\n{WRITERS[message['by']]}, {moment(message['at'])}")
-            # Indented, so that no message can pass for the next one.
-            print("\n".join(f"  {row}" for row in plain(message["text"]).split("\n")))
+            print(f"  {indented(plain(message['text']))}")
 
 
 def delete(run, chat_id):
-    chat = find(run.call("chat", id=chat_id))
-    describe(chat)
+    page = run.call("chat", id=chat_id)
+    if page.get("dropped"):
+        print(DROPPED)
+    else:
+        describe(find(page))
     confirm("Delete this chat and its summary?")
     if not run.call("delete", id=chat_id)["deleted"]:
         raise Stop("Already gone.")
-    print("Deleted." + (" The visitor sees offline." if chat["status"] == "live" else ""))
+    live = "chat" in page and page["chat"]["status"] == "live"
+    print("Deleted." + (" The visitor sees offline." if live else ""))
     print("Home storage removes its copy at the next fetch. Delete a summary you got by mail yourself.")
 
 
@@ -423,6 +461,8 @@ def plan(words, mac):
             return lambda run: show(run, chat_id), "show a chat"
         case ["chats", "delete", chat_id]:
             return lambda run: delete(run, chat_id), "delete a chat"
+        case ["chats", "show" | "delete", *_]:
+            raise Stop(USAGE)
         case ["chats", *_]:
             return lambda run: chats(run, " ".join(words[1:])), "list the chats"
         case ["site", "on" | "off" as to]:

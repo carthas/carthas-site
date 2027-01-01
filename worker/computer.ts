@@ -27,7 +27,7 @@ export async function computer(body: Body, env: Env): Promise<object | null | un
       if (!id(body.phone)) return;
       // The receipt goes to the phone in its last alert, never to the Mac.
       const changed = await chat.unpair(body.phone);
-      return { out: !!changed || (await outside.revoked(body.phone)) };
+      return { out: !!changed || (await outside.revoked(body.phone)), unlinked: changed?.unlinked };
     }
     case "chats":
       return chat.chats(before);
