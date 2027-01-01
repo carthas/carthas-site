@@ -42,6 +42,8 @@ In the default `fetch` of `worker/index.ts`, keep static navigation on assets, u
 
 The form opens with the domain switch above, and a post to any address before that gets 405 from the file server. The package binds Cloudflare's `send_email` as `MAIL`. The Worker sends nothing until it also has the secret `OWNER_ADDRESS`, so without it every form answers that sending is offline. Previews get neither. Cloudflare delivers only to a confirmed destination address of the account, and refuses any other.
 
+**Before adding or removing the secret:** Both commands change the newest uploaded version. After a rollback that is not the active one, so undo the rollback or release a correction first. A rollback to a version that still has the secret starts the mail again.
+
 1. Confirm the owner's address under **Email Routing → Destination addresses** in the account. The owner follows the link that arrives there.
 2. Store that address as the Worker secret `OWNER_ADDRESS`, never in this repository, a log or a Preview. A secret makes a new Worker version, and the release job replaces only a version tagged with its commit. So after the first deployment run `wrangler versions secret put OWNER_ADDRESS --tag main-COMMIT` with the active version's tag, then deploy that version at 100%. Later releases keep the secret. A rollback to a version from before it stops the mail.
 3. Send one message through the live form. Check that it arrives, and that a reply goes to the address in the form.

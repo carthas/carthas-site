@@ -22,6 +22,7 @@ ROWS = list(inputs.table("copy/en.csv"))
 DECK = {(row["key"], row["plural"]): row["text"] for row in ROWS}
 OWNER = "owner@example.com"
 HELLO = tomllib.loads((inputs.DESIGN / "copy/profile.toml").read_text())["email"]
+FORM_ORDER = ("website", "name", "email", "message")
 GOOD = {"name": "Sam Example", "email": "sam@example.com", "message": 'Two people.\nOn laptops, "& <b>%name%'}
 LETTER = {
     "from": HELLO,
@@ -63,9 +64,10 @@ class Service:
 
     def post(self, fields, headers=None, *, tail=b""):
         """What a browser without scripts posts: each line break as two characters."""
+        values = {"website": ""} | fields
         parts = [
-            f'--edge\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'
-            for name, value in ({"website": ""} | fields).items()
+            f'--edge\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{values[name]}\r\n'
+            for name in FORM_ORDER
         ]
         body = "".join(parts).replace("\r\n", "\n").replace("\n", "\r\n").encode() + b"--edge--\r\n" + tail
         native = {"Content-Type": "multipart/form-data; boundary=edge", "Sec-Fetch-Site": "same-origin"}
@@ -437,7 +439,7 @@ def test_refused_page_policy(service):
 
 
 class Fields(HTMLParser):
-    """The words in the fields of a refused page."""
+    """The fields in submission order on Contact or a refused page."""
 
     def __init__(self, page):
         super().__init__()
@@ -465,13 +467,16 @@ class Fields(HTMLParser):
 def test_more_than_the_service_reads(service):
     """design/contact/form.md, step 1: a body over 20 KB sends no mail, and the words within it come back."""
     service.mail("accepts")
-    long = "é" * 15_000
+    # With the trap last, the cut falls in its header and the parser loses even the name and email.
+    long = "é" * 10_125
     status, _, body = service.post(GOOD | {"message": long})
     assert status == 422
     found = Fields(body.decode()).found
+    contact = service.call("GET", "/contact/")[2]
+    assert tuple(Fields(contact.decode()).found) == tuple(found) == FORM_ORDER
     assert (found["name"], found["email"]) == (GOOD["name"], GOOD["email"])
     words = found["message"].removeprefix("\n")
-    assert 9_500 < len(words) < 10_240 and long.startswith(words)
+    assert 9_500 < len(words) < len(long) and long.startswith(words)
     # A short message with bytes after the form is not a message that this service has read whole.
     assert service.post(GOOD, tail=b"x" * 20 * 1024)[0] == 503
     assert service.received()["inbox"] == []

@@ -5,6 +5,9 @@ compatibility_date = "2026-12-17"
 workers_dev = true
 send_metrics = false
 
+[observability]
+enabled = false
+
 # Sends nothing until the Worker also has the secret OWNER_ADDRESS, which Previews never get.
 [[send_email]]
 name = "MAIL"

@@ -48,10 +48,10 @@ const about = [...(offline ? ["contact.offline"] : []), "contact.prompts"];
   <form class="form" method="post" action={link("/api/contact")} enctype="multipart/form-data" inert={look !== "form"}>
     {offline && <NoticeLine id="contact.offline" />}
     <TextBlock id="contact.prompts" variant="note" describes>{words("contact.prompts")}</TextBlock>
+    <UnseenField screen="contact" />
     {fields.map(field => <TextField
       id={`contact.${field}`} value={values[field]} problem={problems.includes(field)} hints={field === "message" ? about : []}
     />)}
-    <UnseenField screen="contact" />
     <div class="send-row">
       <SendButton id="contact.send" loading={sending} />
       {failed && <NoticeLine id="contact.send-problem" />}

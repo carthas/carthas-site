@@ -558,7 +558,7 @@ class Page:
         data = self.f.get("form", {})
         if self.state == "offline-filled":
             data = fixture("message")
-        out = ""
+        out = f'<input {self.tag("trap")} class="unseen-field" tabindex="-1" aria-hidden="true" autocomplete="off">'
         for key in ("name", "email", "message"):
             bad = ""
             note = ""
@@ -583,10 +583,7 @@ class Page:
             else:
                 box = f'<input {self.tag(key)} type="{"email" if key=="email" else "text"}" value="{value}" {bad}>'
             out += f'<div class="text-field"><label for="{self.p}.{key}">{say(self.p+"."+key)}</label>{note}{box}</div>'
-        return (
-            out
-            + f'<input {self.tag("trap")} class="unseen-field" tabindex="-1" aria-hidden="true" autocomplete="off">'
-        )
+        return out
 
     def contact(self):
         s = self.state

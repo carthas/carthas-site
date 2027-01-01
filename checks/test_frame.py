@@ -11,7 +11,7 @@ from checks.layout import ENGINES, walk
 from checks.local import ORIGIN, address, serve
 
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
-FORM = ("name", "email", "message", "trap")
+FORM = ("trap", "name", "email", "message")
 # Suffixes after the heading, in reading order. Repeat an id for each instance, including each link.
 CONTENT = {
     "contact": ("lead", "prompts", *FORM, "send", "reply-promise", "email-address", "spoken"),

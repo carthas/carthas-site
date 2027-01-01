@@ -241,7 +241,7 @@ def test_AC_app_100_probe_separation(bundle, server, tmp_path):
     package.configure(root, True)
     assert len(parse_qs(baseline.message())[b"message"][0]) == 3900
     config = json.loads((root / "wrangler.json").read_bytes())
-    assert "observability" not in config
+    assert config["observability"]["enabled"] is False
     logs = config["previews"]["observability"]
     assert config["assets"]["run_worker_first"] == ["/api/*"]
     assert logs["enabled"] and logs["head_sampling_rate"] == 1 and logs["logs"]["invocation_logs"]

@@ -12,7 +12,7 @@ The form posts to `/api/contact` with and without scripts. One TypeScript progra
 | 6 | Refused or slower than 5 seconds: Message not sent, saying that sending is offline, with every word and Send again (status 503) |
 
 Yes, the program can answer with the visitor's words still filled in: measured, a 3,900-character message came back whole. The code itself needs 0.05 ms of processor time for that; with the local tool's own work it is about 3 ms. The words are escaped, so markup stays plain text.
-The form posts as `multipart/form-data`, in which a letter outside English takes two or three bytes instead of up to nine. So the longest allowed message always fits in 20 KB. Of a longer body the program returns the words that it read, and the browser's Back still has all of them.
+The form posts as `multipart/form-data`, in which a letter outside English takes two or three bytes instead of up to nine. So the longest allowed message always fits in 20 KB. Both forms put the hidden field first so a cut inside a long message leaves the other fields readable. The program returns the words it could read. If the cut breaks the closing line of the form, the fields can come back empty. The browser's Back still has the original words.
 A browser from before 2023 with scripts off may not say where the form comes from. It gets that 403 as an empty page. Back returns its words, and the address below the form still works.
 The form keeps no copy. The mail is the only one, and a mail that is not accepted is a message that the visitor is told about.
 
