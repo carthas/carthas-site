@@ -1,6 +1,7 @@
 // AC-app-107/125: the control plane belongs only to the local test entrypoint.
 import { Chat, Outside, route, type Env } from "../../worker/store.ts";
 import { eligible, Store } from "../../worker/rules.ts";
+import { prepaid } from "../provider.ts";
 import type { Mail } from "../../worker/mail.ts";
 import { day, expire, fingerprint, minute, random } from "../../worker/keys.ts";
 import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
@@ -53,13 +54,8 @@ export class TestOutside extends Outside {
       alarm: await this.ctx.storage.getAlarm(),
     };
   }
-  enable(balance = 1_600_000_000) {
-    return this.approve({
-      credit: 1_600_000_000,
-      balance,
-      paid: 2_000_000_000,
-      verifiedUntil: Date.now() + day,
-    });
+  enable(balance = prepaid.balance) {
+    return this.approve({ ...prepaid, balance, verifiedUntil: Date.now() + day });
   }
   held() {
     return this.ctx.storage.kv.get<number>("held") ?? 0;

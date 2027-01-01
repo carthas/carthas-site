@@ -5,7 +5,7 @@ import { mock, test } from "node:test";
 import { catalog } from "../worker/agent/provider.ts";
 import steering from "../worker/agent/steering.json" with { type: "json" };
 import references from "../worker/agent/references.json" with { type: "json" };
-import { broken, describe, examine, pace, type Mode } from "./agent-paid.ts";
+import { broken, ceilings, describe, examine, pace, type Mode } from "./agent-paid.ts";
 import { catalogBody, completion } from "./provider.ts";
 
 type Body = { max_tokens: number; messages: { role: string; content: string }[] };
@@ -44,6 +44,10 @@ async function trial(mode: Mode, change: (seen: Seen) => Response | string | und
     stub.mock.restore();
   }
 }
+
+test("AC-app-134: the three separately approved test amounts do not grow with workspace funding", () => {
+  assert.deepEqual(ceilings, { receipt: 10_000_000, references: 250_000_000, steering: 250_000_000 });
+});
 
 test("AC-app-122/136: the written references pass, with every time, cost and difference in the report", async () => {
   const report = await trial("references");

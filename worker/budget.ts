@@ -5,9 +5,7 @@ import type { Availability } from "./rules.ts";
 // the confirmed tariff before it may use these list-price upper bounds.
 export const answerCost = 2_918_400,
   summaryCost = 3_686_400;
-const maxFunded = 1_600_000_000,
-  gross = 2_000_000_000,
-  daily = 400_000_000;
+const daily = 400_000_000;
 const pacific = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Los_Angeles",
   year: "numeric",
@@ -26,6 +24,18 @@ type PendingCost = { chat: string; amount: number; provision: boolean; at: numbe
 // including when the sequence passes from 9 to 10.
 const holdKey = (id: number) => `hold/${serial(id)}`;
 const amount = (n: number) => Number.isSafeInteger(n) && n >= 0;
+function validFunding(f: Funding) {
+  return (
+    [f.paid, f.credit, f.balance, f.verifiedUntil].every(amount) &&
+    f.balance <= f.credit &&
+    f.credit <= f.paid
+  );
+}
+function periodLimit(period: string, credit: number, start: boolean) {
+  if (!period.startsWith("month/")) return daily;
+  // Round the finish reserve up without multiplying a large integer credit past safe precision.
+  return start ? credit - Math.ceil(credit / 10) : credit;
+}
 export const localDay = (now: number) => pacific.format(now);
 // Pacific midnight can be 23 or 25 hours away. Both offsets are whole hours.
 export function pacificMidnight(now: number) {
@@ -149,18 +159,7 @@ export class Ledger {
   }
   private funding() {
     const f = this.kv.get<Funding>("funding");
-    if (
-      !f ||
-      !amount(f.paid) ||
-      !amount(f.credit) ||
-      !amount(f.balance) ||
-      f.paid > gross ||
-      f.credit > f.paid ||
-      !amount(f.verifiedUntil) ||
-      this.now >= f.verifiedUntil ||
-      this.kv.get("stopped")
-    )
-      return;
+    if (!f || !validFunding(f) || this.now >= f.verifiedUntil || this.kv.get("stopped")) return;
     return f;
   }
   // Only fresh evidence from the owner's side ends a stop: never time, a probe
@@ -169,14 +168,7 @@ export class Ledger {
     this.kv.put("stopped", why);
   }
   approve(f: Funding) {
-    if (
-      ![f.paid, f.credit, f.balance, f.verifiedUntil].every(amount) ||
-      f.paid > gross ||
-      f.credit > Math.min(f.paid, maxFunded) ||
-      f.balance > f.credit ||
-      f.verifiedUntil <= this.now ||
-      f.verifiedUntil > this.now + 31 * day
-    )
+    if (!validFunding(f) || f.verifiedUntil <= this.now || f.verifiedUntil > this.now + 31 * day)
       return false;
     this.kv.put("funding", f);
     this.kv.delete("stopped");
@@ -189,9 +181,9 @@ export class Ledger {
     if (!f || cost > f.balance) return;
     let until: number | undefined;
     for (const key of windows(this.now)) {
-      const tenths = key.startsWith("month/") ? Math.min(f.credit, maxFunded) * 9 : daily * 10;
-      if ((this.periodTotal(key) + cost) * 10 <= tenths) continue;
-      if (cost * 10 > tenths) return;
+      const limit = periodLimit(key, f.credit, true);
+      if (this.periodTotal(key) + cost <= limit) continue;
+      if (cost > limit) return;
       until = Math.max(until ?? 0, periodEnd(key));
     }
     return until;
@@ -200,16 +192,9 @@ export class Ledger {
     const f = this.funding();
     if (!f) return "trouble";
     const held = this.total("held");
-    const cap = Math.min(f.credit, maxFunded);
     if (cost + held > f.balance) return "limit";
     for (const key of windows(this.now)) {
-      const used = this.periodTotal(key) + held;
-      const month = key.startsWith("month/");
-      if (
-        used + cost > (month ? cap : daily) ||
-        (month && start && (used * 10 >= cap * 9 || (used + cost) * 10 > cap * 9))
-      )
-        return "limit";
+      if (this.periodTotal(key) + held + cost > periodLimit(key, f.credit, start)) return "limit";
     }
     return "ready";
   }

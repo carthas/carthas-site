@@ -142,6 +142,8 @@ The [nightly job](chat/backup.md) runs separately on home storage. The Worker ex
 
 `checks/test_store.py` runs the agent's checks with a stand-in for the provider. `checks/agent-live.ts` uses the local Worker and its sockets. `checks/agent-order.ts` runs every order of events through six steps on the real agent, rules and ledger; give it the name of a planted fault to see it fail. None of them costs money.
 
+Use a dedicated prepaid OpenCode Console workspace for this site. The owner can set it up in their own browser and keep its service account key in Secrets. Verify the payment, budget, remaining credit and disabled automatic recharge. The monthly limit is the approved funded credit, not a fixed price or the gross payment. Keep its last tenth for existing chats. A higher workspace balance does not increase the approved test limits. Ask separately before any new payment or increased spend.
+
 The chat may open only after the paid checks pass with a key of its own. They read it from the environment variable `AGENT_KEY`; let a secret manager set it, and never type it on a command line:
 
 ```sh

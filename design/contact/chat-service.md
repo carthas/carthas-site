@@ -51,8 +51,8 @@ Every answer under `/api/` carries `Cache-Control: no-store` and sets no cookie.
 | Answers of the AI agent in one chat | 40 a day | Offline for that visitor until tomorrow |
 | Money for one chat across its life | $0.05 | No more AI in that chat; the form stays |
 | Money for one sender a day | $0.10 | Offline for that sender until tomorrow |
-| Money in one day | $0.40, never more than one fifth of $2 | Offline until tomorrow |
-| Money in one month | $2 maximum including payment costs. At most $1.60 for inference, less if necessary. Keep its final tenth for finishes only | At $1.44 of $1.60 no new chats; at the hard stop no more AI until the 1st. Phones still work |
+| Money in one day | $0.40 | Offline until tomorrow |
+| Money in one month | Approved prepaid credit, limited by the remaining balance. Keep the final tenth of the credit for finishes only | No new chat may use the final tenth. At the hard limit stop AI until both calendars and the verified balance allow it. Phones still work |
 | Form messages from one sender | 5 an hour | The native failure page offers email. With scripts on, keep the form and show the failure in place |
 | Form messages in all | 50 a day | The same |
 | Wrong pairing codes from one sender | 5 in 10 minutes | Wait 10 minutes. Counted for each sender, so nobody can lock the owner out |

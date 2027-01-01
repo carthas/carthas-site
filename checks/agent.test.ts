@@ -20,16 +20,11 @@ import { compose } from "../worker/mail.ts";
 import { eligible, Store } from "../worker/rules.ts";
 import { words } from "../site/words.ts";
 import { commit, initial, Memory } from "./memory.ts";
-import { catalogBody, completion } from "./provider.ts";
+import { catalogBody, completion, prepaid } from "./provider.ts";
 import { summary as stored, visitor } from "./store-fixture.ts";
 
 const heldBack = words("contact.messages.held-back");
-const funding = () => ({
-  paid: 2_000_000_000,
-  credit: 1_600_000_000,
-  balance: 1_600_000_000,
-  verifiedUntil: Date.now() + day,
-});
+const funding = () => ({ ...prepaid, verifiedUntil: Date.now() + day });
 function account() {
   const kv = new Memory();
   const ledger = () => new Ledger(kv, Date.now());
@@ -441,7 +436,7 @@ test("AC-app-123/138: transient trouble gets one more funded request, and an unk
   const lost = await once([status(503), says("ASK\nWhat do you use today?")]);
   assert.equal(shown(lost), "What do you use today?");
   assert.equal(lost.held(), 2_918_400 + 3_686_400);
-  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, 1_600_000_000 - 196_800);
+  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, prepaid.balance - 196_800);
   const twice = await once([status(500)]);
   assert.equal(twice.outcome.kind, "failed");
   assert.equal(twice.sent.length, 2);
@@ -755,9 +750,9 @@ test("AC-app-128: chat mail carries a start without words, checked fields only, 
 test("AC-app-134/138: approval needs sound evidence, and a spent day names when chat returns", () => {
   const { kv, ledger } = account();
   for (const bad of [
-    { paid: 2_000_000_001 },
-    { credit: 1_600_000_001 },
-    { balance: 1_600_000_001 },
+    { paid: Number.MAX_SAFE_INTEGER + 1 },
+    { credit: prepaid.paid + 1 },
+    { balance: prepaid.credit + 1 },
     { verifiedUntil: Date.now() - 1 },
     { verifiedUntil: Date.now() + 32 * day },
     { balance: 0.5 },

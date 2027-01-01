@@ -9,6 +9,7 @@ import { Ledger, type Attempt } from "../worker/budget.ts";
 import { challenge, issue, pair, site, type PairRequest } from "../worker/pairing.ts";
 import { bytes, encode, fingerprint } from "../worker/keys.ts";
 import { commit, initial, Memory, restart } from "./memory.ts";
+import { prepaid } from "./provider.ts";
 import { reply, visitor, summary } from "./store-fixture.ts";
 
 const now = summary.written_at;
@@ -492,12 +493,7 @@ test("AC-app-112/125/126: pairing receipt bound to link, keys, installation, req
 // AC-app-134: the launch table prices 8,192 input tokens and 384 or 1,024 output tokens.
 const answerCost = 2_918_400,
   summaryCost = 3_686_400;
-const funds = {
-  credit: 1_600_000_000,
-  balance: 1_600_000_000,
-  paid: 2_000_000_000,
-  verifiedUntil: now + 90 * day,
-};
+const funds = { ...prepaid, verifiedUntil: now + 90 * day };
 const attempt: Attempt = {
   id: 1,
   chat: "chat",
@@ -616,7 +612,7 @@ test("AC-app-108/123/134: one-use holds across UTC and Pacific windows, deletion
       ledger = new Ledger(kv, t);
     const initial = { ...attempt, identifiedAt: t };
     assert.equal(ledger.reserve(initial), false);
-    kv.put("funding", { ...funds, paid: funds.paid + 1 });
+    kv.put("funding", { ...funds, paid: funds.credit - 1 });
     assert.equal(ledger.reserve(initial), false);
     kv.put("funding", funds);
     assert.equal(ledger.reserve(initial), true);
@@ -642,8 +638,6 @@ test("AC-app-108/123/134: both sides of each independent inference cap", () => {
   const t = Date.parse("2026-12-29T12:00:00Z");
   const cost = answerCost + summaryCost;
   const cases: [string, number][] = [
-    ["month/u/2026-12", 1_440_000_000],
-    ["month/p/2026-12", 1_440_000_000],
     ["day/u/2026-12-29", 400_000_000],
     ["day/p/2026-12-29", 400_000_000],
     ["cost/chat", 50_000_000],
@@ -664,18 +658,44 @@ test("AC-app-108/123/134: both sides of each independent inference cap", () => {
       assert.equal(ledger.reserve(attempt), delta <= 0, `${key}: ${delta}`);
       if (delta > 0) assert.equal(kv.get("held"), undefined);
     }
-  for (const credit of [1_000_000_000, 1_600_000_000]) {
-    const kv = new Memory(),
-      ledger = new Ledger(kv, t);
-    kv.put("funding", { ...funds, credit, balance: credit / 10 });
-    expiring(kv, "month/p/2026-12", (credit * 9) / 10, t + day);
-    assert.equal(ledger.status(true), "limit");
-    kv.put("cost/chat", 1);
-    assert.equal(ledger.reserve({ ...attempt, kind: "probe" }), false);
-    assert.equal(ledger.reserve({ ...attempt, kind: "answer" }), true);
-    expiring(kv, "month/p/2026-12", credit, t + day);
-    assert.equal(ledger.status(false), "limit");
-  }
+});
+
+test("AC-app-123/134: verified credit sets the monthly limit and reserves its last tenth for finishes", () => {
+  const t = attempt.identifiedAt;
+  const cost = answerCost + summaryCost;
+  const verifiedUntil = t + 10 * day;
+  for (const [zone, reset] of [
+    ["u", "2027-01-01T00:00Z"],
+    ["p", "2027-01-01T08:00Z"],
+  ] as const)
+    for (const base of [1_000_000_000, prepaid.credit])
+      for (let remainder = 0; remainder < 10; remainder++) {
+        const credit = base - remainder;
+        const starts = Math.floor((credit * 9) / 10);
+        for (const start of [true, false])
+          for (const delta of [-1, 0, 1]) {
+            const kv = new Memory();
+            const ledger = new Ledger(kv, t);
+            const used = (start ? starts : credit) - cost + delta;
+            assert.ok(ledger.approve({ ...prepaid, credit, balance: credit, verifiedUntil }));
+            expiring(kv, `month/${zone}/2026-12`, used, Date.parse(reset));
+            if (!start) kv.put("cost/chat", 1);
+            assert.equal(ledger.status(start, attempt), delta > 0 ? "limit" : "ready");
+            assert.equal(ledger.reopens(), start && delta <= 0 ? undefined : Date.parse(reset));
+            assert.equal(ledger.reserve({ ...attempt, kind: start ? "start" : "answer" }), delta <= 0);
+          }
+        const kv = new Memory();
+        const ledger = new Ledger(kv, t);
+        assert.ok(ledger.approve({ ...prepaid, credit, balance: credit - starts, verifiedUntil }));
+        expiring(kv, `month/${zone}/2026-12`, starts, Date.parse(reset));
+        kv.put("cost/chat", 1);
+        assert.equal(ledger.reserve({ ...attempt, kind: "probe" }), false);
+        assert.equal(ledger.reserve({ ...attempt, kind: "answer" }), true);
+      }
+  const ledger = new Ledger(new Memory(), t);
+  assert.ok(ledger.approve({ ...prepaid, balance: cost - 1, verifiedUntil }));
+  assert.equal(ledger.reserve(attempt), false);
+  assert.equal(ledger.reopens(), undefined);
 });
 
 test("AC-app-107/114: lost search response retries at the same snapshot, never from saved snippets", async () => {
