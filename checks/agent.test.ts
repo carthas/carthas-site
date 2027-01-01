@@ -161,6 +161,77 @@ test("AC-app-109/110: a number, a date, a client or an agreement that nobody gav
     assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
 });
 
+// The owner asked for these cases by name, and for no hunt after rarer ones.
+test("AC-app-109/110: ordinary questions and the visitor's own numbers leave, and a time needs its own count", async () => {
+  const lines: Line[] = [
+    {
+      by: "visitor",
+      id: "m1",
+      n: 1,
+      text: "Thirty people use it, and a month of slips waits. It broke two weeks ago. Some type twenty-five a day.",
+    },
+  ];
+  for (const text of [
+    "When would you like this: in the next few weeks, or later?",
+    "Do you need it in 2 or 3 months, or later?",
+    "Certainly! Which app is it?",
+    "Absolutely. What do you use today?",
+    "Does another person check what was typed?",
+    "I understand this may be urgent. Who types them?",
+    "So 30 people use it. Some type 25 a day.",
+    "So thirty people use it. It broke 2 weeks ago.",
+    "You have waited for about a month. Who types the slips?",
+    "You type them once a week. Who does that?",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
+  for (const text of [
+    "It usually takes about a month and a half.",
+    "It usually takes about a week.",
+    "It usually takes one year.",
+    "It usually takes about half a year.",
+    "It usually takes about seven weeks.",
+    "It usually takes about nine weeks.",
+    "It usually takes eleven days.",
+    "Usually around three months.",
+    "Usually two or three weeks.",
+    "So forty people use it.",
+    "Agreed. What do you use today?",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
+  const fact = (value: string) =>
+    draft(
+      JSON.stringify({
+        kind: "owner",
+        need: "Less typing.",
+        facts: [{ label: "people", value, message: 1 }],
+        unknown: [],
+      }),
+      lines,
+    )!.facts.length;
+  const told = (said: string, text: string) =>
+    once([says(`ASK\n${text}`)], [{ by: "visitor", id: "m1", n: 1, text: said }]).then(shown);
+  for (const [said, number] of [
+    ["Five thousand orders, 3 people.", "5,000"],
+    ["Two hundred and fifty orders, 3 people.", "250"],
+    ["Treinta y cinco pedidos, 3 personas.", "35"],
+    ["250 orders, 3 people.", "two hundred fifty"],
+    ["300 orders, 2 people.", "3 hundred"],
+    ["5,000 orders, 3 people.", "5 thousand"],
+  ])
+    assert.equal(await told(said, `You have ${number} orders.`), `You have ${number} orders.`, said);
+  assert.equal(await told("We are 3 people.", "You have 3 hundred orders."), heldBack);
+  for (const [said, text] of [
+    ["We are 3 people.", "Do you need it in 2 weeks, or later?"],
+    ["We are 3 people.", "So each customer gets two messages."],
+    ["It took 2 or 3 months.", "So it took 2 months."],
+  ])
+    assert.equal(await told(said, text), text);
+  assert.deepEqual(
+    [fact("30 people use it."), fact("40 people use it."), fact("Forty people use it.")],
+    [1, 0, 0],
+  );
+});
+
 test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {
   assert.equal(references.length, 10);
   for (const { id, turns } of references) {
@@ -483,6 +554,38 @@ test("AC-app-111/130: unsupported facts and addresses are dropped, an invalid su
     assert.equal(draft(raw, lines), undefined, raw);
   // A visitor's message with a line break cannot forge a second field in a mail.
   assert.equal(kept({ need: "Orders.\nReply by: today" })!.need, "Orders. Reply by: today");
+});
+
+test("AC-app-110/111: a number written against letters is read whole, in an answer and in a summary", async () => {
+  const lines: Line[] = [
+    {
+      by: "visitor",
+      id: "m1",
+      n: 1,
+      text: "We open at 10am, each order takes 45min, and we need it by October 15th.",
+    },
+  ];
+  for (const text of [
+    "You need it by October 15. Is that right?",
+    "Each order takes 45 minutes. Who types it?",
+    "You open at 10 in the morning. Who starts the day?",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
+  for (const text of [
+    "You need it by October 1. Is that right?",
+    "Each order takes 4 minutes. Who types it?",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
+  const facts = ["Needed by October 15.", "An order takes 45 minutes.", "Opens at 10 in the morning."].map(
+    (value) => ({ label: "today", value, message: 1 }),
+  );
+  const need = "Orders in 10 minutes and not 45, by October 15.";
+  const kept = draft(JSON.stringify({ kind: "owner", need, facts, unknown: [] }), lines);
+  assert.equal(kept?.need, need);
+  assert.deepEqual(
+    kept.facts.map(({ value }) => value),
+    facts.map(({ value }) => value),
+  );
 });
 
 test("AC-app-111: a later summary keeps the first due day and takes the next version", async () => {

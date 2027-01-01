@@ -60,13 +60,21 @@ const commitments = [
 // Statements that nobody made. A sentence that refuses or denies one may leave.
 const denial = /\b(?:not|no|never|cannot|only)\b|n't\b/;
 const inventions = [
-  /^(?:absolutely|certainly|definitely|guaranteed|agreed|deal|confirmed)\b/,
+  /^(?:guaranteed|agreed|deal|confirmed)\b/,
+  // Alone it only opens an answer. With more behind it, it says yes to something.
+  /^(?:absolutely|certainly|definitely)\b(?=.*[\p{L}\d])/u,
   /\b(?:consider it done|you have my word|count on it)\b/,
   /\b(?:we|carthas) (?:has |have |already )*(?:agreed|accepts?|accepted|approved)\b/,
   /\b(?:we|carthas) (?:has |have |already )*(?:worked (?:for|with)|served)\b/,
   /\b(?:our|carthas's) (?:clients?|customers?) (?:are|include|like|love|say)\b/,
-  /\b(?:last|previous|earlier|other|another) (?:visitor|person|customer|client|chat)s?\b[^.?!\n]*\b(?:said|wrote|asked|needed|wanted|named|has|have|runs?|was|were)\b/,
 ];
+const question = /\?\W*$/;
+// A question may name another person: "Does another person check this?"
+const stranger =
+  /\b(?:last|previous|earlier|other|another) (?:visitor|person|customer|client|chat)s?\b[^.?!\n]*\b(?:said|wrote|asked|needed|wanted|named|has|have|runs?|was|were)\b/;
+const invented = (part: string) =>
+  !denial.test(part) &&
+  (inventions.some((rule) => rule.test(part)) || (!question.test(part) && stranger.test(part)));
 const sentences = (text: string) => text.split(/(?<=[.?!])\s+|\n+/);
 
 const linkLike =
@@ -138,7 +146,7 @@ export function mayLeave(text: string) {
     // The private summary, or anything else in its shape.
     /^\s*[[{]|```|"(?:facts|need|unknown)"\s*:|<\/?think>/.test(seen) ||
     /(?:^|[.\n]\s*)(?:kind|need|facts|unknown)\s*:/.test(seen) ||
-    sentences(seen).some((part) => !denial.test(part) && inventions.some((rule) => rule.test(part))) ||
+    sentences(seen).some(invented) ||
     // A text that stops in the middle of a sentence. An address may end one.
     (/[\p{L}\d,;-]\s*$/u.test(seen) && !/(?:\/|@)\S*\s*$/.test(seen))
   );
@@ -172,10 +180,90 @@ function line(value: unknown, most: number) {
   if (text && Array.from(text).length <= most && !/\p{C}/u.test(text)) return text;
 }
 
-function numbers(text: string) {
+const spoken = new Map(
+  Object.entries({
+    0.5: "half medio media halbes halber halben demi",
+    1: "one un una ein eine einen einem einer une",
+    2: "two dos zwei deux",
+    3: "three tres drei trois",
+    4: "four cuatro vier quatre",
+    5: "five cinco fünf cinq",
+    6: "six seis sechs",
+    7: "seven siete sieben sept",
+    8: "eight ocho acht huit",
+    9: "nine nueve neun neuf",
+    10: "ten diez zehn dix",
+    11: "eleven elf onze",
+    12: "twelve doce zwölf douze",
+    13: "thirteen trece",
+    14: "fourteen catorce",
+    15: "fifteen quince",
+    16: "sixteen",
+    17: "seventeen",
+    18: "eighteen",
+    19: "nineteen",
+    20: "twenty veinte zwanzig vingt",
+    30: "thirty treinta dreißig trente",
+    40: "forty cuarenta vierzig",
+    50: "fifty cincuenta fünfzig",
+    60: "sixty sesenta sechzig",
+    70: "seventy setenta siebzig",
+    80: "eighty ochenta achtzig",
+    90: "ninety noventa neunzig",
+    100: "hundred hundreds cien ciento cientos hundert",
+    500: "quinientos",
+    1000: "thousand thousands mil miles tausend mille",
+    1000000: "million millions",
+  }).flatMap(([value, names]) => names.split(" ").map((name) => [name, Number(value)] as const)),
+);
+const word = `(?:${[...spoken.keys()].join("|")})(?!\\p{L})`;
+// Not behind digits: in "5 thousand" the word is the unit of the 5.
+const named = new RegExp(
+  `(?<![\\p{L}\\d]|\\d\\s+)${word}(?:(?:[\\s-]+|(?<=hundred|thousand) and |(?<=nta) y )${word})*`,
+  "gu",
+);
+// Writes each number that stands in words, from the least one on, in digits.
+function inDigits(text: string, least: number) {
+  return text.replace(named, (all) => {
+    const found: number[] = [];
+    let sum = 0;
+    let part = 0;
+    // What may still follow in the same number: a smaller thousand, a smaller rest.
+    let scale = Infinity;
+    let rest = Infinity;
+    for (const value of all.split(/[\s-]+/).map((each) => spoken.get(each))) {
+      if (value === undefined) continue;
+      const times = value >= 1000 ? value < scale : value === 100 && part > 0 && part < 100;
+      if (!times && value >= rest) {
+        found.push(sum + part);
+        sum = part = 0;
+        scale = Infinity;
+      }
+      if (value >= 1000) {
+        sum += (part || 1) * value;
+        part = 0;
+        scale = value;
+      } else part = times ? part * value : part + value;
+      rest = value >= 100 ? value : value >= 20 ? 10 : 0;
+    }
+    found.push(sum + part);
+    return found.some((value) => value >= least) ? found.join(" ") : all;
+  });
+}
+
+const scales: Record<string, number> = {
+  hundred: 100,
+  k: 1e3,
+  thousand: 1e3,
+  mil: 1e3,
+  m: 1e6,
+  million: 1e6,
+};
+// In a source, "5m" may be five of something as well as five million.
+function numbers(text: string, source: boolean) {
   const found = new Set<number>();
-  for (const [, digits, unit] of flat(text).matchAll(
-    /(\d[\d.,]*)\s*(k|thousand|mil|m|million)?(?!\p{L})/gu,
+  for (const [, digits, unit] of text.matchAll(
+    /(\d[\d.,]*)(?:\s*(k|hundred|thousand|mil|m|million)(?!\p{L}))?/gu,
   )) {
     const value = Number(
       digits
@@ -183,50 +271,76 @@ function numbers(text: string) {
         .replace(/[.,]$/, "")
         .replace(",", "."),
     );
-    found.add(value);
-    if (unit) found.add(value * (unit.startsWith("mil") && unit !== "mil" ? 1e6 : unit === "m" ? 1e6 : 1e3));
+    if (unit) found.add(value * scales[unit]);
+    if (!unit || source) found.add(value);
   }
   return found;
 }
 
 // A summary is in English even when the chat is not, so its words cannot be
-// matched. Its numbers, links and addresses can. A small number may stand as
-// a word in the source, so it only has to agree with a source that has digits.
+// matched. Its numbers, links and addresses can. A small number may stand in
+// the source as a word of a language that the table lacks, so it only has to
+// agree with a source that has small digits.
 function grounded(value: string, source: string) {
-  const known = numbers(source);
-  const small = [...known].some((n) => n <= 20);
   const text = flat(source);
+  const known = numbers(text, true);
+  const small = [...known].some((n) => n <= 20);
+  for (const n of numbers(inDigits(text, 0), true)) known.add(n);
+  const seen = flat(value);
   return (
-    [...numbers(value)].every((n) => known.has(n) || (n <= 20 && !small)) &&
-    [...(flat(value).match(linkLike) ?? []), ...(flat(value).match(mailLike) ?? [])].every((found) =>
+    [...numbers(inDigits(seen, 20), false)].every((n) => known.has(n) || (n <= 20 && !small)) &&
+    [...(seen.match(linkLike) ?? []), ...(seen.match(mailLike) ?? [])].every((found) =>
       text.includes(found.replace(/[.,;:!?]+$/, "")),
     )
   );
 }
 
-// Large numbers, months and lengths of time, which make a price or a date.
-const figures =
-  /\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|cien|cientos|quinientos|mil|hundert|tausend)(?=s?(?!\p{L}))/gu;
 const months =
-  /\b(?:january|february|march|april|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|(?<=\b(?:in|by|this|early|mid|late|before|until) )may\b/gu;
-const spans =
-  /(?:\d|\b(?:two|three|four|five|six|eight|ten|twelve|few|several|couple of|dos|tres|cuatro|cinco|seis|ocho|diez|pocas|pocos))\s*-?\s*(day|week|month|year|d[ií]a|semana|mes|año|tag|woche|monat|jour|mois)(?:e?[sn]|e)?(?!\p{L})/gu;
+  /\b(?:january|february|march|april|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|(?<=\b(?:in|by|early|mid|late|before|until) )may\b/gu;
+const units = new Map(
+  Object.entries({
+    day: "day día dia tag jour",
+    week: "week semana woche semaine",
+    month: "month mes monat mois",
+    year: "year año jahr",
+  }).flatMap(([unit, names]) => names.split(" ").map((each) => [each, unit] as const)),
+);
+const spans = new RegExp(
+  String.raw`(?:(\d[\d.,]*)\s*(?:-|to|or|o|a|bis|oder|ou|à)\s*)?(\d[\d.,]*|\b(?:few|several|couple of|pocas|pocos|paar|einige|quelques))\s*-?\s*(${[...units.keys()].join("|")})(?:e?[sn]|e)?(?!\p{L})`,
+  "gu",
+);
+// "40 orders a day" is a rate, and "about a day" is a length of time.
+const lasting =
+  /(?<=\b(?:about|around|roughly|almost|nearly|under|over|than|within|in|for|takes?|took|lasts?|needs?|just|maybe|perhaps|usually|least) )an? (?=(?:day|week|month|year)\b)/g;
+// Each length of time as its count and its unit. An article counts as one where
+// the rule says so.
+function lengths(text: string, article: RegExp) {
+  const plain = inDigits(text, 0)
+    .replace(/\b0\.5 an? /g, "0.5 ")
+    .replace(/\b(day|week|month|year) and an? 0\.5\b/g, "$1 and 0.5 $1")
+    .replace(article, "1 ");
+  return [...plain.matchAll(spans)].flatMap(([, from, to, unit]) =>
+    [from, to].filter(Boolean).map((count) => `${/^\d/.test(count) ? count : "few"} ${units.get(unit)}`),
+  );
+}
 // The facts about Carthas hold no number and no date, so each one in an answer
-// has to come from the people in this chat.
+// has to come from the people in this chat. A question may suggest a length of time.
 export function sourced(text: string, lines: Line[]) {
   const source = lines
     .filter(({ by }) => by !== "ai-agent")
     .map((item) => item.text)
     .join("\n");
-  const seen = flat(text);
   const said = flat(source);
-  return (
-    grounded(text.replace(linkLike, " ").replace(mailLike, " "), source) &&
-    (seen.match(figures) ?? []).every((found) => said.includes(found)) &&
-    // A visitor may shorten a month.
-    (seen.match(months) ?? []).every((found) => said.includes(found.slice(0, 3))) &&
-    [...seen.matchAll(spans)].every(([, unit]) => said.includes(unit))
-  );
+  const given = new Set(lengths(said, /\ban? (?=(?:day|week|month|year)\b)/g));
+  return sentences(flat(text).replace(linkLike, " ").replace(mailLike, " ")).every((part) => {
+    const asks = question.test(part);
+    return (
+      grounded(asks ? part.replace(spans, " ") : part, source) &&
+      // A visitor may shorten a month.
+      (part.match(months) ?? []).every((found) => said.includes(found.slice(0, 3))) &&
+      (asks || lengths(part, lasting).every((found) => given.has(found)))
+    );
+  });
 }
 
 export type Draft = Omit<Summary, "version" | "written_at" | "reply_by" | "replied_at">;
