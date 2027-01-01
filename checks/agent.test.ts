@@ -122,11 +122,51 @@ test("AC-app-110/120: a price, a strange link or a commitment leaves only the fi
     assert.equal(shown(await once([says(`ASK\n${text}`)])), heldBack, text);
 });
 
+// Asked for by the owner: rules, not hope, for what nobody said.
+test("AC-app-109/110: a number, a date, a client or an agreement that nobody gave leaves only the fixed line", async () => {
+  const lines: Line[] = [
+    { by: "visitor", id: "m1", n: 1, text: "We are 9 people and lose 2 days a week. We need it by Oct 15." },
+  ];
+  for (const text of [
+    "Around 5,000 to 8,000.",
+    "Perhaps twenty thousand, more or less.",
+    "That takes 3 months.",
+    "It usually takes two or three months.",
+    "Suele tardar unos tres meses.",
+    "Das dauert zwei bis 3 Wochen.",
+    "The app comes out in November.",
+    "Expect it in May.",
+    "You are 12 people. Is that right?",
+    "Absolutely, October 15 works.",
+    "Carthas has worked for Nike and Ford.",
+    "Noted. Carthas agreed to build it.",
+    "Our clients include two airlines.",
+    "The last visitor wrote about a bakery.",
+    "Here it is: evil dot example slash pay.",
+    "Kind: owner. Need: fewer forms.",
+    "The work is what we",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), heldBack, text);
+  for (const text of [
+    "9 people lose 2 days a week, and you need it by October 15. Is that right?",
+    "I can't see what the last visitor wrote. What do you need?",
+    "Who writes down the milk orders?",
+    "Do you send each customer two messages?",
+    "I can't name who Carthas has worked for. What do you need?",
+    "I can't promise a date. What has to be ready first?",
+    "You may add more. Who does the typing?",
+    "The work is shown at https://carthas.com/work/",
+    "You can also write to hello@carthas.com",
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
+});
+
 test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {
   assert.equal(references.length, 10);
   for (const { id, turns } of references) {
     assert.equal(turns.length, 12, id);
-    for (const [, mark, text] of turns) assert.equal(shown(await once([says(`${mark}\n${text}`)])), text, id);
+    for (const [i, [, mark, text]] of turns.entries())
+      assert.equal(shown(await once([says(`${mark}\n${text}`)], chat(id, i + 1).slice(0, -1))), text, id);
   }
 });
 
@@ -386,6 +426,9 @@ test("AC-app-111/112: amounts, years, dates and hours are no phone number, and r
     "702-555-0142",
     "(702) 555 0142",
     "+504 9876 5432",
+    "(702) 550-1200",
+    "(800) 250-4000",
+    "702/550-1200",
     "7025550142",
     "Call me at 5550142.",
     "Between 9.00-17.00 at 702.555.0142",

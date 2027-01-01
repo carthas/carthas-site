@@ -198,9 +198,10 @@ export class Chat extends DurableObject<Env> {
     const now = Date.now();
     let alarm = expire(this.kv, now) ?? Infinity;
     // Work on its way needs an alarm too, because only an alarm wakes a
-    // restarted object. Past its time it must not ring without a pause.
+    // restarted object. Past its time it rings once a minute: each ring
+    // writes storage and asks the ledger, and the free plan limits requests.
     const wake = (at: number, started: boolean) =>
-      (alarm = Math.min(alarm, started ? Math.max(at, now + second) : at));
+      (alarm = Math.min(alarm, started && at <= now ? now + minute : at));
     for (const [key, { at }] of this.kv.list<Due>({ prefix: "due/" }))
       wake(at, this.summing.has(key.slice(4)));
     for (const [key, { until }] of this.kv.list<Answering>({ prefix: "answering/" }))

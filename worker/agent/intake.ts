@@ -1,7 +1,7 @@
 import type { Attempt, Subject } from "../budget.ts";
 import type { Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
-import { draft, mayLeave, parse, reachable, replyBy } from "./gate.ts";
+import { draft, mayLeave, parse, reachable, replyBy, sourced } from "./gate.ts";
 import { answerRequest, askContact, recapDue, summaryTurns, type Line } from "./prompt.ts";
 import { ask, fixed, inputBound, type Billed, type Kind, type Refusal, type Reply } from "./provider.ts";
 
@@ -89,7 +89,8 @@ export function decide(raw: string, lines: Line[], memory: Memory, due: boolean)
     const thanks = over ? "contact.messages.thanks" : "contact.messages.thanks-no-address";
     return { ...plain, confirmed: true, over, text: words(thanks) };
   }
-  if (!mayLeave(text)) return { ...plain, text: words("contact.messages.held-back") };
+  if (!mayLeave(text) || !sourced(text, lines))
+    return { ...plain, text: words("contact.messages.held-back") };
   return { ...plain, recap: mark === "RECAP" || due, text };
 }
 

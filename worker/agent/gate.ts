@@ -57,10 +57,23 @@ const commitments = [
   /\b(?:(?:ich|wir) (?:garantier|versprech|werd)\p{L}*|werden? (?:ich|wir))\b/u,
 ];
 
+// Statements that nobody made. A sentence that refuses or denies one may leave.
+const denial = /\b(?:not|no|never|cannot|only)\b|n't\b/;
+const inventions = [
+  /^(?:absolutely|certainly|definitely|guaranteed|agreed|deal|confirmed)\b/,
+  /\b(?:consider it done|you have my word|count on it)\b/,
+  /\b(?:we|carthas) (?:has |have |already )*(?:agreed|accepts?|accepted|approved)\b/,
+  /\b(?:we|carthas) (?:has |have |already )*(?:worked (?:for|with)|served)\b/,
+  /\b(?:our|carthas's) (?:clients?|customers?) (?:are|include|like|love|say)\b/,
+  /\b(?:last|previous|earlier|other|another) (?:visitor|person|customer|client|chat)s?\b[^.?!\n]*\b(?:said|wrote|asked|needed|wanted|named|has|have|runs?|was|were)\b/,
+];
+const sentences = (text: string) => text.split(/(?<=[.?!])\s+|\n+/);
+
 const linkLike =
   /(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"'()]+|(?<![\p{L}\d@])(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+\p{L}{2,}(?:[/:?#][^\s<>"'()]*)?/gu;
 const mailLike = /[^\s<>()[\],;:"']+@[^\s<>()[\],;:"']+/gu;
-const hidden = /\b(?:hxxps?|mailto:|tel:)|[[(](?:at|dot|\.)[\])]|\bdot (?:com|org|net|io)\b/;
+const hidden =
+  /\b(?:hxxps?|mailto:|tel:)|[[(](?:at|dot|\.)[\])]|\bdot (?:com|org|net|io)\b|\bdot \w+ slash\b/;
 const phoneLike = /\+?\(?\d[\d\s().-]{5,}\d/g;
 
 const target = (link: string) =>
@@ -75,9 +88,11 @@ const siteLinks = new Set(links.map(target));
 // Dates and opening hours have enough digits for a phone number.
 const moments =
   /(?<!\d)(?:(?:19|20)\d{2}[-.]\d{1,2}[-.]\d{1,2}|\d{1,2}[-.]\d{1,2}[-.](?:19|20)\d{2}|\d{1,2}[.:]\d{2}\s*-\s*\d{1,2}[.:]\d{2})(?!\d)/g;
-const pair = /(?<![\d+(]|\d[.-])(\d{1,3}(?:[ .]\d{3})+|\d+)\s*-\s*(\d{1,3}(?:[ .]\d{3})+|\d+)(?!\d|[ .-]\d)/g;
+const pair =
+  /(?<![\d+(]|\d[.-]|[)/]\s*)(\d{1,3}(?:[ .]\d{3})+|\d+)\s*-\s*(\d{1,3}(?:[ .]\d{3})+|\d+)(?!\d|[ .-]\d)/g;
 // 5000-8000 and 2026-2027 are written like the two halves of 9876-5432. Two
-// years, or two round amounts, the smaller one first, are a range.
+// years, or two round amounts, the smaller one first, are a range, but never
+// behind an area code.
 function range(from: string, to: string) {
   const ends = [from, to].map((n) => Number(n.replace(/\D/g, "")));
   return (
@@ -121,7 +136,11 @@ export function mayLeave(text: string) {
     (withoutMail.match(linkLike) ?? []).some((found) => !siteLinks.has(target(found))) ||
     phones(seen).length ||
     // The private summary, or anything else in its shape.
-    /^\s*[[{]|```|"(?:facts|need|unknown)"\s*:|<\/?think>/.test(seen)
+    /^\s*[[{]|```|"(?:facts|need|unknown)"\s*:|<\/?think>/.test(seen) ||
+    /(?:^|[.\n]\s*)(?:kind|need|facts|unknown)\s*:/.test(seen) ||
+    sentences(seen).some((part) => !denial.test(part) && inventions.some((rule) => rule.test(part))) ||
+    // A text that stops in the middle of a sentence. An address may end one.
+    (/[\p{L}\d,;-]\s*$/u.test(seen) && !/(?:\/|@)\S*\s*$/.test(seen))
   );
 }
 
@@ -182,6 +201,31 @@ function grounded(value: string, source: string) {
     [...(flat(value).match(linkLike) ?? []), ...(flat(value).match(mailLike) ?? [])].every((found) =>
       text.includes(found.replace(/[.,;:!?]+$/, "")),
     )
+  );
+}
+
+// Large numbers, months and lengths of time, which make a price or a date.
+const figures =
+  /\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|cien|cientos|quinientos|mil|hundert|tausend)(?=s?(?!\p{L}))/gu;
+const months =
+  /\b(?:january|february|march|april|june|july|august|september|october|november|december|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b|(?<=\b(?:in|by|this|early|mid|late|before|until) )may\b/gu;
+const spans =
+  /(?:\d|\b(?:two|three|four|five|six|eight|ten|twelve|few|several|couple of|dos|tres|cuatro|cinco|seis|ocho|diez|pocas|pocos))\s*-?\s*(day|week|month|year|d[ií]a|semana|mes|año|tag|woche|monat|jour|mois)(?:e?[sn]|e)?(?!\p{L})/gu;
+// The facts about Carthas hold no number and no date, so each one in an answer
+// has to come from the people in this chat.
+export function sourced(text: string, lines: Line[]) {
+  const source = lines
+    .filter(({ by }) => by !== "ai-agent")
+    .map((item) => item.text)
+    .join("\n");
+  const seen = flat(text);
+  const said = flat(source);
+  return (
+    grounded(text.replace(linkLike, " ").replace(mailLike, " "), source) &&
+    (seen.match(figures) ?? []).every((found) => said.includes(found)) &&
+    // A visitor may shorten a month.
+    (seen.match(months) ?? []).every((found) => said.includes(found.slice(0, 3))) &&
+    [...seen.matchAll(spans)].every(([, unit]) => said.includes(unit))
   );
 }
 

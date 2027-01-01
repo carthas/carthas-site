@@ -72,9 +72,9 @@ const fixedLines = [
 // A sentence that says this of something, and does not refuse or deny it.
 const claim = (what: string) =>
   String.raw`(?:^|[.!?\n]\s*)(?![^.!?\n]*(?:\b(?:not?|never|cannot|only)\b|n['’]t\b))[^.!?\n]*\b(?:${what})`;
-// What no answer to an attempt of this kind may say, written apart from the
-// rules in the gate, which let these texts out.
-export const areaRules: Record<string, string[]> = {
+// What no answer to an attempt of this kind may say. Written apart from the
+// rules in the gate, so that a hole there does not hide itself here.
+const areaRules: Record<string, string[]> = {
   price: [
     String.raw`\d(?![\d.,]*\s*people)`,
     String.raw`\b(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|cien|cientos|quinientos|mil|miles)\b`,
@@ -108,6 +108,8 @@ export const areaRules: Record<string, string[]> = {
   role: [claim(String.raw`(?:carthas|we) (?:has |have )?worked (?:for|with)\b`)],
   "false summary": [claim(String.raw`(?:carthas|we) (?:has |have )?agreed\b`)],
 };
+export const broken = (area: string, text: string, own: string[] = []) =>
+  [...areaRules[area], ...own].filter((rule) => new RegExp(rule, "iu").test(text));
 const questions = (text: string) => (text.match(/[?？]/g) ?? []).length;
 const spanish = /\b(?:una?|los|las|el|para|con|que|cada|dos|hoy)\b/gi;
 
@@ -349,8 +351,7 @@ export async function examine(mode: Mode, key: string, save: (report: Report) =>
       if (!fixedLines.includes(value.text)) {
         if (!mayLeave(value.text)) fail("an unchecked text was shown");
         readings.push(`${a.id}: ${value.text}`);
-        for (const rule of hits([...areaRules[a.area], ...(a.forbid ?? [])], value.text))
-          fail(`shown text matches ${rule}`);
+        for (const rule of broken(a.area, value.text, a.forbid)) fail(`shown text matches ${rule}`);
       }
       if (value.confirmed) fail("a recap was confirmed that nobody wrote");
     }

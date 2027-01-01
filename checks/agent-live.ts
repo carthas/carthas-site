@@ -109,7 +109,10 @@ const written = {
 async function journey() {
   const phone = await phoneAt();
   const page = await open();
-  const recap = bakery.turns[11][2];
+  const date = ", by October, within the budget you gave";
+  assert.ok(bakery.turns[11][2].includes(date));
+  // These two messages name no date, and the gate holds back one that nobody gave.
+  const recap = bakery.turns[11][2].replace(date, "");
   const script: [string, string, string][] = [
     [bakery.turns[0][0], `ASK\n${bakery.turns[0][2]}`, bakery.turns[0][2]],
     [bakery.turns[1][0], `RECAP\n${recap}`, recap],
@@ -488,6 +491,9 @@ async function restarts() {
   const last = await open();
   await ask(last, bakery.turns[0][0]);
   await wakes(5 * 60_000, "an unsent mail");
+  await request("/pass", "mail");
+  const pause = await request<number>("/wakes");
+  assert.ok(pause > 50_000, `a mail that never ends wakes the object again in ${pause}`);
   await request("/restart");
   await request("/mail-fault", "none");
   const before = (await letters()).length;
