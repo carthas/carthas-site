@@ -70,11 +70,11 @@ Three page kinds wait for the first app: its privacy policy and support pages ar
 
 Rules the build checks:
 
-- Project order: LessWrong Reader, Home inspection app, Carthas app. Work keeps it. Home names no project.
+- Project order: LessWrong Reader, Home check-up app, Carthas app. Work keeps it. Home names no project.
 - A project with status `in-planning` uses `project-preview` and has no numbers, result or stack.
 - Keep the Carthas app `in-planning` until it can join a chat. A verified case study can then replace the preview at the same address.
 - An alert on the phone carries the first words of the visitor, encrypted so that only the paired phone of the answerer can open them. Apple and Google pass it on; they learn when it was sent and its fixed line, such as “A chat began”, and cannot read the words.
-- Both In planning previews open with Work. No company, image or identifying fact in the inspection preview, files, metadata or history. A later case study requires separate consent.
+- Both In planning previews open with Work. No company, image or identifying fact in the check-up preview, files, metadata or history. A later case study requires separate consent.
 - `/apps/` and the footer's Apps link are built only when at least one app has `listed: true`. There is no page at `/apps/<app>/`; that address answers with not-found.
 
 - A number has a value, a label and the way it was measured, and the page says on which day.

@@ -1,12 +1,12 @@
 {
-  "name": "Home inspection app",
+  "name": "Home check-up app",
   "slug": "home-inspection-app",
   "order": 2,
   "status": "in-planning",
-  "title": "Enter the inspection once",
-  "description": "A phone app in planning for home inspectors: the notes, the photos and the report come from one set of entries, with or without signal.",
+  "title": "Record the check-up once",
+  "description": "A phone app in planning for check-ups of a home’s main systems. One set of notes and photos feeds the report, with or without signal.",
   "problem": "Notes and photos at the house, then a report at the desk.",
-  "problem_text": "An inspector takes notes and photos at the house. The report is often written later, at a desk, from those same notes. The work is done twice, and a photo has to find its place again.",
+  "problem_text": "During a check-up, someone takes notes and photos of the home’s main systems. The report is often written later, at a desk, from those same notes. The work is done twice, and a photo has to find its place again.",
   "planned": [
     "Go through the checklist on a phone, and add each photo where it belongs.",
     "Keep working without signal, in a basement or far from town.",

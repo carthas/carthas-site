@@ -780,7 +780,7 @@ def prepare():
                 "error-sending": "Sending error",
             }.get(s, s.replace("-", " ").capitalize())
             if p == "project-preview" and s == "full":
-                label = "Home inspection app"
+                label = esc(PROJECTS["home-inspection-app"]["name"])
             index += (
                 f'<div class="row"><span>{label}</span>'
                 + "".join(

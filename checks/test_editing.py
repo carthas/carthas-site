@@ -94,7 +94,7 @@ def edit_deck(root):
 def edit_record(root):
     replace(
         root / "design/content/work/home-inspection-app/index.json",
-        '"title": "Enter the inspection once"',
+        '"title": "Record the check-up once"',
         '"title": "Write each finding once"',
     )
 
@@ -123,7 +123,7 @@ def edit_style(root):
             [],
             "/work/home-inspection-app/",
             "document.querySelector('h1')?.textContent.trim()",
-            "Enter the inspection once",
+            "Record the check-up once",
             "Write each finding once",
         ),
         (edit_template, [], "/", "document.querySelector('main')?.dataset.screen", "home", "edited"),

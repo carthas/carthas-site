@@ -17,7 +17,7 @@ Works offline: no; a page needs a connection, and the browser shows its own page
 | --- | --- | --- | --- | --- |
 | UC-01.a | UC-01.1 | follows Get started at the top, or under the closing question | opens Contact at once, one click from arrival | contact |
 | UC-01.b | UC-01.1 | follows a service statement | opens Services at that service; UC-04 goes on from there | services |
-| UC-01.c | UC-01.2 | follows Home inspection app | shows what it is planned to do, marked In planning, with Get started at the end | project-preview |
+| UC-01.c | UC-01.2 | follows Home check-up app | shows what it is planned to do, marked In planning, with Get started at the end | project-preview |
 | UC-01.d | UC-01.3 | cancels: decides against it | closes the tab; nothing was typed and nothing is kept | leaves the site |
 | UC-01.e | UC-01.3 | goes back | returns to Work at the place they left; uses the browser’s back button; nothing is lost, because nothing was typed | work |
 | UC-01.f | UC-01.1 | there is no connection when the next page is opened | the browser shows its own page; Back returns to the page before, and trying again opens the next one | home |
