@@ -2,10 +2,12 @@ import type { Env } from "./store.ts";
 import { DurableObject } from "cloudflare:workers";
 import { type Attempt, Ledger, type Subject } from "./budget.ts";
 import { Inventory, type Head, type Pending, type Restoration } from "./inventory.ts";
-import { alarmTime, current, expire, random } from "./keys.ts";
+import { missedCopy, type CopyStatus } from "./copy.ts";
+import { ownerMail } from "./owner.ts";
+import { alarmTime, current, day, expire, minute, random } from "./keys.ts";
 import { challenge, holds, open } from "./pairing.ts";
 
-type CopyKey = { key: string; since: number };
+type CopyKey = { key: string; since: number; grant: string };
 
 // No public fetch handler: these capabilities exist only on the private binding.
 export class Outside extends DurableObject<Env> {
@@ -42,15 +44,69 @@ export class Outside extends DurableObject<Env> {
   unpaired() {
     return this.inventory.unpaired(Date.now());
   }
-  // The key grants nothing by itself. The copy job brings its own read-only calls.
-  copies() {
-    const kv = this.ctx.storage.kv;
-    return { key: kv.get<CopyKey>("copy-key"), last: kv.get<{ at: number; count: number }>("copied") };
+  private get copyKey() {
+    return this.ctx.storage.kv.get<CopyKey>("copy-key");
   }
-  allowCopies(key: string) {
-    const kv = this.ctx.storage.kv;
-    if (kv.get<CopyKey>("copy-key")?.key !== key) kv.put<CopyKey>("copy-key", { key, since: Date.now() });
+  copies() {
+    const allowed = this.copyKey;
+    const key = allowed && { key: allowed.key, since: allowed.since };
+    return { key, last: this.ctx.storage.kv.get<CopyStatus>("copied") };
+  }
+  async allowCopies(key: string) {
+    const { key: allowed } = this.copies();
+    if (allowed?.key !== key) {
+      const kv = this.ctx.storage.kv;
+      const since = Date.now();
+      kv.put<CopyKey>("copy-key", { key, since, grant: random() });
+      // Unlike history or a key grant, this identity outlives restores and key changes.
+      if (!allowed) kv.put("copy-source", random());
+      // A replacement must not postpone an existing deadline or inherit a spent one.
+      if (kv.get("copy-due") === undefined) kv.put("copy-due", since + 20 * day);
+      await this.alarm();
+    }
     return this.copies();
+  }
+  async openCopy(token: string, signature: string) {
+    const allowed = this.copyKey;
+    if (!allowed) return;
+    return open(this.ctx.storage.kv, Date.now(), allowed.key, token, signature, "copy", allowed.grant);
+  }
+  async copySource(pass: string) {
+    const kv = this.ctx.storage.kv;
+    const allowed = this.copyKey;
+    if (
+      allowed &&
+      (await holds(kv, Date.now(), allowed.grant, pass, "copy")) &&
+      allowed.grant === this.copyKey?.grant
+    )
+      return kv.get<string>("copy-source");
+  }
+  async copied(pass: string, history: string, revision: number, count: number) {
+    const source = await this.copySource(pass);
+    const head = this.inventory.head();
+    if (!source || head.history !== history || head.revision !== revision) return false;
+    const at = Date.now();
+    this.ctx.storage.kv.put<CopyStatus>("copied", { at, count });
+    this.ctx.storage.kv.put("copy-due", at + 20 * day);
+    await this.alarm();
+    return true;
+  }
+  private async warnIfLate(now: number) {
+    const kv = this.ctx.storage.kv;
+    const due = kv.get<number>("copy-due");
+    if (due === undefined || due > now) return;
+    // Reserve the retry before waiting for mail: other alarm work can run in parallel.
+    const retry = now + 60 * minute;
+    kv.put("copy-due", retry);
+    try {
+      const mail = ownerMail(this.env);
+      if (!mail) return;
+      await mail.send(missedCopy(this.copies().last));
+      if (kv.get("copy-due") === retry) kv.delete("copy-due");
+    } catch {
+      // Keep the deadline. Mail errors can include addresses; never log them.
+      return;
+    }
   }
   lookup(key: string) {
     return this.inventory.lookup(key, Date.now());
@@ -106,10 +162,15 @@ export class Outside extends DurableObject<Env> {
       this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
     return ok;
   }
+  protected get alarmNow() {
+    return Date.now();
+  }
   async alarm() {
-    const ledger = this.ledger;
+    const ledger = new Ledger(this.ctx.storage.kv, this.alarmNow);
     await ledger.rotateTags();
-    const next = expire(this.ctx.storage.kv, ledger.now);
-    if (next !== undefined) await this.ctx.storage.setAlarm(alarmTime(next, ledger.now));
+    await this.warnIfLate(ledger.now);
+    const kv = this.ctx.storage.kv;
+    const next = Math.min(expire(kv, ledger.now) ?? Infinity, kv.get<number>("copy-due") ?? Infinity);
+    if (next < Infinity) await this.ctx.storage.setAlarm(alarmTime(next, ledger.now));
   }
 }

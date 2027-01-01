@@ -7,8 +7,51 @@ import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
 // AC-app-114: capture at the log sink, not at the caller of the operation.
 const errors: unknown[][] = [];
 console.error = (...items: unknown[]) => errors.push(items);
+let lastAgent: string | null = null;
 
 export class TestOutside extends Outside {
+  expireDeletions() {
+    const kv = this.ctx.storage.kv;
+    const later = Date.now() + 61 * day;
+    while ((expire(kv, later) ?? Infinity) <= later) continue;
+    return [...kv.list({ prefix: "deleted/" })].length;
+  }
+  private at?: number;
+  protected get alarmNow() {
+    return this.at ?? super.alarmNow;
+  }
+  async checkCopy(offset: number, fail: boolean) {
+    const { key, last } = this.copies();
+    const base = Math.max(key!.since, last?.at ?? 0);
+    type Letter = Parameters<NonNullable<Env["MAIL"]>["send"]>[0];
+    const delivered: Letter[] = [];
+    let attempts = 0;
+    const bindings = this.env;
+    this.env = {
+      ...bindings,
+      MAIL: {
+        async send(letter) {
+          attempts++;
+          if (fail) throw Error("Test inbox unavailable");
+          delivered.push(letter);
+        },
+      },
+    };
+    this.at = base + offset;
+    try {
+      await this.alarm();
+    } finally {
+      this.at = undefined;
+      this.env = bindings;
+    }
+    return {
+      base,
+      attempts,
+      delivered,
+      due: this.ctx.storage.kv.get<number>("copy-due"),
+      alarm: await this.ctx.storage.getAlarm(),
+    };
+  }
   enable(balance = 1_600_000_000) {
     this.ctx.storage.kv.put("funding", {
       credit: 1_600_000_000,
@@ -165,6 +208,17 @@ export default {
     const chat = env.TEST_CHAT.getByName("chat"),
       outside = env.TEST_OUTSIDE.getByName("outside");
     switch (path) {
+      case "/api/computer":
+        lastAgent = req.headers.get("User-Agent");
+        return route(req, env);
+      case "/copy-agent":
+        return Response.json(lastAgent);
+      case "/expire-deletions":
+        return Response.json(await outside.expireDeletions());
+      case "/copy-warning": {
+        const { offset, fail } = await req.json<{ offset: number; fail: boolean }>();
+        return Response.json(await outside.checkCopy(offset, fail));
+      }
       case "/uploading":
         await chat.uploading();
         break;

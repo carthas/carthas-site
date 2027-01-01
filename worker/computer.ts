@@ -1,3 +1,4 @@
+import { readRequest } from "./copy.ts";
 import { random } from "./keys.ts";
 import { publicKey, text } from "./pairing.ts";
 import type { Env } from "./store.ts";
@@ -11,12 +12,28 @@ export async function computer(body: Body, env: Env): Promise<object | null | un
   const outside = env.OUTSIDE.getByName("outside"),
     chat = env.CHAT.getByName("chat");
   if (body.call === "challenge") return { challenge: await outside.challenge() };
-  if (body.call === "open") {
+  if (body.call === "open" || body.call === "copy-open") {
     if (!id(body.challenge) || !text(body.signature, 100)) return null;
-    const pass = await outside.open(body.challenge, body.signature as string);
+    const pass =
+      body.call === "open"
+        ? await outside.open(body.challenge, body.signature as string)
+        : await outside.openCopy(body.challenge, body.signature as string);
     return pass ? { pass } : null;
   }
-  if (!id(body.pass) || !(await outside.holds(body.pass))) return null;
+  if (!id(body.pass)) return null;
+  if (body.call === "copy-finished") {
+    const { history, revision, count } = body;
+    if (!id(history) || !number(revision) || !number(count) || count < 0) return;
+    return (await outside.copied(body.pass, history, revision, count)) ? { recorded: true } : null;
+  }
+  const request = readRequest(body);
+  if (request) {
+    if (!(await outside.copySource(body.pass))) return null;
+    const page = await chat.copyPage(request);
+    const source = await outside.copySource(body.pass);
+    return source ? { ...page, source, call: request.call } : null;
+  }
+  if (!(await outside.holds(body.pass))) return null;
   const before = body.before === undefined || number(body.before) ? body.before : undefined;
   switch (body.call) {
     case "phones":

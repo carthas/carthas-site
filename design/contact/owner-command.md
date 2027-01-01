@@ -13,7 +13,7 @@ Its name is `carthas-chat`. It is Python, with one small Swift part that uses th
 | `carthas-chat site off`, `site on` | Closes or reopens admission for new chats | Effective state, reason and reset day only when known |
 | `carthas-chat restore <time>` | Says what will be lost, asks once, then brings the chat store back. The earliest moment is 30 days ago or one minute after the store first started. Run again for the same time, it first says when the store went back, and asks only if something came in since | The moment it went back to, and how many deleted chats stayed deleted. A phone it drops counts as unpaired |
 | `carthas-chat copies` | Says when home storage last fetched | The time and the count, and since when its key is let in |
-| `carthas-chat copies allow <key>` | Asks once, then lets the key of home storage in. A new key replaces the old one | Let in |
+| `carthas-chat copies allow <key>` | Asks once, then lets the key of home storage in. A new key replaces the old one | Before replacing a key: the old copy stops receiving deletions. For a move, copy the stopped job’s entire folder first, verify the new copy, then erase the old folder with approval. On success: Let in |
 
 `chats [words]` picks the matches on the Mac. The words never go to the service.
 After 10 seconds without an answer it says: not confirmed. Run it again; that does no harm. A value the service does not accept is named as that, and nothing was done.

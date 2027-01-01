@@ -252,7 +252,10 @@ async function manage() {
   const home = await makeKey(join(folder, "home"));
   await stops(`copies allow ${home}`, unconfirmed, { ...yes, losing: "allow-copies" });
   await says(`copies allow ${home}`, /^This key was let in on/m);
-  await stops(`copies allow ${owner}`, /This replaces the key let in on .+Nothing was done\./s);
+  await stops(
+    `copies allow ${owner}`,
+    /This replaces the key let in on .+copy the whole folder.+erase the old folder with your approval.+Type yes: .+Nothing was done\./s,
+  );
   await says("copies", /Its key was let in on/);
   await stops("copies", /does not know this Mac's key/, { as: join(folder, "home") });
   console.log(

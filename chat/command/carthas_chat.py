@@ -351,7 +351,7 @@ def delete(run, chat_id):
         raise Stop("Already gone.")
     live = "chat" in page and page["chat"]["status"] == "live"
     print("Deleted." + (" The visitor sees offline." if live else ""))
-    print("Home storage removes its copy at the next fetch. Delete a summary you got by mail yourself.")
+    print("Paired home storage removes its copy on the next fetch. Delete any mailed summary yourself.")
 
 
 def site(run, on):
@@ -432,6 +432,9 @@ def allow(run, wanted):
         return
     if known:
         print(f"This replaces the key let in on {moment(known['since'])}.")
+        print("The old key will no longer receive deletions.")
+        print("For a move, stop the job and copy the whole folder before continuing.")
+        print("Check the new copy, then erase the old folder with your approval.")
     confirm("Let this key fetch copies of the chats?")
     if run.call("allow-copies", key=wanted).get("key", {}).get("key") != wanted:
         raise Stop(NOT_CONFIRMED)
