@@ -213,7 +213,7 @@ project-row,planning,focused,no,The parts inside take the focus,,
 project-row,planning,disabled,no,"A frame, not a control",,
 project-row,planning,loading,no,Arrives with the page,,
 project-row,planning,error,no,Nothing here can fail,,
-number,large,default,yes,"The number in type.number, color.accent.rest; under it what it counts in type.body, centered","Always with its words, never alone. The line on how it was measured follows the group. Two or three stand beside each other and wrap when a column falls under size.number-column.",type.number
+number,large,default,yes,"The number in type.number, color.accent.rest; under it what it counts in type.body, centered","Always with its words, never alone. The line on how it was measured follows the group. Two or three stand beside each other and wrap when a column falls under size.number-column or is too narrow for its number.",type.number
 number,large,hover,no,"Nothing changes, so nobody takes the words for a link",,
 number,large,pressed,no,"Words, not a control",,
 number,large,focused,no,Never takes the focus,,

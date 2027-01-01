@@ -119,43 +119,7 @@ def expected(name):
         yield "app-support.questions", None, [q["heading"] + q["reason"] for q in case["questions"]]
 
 
-def test_AC_parts_words_order_and_roles(show):
-    """AC-UC-13-b-01, AC-app-18, AC-work-full-11 to 15, AC-case-study-full-13, 14, 20 and 21,
-    AC-case-study-full-pictures-02, AC-project-preview-full-11 and 15, AC-services-full-17 to 19,
-    AC-about-full-10 and AC-app-support-full-11: what each part says, in order, and nothing for a missing value.
-    """
-    assert len(CASES) == 23
-    for name in CASES:
-        page = show(name)
-        wanted = list(expected(name))
-        items = page.locator("[data-element]")
-        assert items.evaluate_all("all => all.map(e => e.dataset.element)") == [w[0] for w in wanted], name
-        for item, (key, words, points) in zip(items.all(), wanted, strict=True):
-            role = SPOKEN[key]["role"]
-            if points:
-                expect(item).to_have_role("list")
-                rows = item.get_by_role("listitem")
-                assert [row.text_content() for row in rows.all()] == points, (name, key)
-            elif role in ("link", "image"):
-                expect(item).to_have_role("img" if role == "image" else role)
-                expect(item).to_have_accessible_name(words)
-            else:
-                assert item.text_content() == words, (name, key)
-            if key.startswith("services.how-"):
-                expect(item).to_have_role("listitem")
-            level = SPOKEN[key]["heading_level"]
-            if role == "link":
-                expect(page.get_by_role("heading", level=int(level), name=words, exact=True)).to_have_count(1)
-            elif level:
-                expect(item.get_by_role("heading", level=int(level))).to_have_count(len(points))
-        pictures = [w for w in wanted if SPOKEN[w[0]]["role"] == "image"]
-        expect(page.get_by_role("img")).to_have_count(len(pictures))
-        # An empty box, dash or zero would be an extra element with no words.
-        empty = page.locator("main :is(p, ul, li, h2, h3, figcaption):empty")
-        assert empty.count() == 0, name
-        page.context.close()
-
-
+# First in the file: the other tests keep one browser open until the file ends, and asyncio.run cannot start beside it.
 @pytest.mark.parametrize("name", ["chromium", "firefox", "webkit"])
 def test_AC_parts_layout(name, parts, tmp_path, chrome_options):
     """AC-case-study-long-data-01 and AC-app-53, 55 and 66: the longest values fit at every width, in both
@@ -230,6 +194,43 @@ DRAWN = """() => [...document.querySelectorAll('.diagram svg')].filter(e => e.ge
   smallest: Math.min(...[...e.querySelectorAll('text')].map(t => parseFloat(getComputedStyle(t).fontSize))) *
     e.getBoundingClientRect().width / e.viewBox.baseVal.width,
 }))"""
+
+
+def test_AC_parts_words_order_and_roles(show):
+    """AC-UC-13-b-01, AC-app-18, AC-work-full-11 to 15, AC-case-study-full-13, 14, 20 and 21,
+    AC-case-study-full-pictures-02, AC-project-preview-full-11 and 15, AC-services-full-17 to 19,
+    AC-about-full-10 and AC-app-support-full-11: what each part says, in order, and nothing for a missing value.
+    """
+    assert len(CASES) == 23
+    for name in CASES:
+        page = show(name)
+        wanted = list(expected(name))
+        items = page.locator("[data-element]")
+        assert items.evaluate_all("all => all.map(e => e.dataset.element)") == [w[0] for w in wanted], name
+        for item, (key, words, points) in zip(items.all(), wanted, strict=True):
+            role = SPOKEN[key]["role"]
+            if points:
+                expect(item).to_have_role("list")
+                rows = item.get_by_role("listitem")
+                assert [row.text_content() for row in rows.all()] == points, (name, key)
+            elif role in ("link", "image"):
+                expect(item).to_have_role("img" if role == "image" else role)
+                expect(item).to_have_accessible_name(words)
+            else:
+                assert item.text_content() == words, (name, key)
+            if key.startswith("services.how-"):
+                expect(item).to_have_role("listitem")
+            level = SPOKEN[key]["heading_level"]
+            if role == "link":
+                expect(page.get_by_role("heading", level=int(level), name=words, exact=True)).to_have_count(1)
+            elif level:
+                expect(item.get_by_role("heading", level=int(level))).to_have_count(len(points))
+        pictures = [w for w in wanted if SPOKEN[w[0]]["role"] == "image"]
+        expect(page.get_by_role("img")).to_have_count(len(pictures))
+        # An empty box, dash or zero would be an extra element with no words.
+        empty = page.locator("main :is(p, ul, li, h2, h3, figcaption):empty")
+        assert empty.count() == 0, name
+        page.context.close()
 
 
 # How many pixels of two pictures of the same place differ by more than a shade nobody sees.
