@@ -259,7 +259,7 @@ class Chat {
     this.missed = [];
     const fresh = this.view.starting;
     const offline = result === "owner" || (result === "absent" && !fresh);
-    const move = this.view.clear(offline && (fresh || !this.view.offline));
+    const move = this.view.clear(offline);
     if (this.view.entered || offline) return;
     void this.start(result === "visitor" ? "deleted" : "start", move);
   }

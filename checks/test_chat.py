@@ -629,6 +629,41 @@ def test_AC_UC_16_c_expired(chat):
     expect(chat.lines).to_have_count(0)
 
 
+@pytest.mark.parametrize("owner", [True, False])
+def test_AC_UC_15_n_lost_echo(site, chat, owner):
+    """UC-15.n / UC-16.c: erasure retires an automatic copy, never the visitor's own form or draft."""
+    held = Contact(site.new_page())
+    copied = START + "\n" + DRAFT
+    for page in (chat, held):
+        page.answer(welcome())
+        page.send()
+        page.wait_requests(2)
+        assert page.requests[-1]["text"] == START
+        page.box.fill(DRAFT)
+    chat.tick(20_000)
+    for page in (chat, held):
+        expect(page.form).to_have_value(copied)
+    held.form.click()
+    held.form.press("ControlOrMeta+a")
+    if owner:
+        chat.tick(15_000)
+        chat.wait_requests(3)
+        chat.answer(dict(kind="offline", forget=True))
+    else:
+        peer = Contact(site.new_page())
+        peer.full()
+        peer.confirm()
+        peer.answer(dict(kind="refused", why="deleted", call=peer.requests[-1]["call"]))
+    for page in (chat, held):
+        expect(page.el("clear-chat")).to_have_count(0)
+        expect(page.form).to_be_focused()
+        expect(page.lines).to_have_count(0)
+    expect(held.form).to_have_value(copied)
+    held.form.press("Backspace")
+    expect(held.form).to_have_value("")
+    expect(chat.form).to_have_value(DRAFT)
+
+
 def test_AC_UC_15_n_owner(site, chat):
     """Even a disconnected peer must retire its old key without falsely announcing visitor success."""
     chat.full()

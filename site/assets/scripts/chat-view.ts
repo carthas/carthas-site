@@ -199,7 +199,11 @@ export class ChatView {
     this.queued = [];
     clearTimeout(this.afterFocus);
     this.afterFocus = undefined;
-    if (showOffline) this.fallback(this.draft);
+    if (showOffline) {
+      if (this.starting || !this.offline) this.fallback(this.draft);
+      // Retire the automatic copy without replaying the offline focus or announcement.
+      else if (!this.entered) this.message.value = this.draft;
+    }
     this.chat.querySelector(".delete-question")?.remove();
     element("chat-send").removeAttribute("aria-disabled");
     this.stopWriting();
