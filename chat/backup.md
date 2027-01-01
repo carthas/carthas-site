@@ -5,7 +5,7 @@ This is a **current mirror**, not a dated archive or a way to write back to the 
 ## Before installing
 
 - Obtain separate permission for the nightly job and its initial pairing. No website build, test, or deployment installs it. Use the regular unprivileged account on the Linux home server, Python 3.11 or newer, OpenSSL 3 and systemd with the user manager running after logout and restart. Check `loginctl show-user "$USER" -p Linger` for `Linger=yes`, and check the clock is synchronized.
-- Use only the **production `carthas-site` Worker at `https://carthas.com/api/computer`**, after its service checks. It must route the POST to `worker/store.ts`, with `OWNER_KEY` from the installed Mac command, `SENDER_SECRET`, the persistent `CHAT` and separate `OUTSIDE` bindings, and the confirmed owner mail adapter available to `Outside` as `OWNER_MAIL`. The static preview, local test Worker, inactive API and any earlier deployment without the copy calls are not pairing targets. Verify the warning path to the account's confirmed inbox in the authorized service checks. Never install the test controls.
+- Use only the **production `carthas-site` Worker at `https://carthas.com/api/computer`**, after its service checks. It must route the POST to `worker/store.ts`, with `OWNER_KEY` from the installed Mac command, `SENDER_SECRET`, the persistent `CHAT` and separate `OUTSIDE` bindings, and the `MAIL` binding and confirmed `OWNER_ADDRESS` available to `Outside` through the shared `ownerMail` adapter. The static preview, local test Worker, inactive API and any earlier deployment without the copy calls are not pairing targets. Verify the warning path to the account's confirmed inbox in the authorized service checks. Never install the test controls.
 - On the owner's Mac, check `carthas-chat copies` first. Each invocation asks for fresh approval. Stop on a missing command, an unavailable service or an unexpected existing pairing. Do not replace another job's key as part of a first pairing.
 - Confirm the selected location is a private local filesystem, **not** covered by a share, container mount, sync, snapshot, administrator job or off-machine backup. Check those exclusions explicitly before storing any real data. The parent must already exist. Use the same location for setup and the service's `--folder` argument. Use an absolute path if changing it. Keep room for the current files and one batch of changes. Never place the folder in a working copy.
 
@@ -42,9 +42,9 @@ systemctl --user enable --now carthas-copy.timer
 systemctl --user list-timers carthas-copy.timer
 ```
 
-The timer runs nightly at 3:30 AM Pacific, catches up on boot and retries failed jobs hourly. Check the next run, then the following completion on both machines. The outside object sends the owner a warning after 20 days without a completion, including a missing first copy. An interrupted acknowledgement can leave the recorded time behind the files. Retry the job; never edit its cursor to mark success.
+The timer runs nightly at 3:30 AM Pacific, catches up on boot and retries failed jobs hourly. Check the next run, then the following completion on both machines. The outside object sends one warning after 20 days without a completion, including a missing first copy. A completed fetch starts a fresh interval. A replacement key keeps an earlier pending deadline; if the warning already went out, the new key starts another 20 days. An interrupted acknowledgement can leave the recorded time behind the files. Retry the job; never edit its cursor to mark success.
 
-Read files only with the service idle after a successful run. `chats/` holds one JSON file per chat, with `id`, `messages` and/or `summary`. The job locks the root, finishes any sealed batch in `.ready`, discards unsealed `.draft` files, verifies inventory continuity using `source`, then processes the next batch. Do not move individual files, keep a previous version or restore a deleted chat from a spare copy. Repeated refusal requires checking pairing, storage, and the outside inventory; **do not** clear the source or treat an unavailable service as an empty store.
+Read files only with the service idle after a successful run. `chats/` holds one JSON file per chat, with `id`, `messages` and/or `summary`. The job locks the root, finishes any sealed batch in `.ready`, discards unsealed `.draft` files, verifies inventory continuity using `source`, then processes the next batch. If the files no longer match the ids saved in the cursor, the job checks all known ids against the outside list and downloads from the beginning. If a surviving chat is no longer available after a restore, losing its only home file prevents confirmation. Do not move individual files, keep a previous version or restore a deleted chat from a spare copy. Repeated refusal requires checking pairing, storage, and the outside inventory; **do not** clear the source or treat an unavailable service as an empty store.
 
 ## Stop or remove
 
@@ -56,7 +56,17 @@ systemctl --user stop carthas-copy.service
 systemctl --user is-active carthas-copy.timer carthas-copy.service
 ```
 
-Require both inactive. Stopping does **not** revoke the key or erase files. For a move, authorize only the replacement public point on the Mac and check its first fetch. For retirement, the owner command currently replaces rather than unpairs a copy key: approve a fresh unused point, destroy the corresponding private half and verify the old job is refused. The missed-copy warning remains active. With separate approval to erase the private copy, verify the exact configured folder and remove it including the private key, cursor and staging directories. Do not keep a dated copy. Remove just the installed program and units, not the owner's Mac command:
+Require both inactive. Stopping does **not** revoke the key or erase files.
+
+**Every move** needs the old mirror. A fresh download can look complete but omit chats that a restore dropped. Their only remaining copy may be in the old folder.
+
+1. With both jobs stopped, check the new location as above and run setup in an empty private folder there to make a new key. Copy the whole old mirror into that folder over a private channel, including `source`, `cursor`, `chats/` and any hidden staging directories. Leave only `key` behind: keep the new folder's own key. Verify the transfer, ownership and modes before continuing.
+2. Authorize the replacement public point on the Mac. Check the first fetch and its receipt as above before enabling the new timer. If verification fails, keep the old folder private and stopped while resolving the problem.
+3. The old folder no longer receives deletions. With the owner's separate approval, verify the exact old location and erase the entire old folder, including its key and staging directories. Confirm it is gone. Never retain an archive.
+
+**For retirement**, the owner command replaces rather than unpairs a copy key. Approve a fresh unused point, destroy the corresponding private half and verify the old job is refused. Expect one warning at the pending deadline or in 20 days if the previous warning already went out, not repeated notices. With separate owner approval, verify and erase the old folder as in step 3.
+
+On the retired system remove just the installed program and units, not the owner's Mac command:
 
 ```sh
 rm "$HOME/.config/systemd/user/carthas-copy.service" "$HOME/.config/systemd/user/carthas-copy.timer"

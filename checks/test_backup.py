@@ -6,8 +6,10 @@ from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
+import tomllib
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -85,6 +87,7 @@ def test_nightly(home):
     tmp_path = home.root
     assert home.act("many")
     assert home.fetch() == 104
+    assert home.act("agent") == "carthas-copy"
     chats = home.held()
     long = max(chats, key=lambda key: len(chats[key]["messages"]))
     assert [m["id"] for m in chats[long]["messages"]] == [f"question-{i}" for i in range(263)]
@@ -227,6 +230,41 @@ def test_AC_app_116_deletions(home, expired):
     )
 
 
+@pytest.mark.parametrize("lost", [0, 1, None], ids=["first-file", "second-file", "folder"])
+def test_lost_copy(home, lost):
+    """chat-service.md: reconcile every nonempty loss from a two-file mirror with its cursor intact."""
+    chats = [home.act("chat") for _ in range(2)]
+    assert home.fetch() == 2
+    before = home.held()
+    folder = home.root / "chats"
+    if lost is None:
+        shutil.rmtree(folder)
+    else:
+        (folder / f"{chats[lost]}.json").unlink()
+    assert home.fetch() == 2 and home.held() == before
+    assert ("copy-decisions", None, 2) in home.calls
+    assert [after for call, after, _ in home.calls if call == "copy-events"] == [0]
+    assert home.act("status")["count"] == 2
+    print(
+        "Lost a file or folder with cursor intact: checked both ids, replayed from zero, restored both files."
+    )
+
+
+def test_lost_survivor(home):
+    """A restore can leave the only copy of a surviving chat at home."""
+    assert home.act("snapshot")
+    chat = home.act("chat")
+    assert home.fetch() == 1
+    assert home.act("restore") and home.act("dropped", id=chat)
+    cursor, last = home.cursor(), home.act("status")
+    (home.root / "chats" / f"{chat}.json").unlink()
+    with pytest.raises(backup.Incomplete):
+        home.fetch()
+    assert home.cursor() == cursor and home.act("status") == last
+    assert not any(call == "copy-finished" for call, _, _ in home.calls)
+    print("Missing file unavailable after restore: no completion or cursor change.")
+
+
 def test_AC_app_104_dropped(home):
     """The outside-only owner deletion from chat-service.md can have no corresponding event."""
     assert home.act("snapshot")
@@ -260,18 +298,33 @@ def test_AC_app_137_warning(home):
     failed = alarm(deadline, True)
     assert failed["attempts"] == 1 and not failed["delivered"]
     retry = failed["due"] - failed["base"]
-    subject = deck["mail.no-copy.subject"]
-    assert alarm(retry)["delivered"] == [{"subject": subject, "text": deck["mail.no-copy.never"]}]
+    letter = {
+        "from": tomllib.loads(Path("design/copy/profile.toml").read_text())["email"],
+        "to": "owner@example.com",
+        "subject": deck["mail.no-copy.subject"],
+    }
+    assert alarm(retry)["delivered"] == [{**letter, "text": deck["mail.no-copy.never"]}]
     assert alarm(retry + DAY)["attempts"] == 0
     assert home.fetch() == 0
     last = home.act("status")["at"]
     assert alarm(deadline - 1)["attempts"] == 0
     date = datetime.fromtimestamp(last / 1000, ZoneInfo("America/Los_Angeles"))
     body = deck["mail.no-copy.body"].format(day=date.strftime("%A, %B ") + str(date.day))
-    assert alarm(deadline)["delivered"] == [{"subject": subject, "text": body}]
+    assert alarm(deadline)["delivered"] == [{**letter, "text": body}]
     assert alarm(deadline + DAY)["attempts"] == 0
+    replacement = home.root / "replacement"
+    replacement.mkdir()
+    assert home.act("allow", key=backup.setup(replacement))
+    pending = alarm(0)
+    assert pending["due"] == pending["base"] + deadline
+    assert home.act("allow", key=home.key_text)
+    current = alarm(0)
+    assert current["due"] == pending["due"]
+    remaining = current["due"] - current["base"]
+    assert alarm(remaining - 1)["attempts"] == 0
+    assert alarm(remaining)["delivered"] == [{**letter, "text": body}]
     print(
-        "No early mail. First copy overdue at day 20; failed delivery retried once. New lapse: last-copy date, no duplicate."
+        "No early mail. First copy overdue at day 20; failed delivery retried once. New lapse: last-copy date, no duplicate. Replacement warned too."
     )
 
 

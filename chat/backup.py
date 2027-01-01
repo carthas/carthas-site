@@ -104,7 +104,12 @@ class Service:
         self.next_request = time.monotonic() + 0.6
         conn = self.connect()
         try:
-            conn.request("POST", "/api/computer", compact(body), {"Content-Type": "application/json"})
+            conn.request(
+                "POST",
+                "/api/computer",
+                compact(body),
+                {"Content-Type": "application/json", "User-Agent": "carthas-copy"},
+            )
             reply = conn.getresponse()
             require(reply.getheader("Cache-Control") == "no-store")
             if reply.status == 403:
@@ -329,10 +334,17 @@ class Download:
 
     def changes(self, previous, ids):
         head = self.head
-        if previous:
+        if previous is not None:
+            saved = previous["ids"]
+            require(isinstance(saved, list))
+            previous = position(previous)
             require(previous["source"] == head["source"] and previous["revision"] <= head["revision"])
             require(previous["history"] == head["history"] or previous["revision"] < head["revision"])
-            if previous["history"] == head["history"] and head["at"] - previous["at"] < 60 * DAY:
+            if saved != ids:
+                # A missing file can be the only copy left after a restore. Ask
+                # about it too, even if the event stream can no longer supply it.
+                ids = sorted(set(ids) | {identifier(chat) for chat in saved})
+            elif previous["history"] == head["history"] and head["at"] - previous["at"] < 60 * DAY:
                 require(previous["last"] <= head["last"])
                 decisions = {}
                 for rows in self.pages("copy-removals", previous["revision"]):
@@ -366,7 +378,7 @@ class Download:
         else:
             require(not ids and not mirror.cursor.exists())
             write(source, self.head["source"])
-        previous = position(load(mirror.cursor)) if mirror.cursor.exists() else None
+        previous = load(mirror.cursor) if mirror.cursor.exists() else None
         decisions, after = self.changes(previous, ids)
         self.read("copy-check")
         mirror.apply(decisions)
@@ -374,8 +386,12 @@ class Download:
             mirror.import_page(rows, decisions)
         # A deletion can land after the last page, even without a new event.
         self.read("copy-check")
-        mirror.commit(self.head)
-        count = len(mirror.ids())
+        files = set(mirror.ids()) | {path.stem for path in mirror.draft.glob("*.json")}
+        missing = set(ids).union(decisions) - files
+        require(all(decisions.get(chat) == "remove-all" for chat in missing))
+        mirror.commit({**self.head, "ids": sorted(files)})
+        require(set(mirror.ids()) == files)
+        count = len(files)
         receipt = self.service.read(
             "copy-finished", history=self.head["history"], revision=self.head["revision"], count=count
         )

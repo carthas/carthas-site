@@ -8,7 +8,8 @@ import {
   type VisitorEvent,
   type Summary,
 } from "../chat/generated/message_format.ts";
-import { readCopy, type CopyRequest, type CopyMail } from "./copy.ts";
+import { readCopy, type CopyRequest } from "./copy.ts";
+import type { MailBindings } from "./owner.ts";
 import { computer } from "./computer.ts";
 import { alarmTime, current, day, expire, expiring, fingerprint, minute, random } from "./keys.ts";
 import { consistent, type Deletion } from "./inventory.ts";
@@ -29,13 +30,12 @@ import { active, denied, done, eligible, Store, type Job, type RecordState } fro
 import { page, type SearchState } from "./search.ts";
 export { Outside };
 
-export interface Env {
+export interface Env extends MailBindings {
   CHAT: DurableObjectNamespace<Chat>;
   OUTSIDE: DurableObjectNamespace<Outside>;
   SENDER_SECRET?: string;
   // The public half from the owner's Mac. Not a secret, and not kept in the repository.
   OWNER_KEY?: string;
-  OWNER_MAIL?: CopyMail;
 }
 
 type Guest = { kind: "guest"; ticket: Ticket; until: number };

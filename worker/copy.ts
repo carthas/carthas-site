@@ -81,7 +81,6 @@ export async function readCopy(store: Store, outside: DurableObjectStub<Outside>
 }
 
 export type CopyStatus = { at: number; count: number };
-export type CopyMail = { send(mail: { subject: string; text: string }): Promise<void> };
 export function missedCopy(last?: CopyStatus) {
   const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Los_Angeles",

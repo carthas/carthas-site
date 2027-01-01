@@ -7,6 +7,7 @@ import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
 // AC-app-114: capture at the log sink, not at the caller of the operation.
 const errors: unknown[][] = [];
 console.error = (...items: unknown[]) => errors.push(items);
+let lastAgent: string | null = null;
 
 export class TestOutside extends Outside {
   expireDeletions() {
@@ -15,18 +16,34 @@ export class TestOutside extends Outside {
     while ((expire(kv, later) ?? Infinity) <= later) continue;
     return [...kv.list({ prefix: "deleted/" })].length;
   }
+  private at?: number;
+  protected get alarmNow() {
+    return this.at ?? super.alarmNow;
+  }
   async checkCopy(offset: number, fail: boolean) {
     const { key, last } = this.copies();
-    const base = last?.at ?? key!.since;
-    const delivered: { subject: string; text: string }[] = [];
+    const base = Math.max(key!.since, last?.at ?? 0);
+    type Letter = Parameters<NonNullable<Env["MAIL"]>["send"]>[0];
+    const delivered: Letter[] = [];
     let attempts = 0;
-    await this.maintain(base + offset, {
-      async send(mail) {
-        attempts++;
-        if (fail) throw Error("Test inbox unavailable");
-        delivered.push(mail);
+    const bindings = this.env;
+    this.env = {
+      ...bindings,
+      MAIL: {
+        async send(letter) {
+          attempts++;
+          if (fail) throw Error("Test inbox unavailable");
+          delivered.push(letter);
+        },
       },
-    });
+    };
+    this.at = base + offset;
+    try {
+      await this.alarm();
+    } finally {
+      this.at = undefined;
+      this.env = bindings;
+    }
     return {
       base,
       attempts,
@@ -191,6 +208,11 @@ export default {
     const chat = env.TEST_CHAT.getByName("chat"),
       outside = env.TEST_OUTSIDE.getByName("outside");
     switch (path) {
+      case "/api/computer":
+        lastAgent = req.headers.get("User-Agent");
+        return route(req, env);
+      case "/copy-agent":
+        return Response.json(lastAgent);
       case "/expire-deletions":
         return Response.json(await outside.expireDeletions());
       case "/copy-warning": {

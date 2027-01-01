@@ -77,6 +77,8 @@ async function operate({
     case "expire":
       await request("/expire");
       return request("/expire-deletions");
+    case "agent":
+      return request("/copy-agent");
     case "alarm":
       return request("/copy-warning", { offset, fail });
     default:
@@ -93,5 +95,5 @@ await run(
       }
     },
   ],
-  { OWNER_KEY: ownerKey },
+  { OWNER_KEY: ownerKey, OWNER_ADDRESS: "owner@example.com" },
 );
