@@ -69,13 +69,13 @@ function start() {
     if (sending) return;
     const typed = Object.fromEntries(controls.map(({ field, control }) => [field, control.value])) as Typed;
     const found = problems(typed);
+    failure?.remove();
     show(found, typed);
     if (found.length) return;
     // Safari leaves the focus behind when a button is pressed.
     send.focus();
     sending = true;
     send.setAttribute("aria-disabled", "true");
-    failure?.remove();
     const accepted = await post(typed).catch(() => false);
     sending = false;
     send.removeAttribute("aria-disabled");

@@ -222,7 +222,6 @@ def test_AC_UC_05_c_d_f_sending(does, page, service, scripts):
         line = element(page, "contact-failed.reason")
         expect(line).to_have_text(SENDING, timeout=9000)
         expect(line).to_be_focused()
-        expect(element(page, "contact-failed.email-address")).to_have_attribute("href", f"mailto:{HELLO}")
         screen, again = "contact-failed", element(page, "contact-failed.send-again")
     holds(page, GOOD, screen)
     assert service.received()["inbox"] == []
@@ -299,6 +298,11 @@ def test_AC_contact_offline_not_sent_03(engine, service):
                 expect(page.get_by_role("log").locator("p")).to_have_count(0)
                 expect(line).to_have_count(1)
             page.unroute("**/api/contact")
+        # A Send that finds a wrong field sends nothing, so the line about the last failure goes.
+        fill(page, {"email": "sam.example"})
+        send.click()
+        expect(element(page, "contact.email-problem")).to_have_count(1)
+        expect(line).to_have_count(0)
     assert service.received() == {"inbox": [], "posts": 0}
 
 
@@ -372,14 +376,18 @@ def test_AC_UC_05_g_trap(page, service):
     assert service.received() == {"inbox": [], "posts": 1}
 
 
-def test_AC_UC_06_main_address(page, service):
-    """AC-UC-06-main-01: the address below the form opens a mail to itself alone, and the page sends nothing."""
-    service.mail("accepts")
-    fill(page, GOOD)
-    link = element(page, "contact.email-address")
-    expect(link).to_have_text(HELLO)
-    expect(link).to_have_attribute("href", f"mailto:{HELLO}")
-    assert service.received() == {"inbox": [], "posts": 0}
+def test_AC_UC_06_main_address(engine, service):
+    """AC-UC-06-main-01: the address below each form opens a mail to itself alone, and its page sends nothing."""
+    service.mail("refuses")
+    with opened(engine, service, scripts=False) as page:
+        fill(page, GOOD)
+        for posts, screen in enumerate(("contact", "contact-failed")):
+            link = element(page, f"{screen}.email-address")
+            expect(link).to_have_text(HELLO)
+            expect(link).to_have_attribute("href", f"mailto:{HELLO}")
+            assert service.received() == {"inbox": [], "posts": posts}
+            if screen == "contact":
+                element(page, "contact.send").click()
 
 
 def test_api_boundary(service):
