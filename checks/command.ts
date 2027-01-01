@@ -162,6 +162,10 @@ async function phones() {
   await stops("phones unpair Pocket phone", /2 phones have that name\. Use one of these ids/);
   await says(`phones unpair ${twins[0].receipt.phone}`, /Shut out\. Not empty yet/, yes);
   await twins[0](undefined, "revoked");
+  const receipt = await request<string>("/receipt");
+  const emptied = { phone: twins[0].receipt.phone, receipt };
+  assert.deepEqual(await request("/api/emptied", emptied), { done: true });
+  await says("phones", /^Pocket phone: shut out, empty since .+ P[SD]T$/m);
   const kept = (await twins[1]())!;
   kept.send({ kind: "unpair-me", call: "bye" });
   await kept.next("done");
@@ -233,8 +237,10 @@ async function manage() {
 async function pages() {
   const visitorKey = random();
   await request("/enable");
-  await request("/populate", { key: visitorKey, visitor });
-  const list = (await says("chats", /live/)).trim().split("\n");
+  await request("/populate", { key: visitorKey, visitor, ended: 90 });
+  const all = (await says("chats", /live/)).trim().split("\n");
+  assert.equal(new Set(all).size, 109);
+  const list = all.filter((row) => row.endsWith("live"));
   assert.equal(list.length, 19);
   calls.length = 0;
   for (const row of list) {
@@ -243,7 +249,7 @@ async function pages() {
     if (found === 1) continue;
     assert.equal(found, 263);
     assert.deepEqual(calls.slice(-6), Array(6).fill("chat"));
-    console.log("Owner command: 263 messages arrived whole in six pages");
+    console.log("Owner command: 109 chats arrived whole in two pages and 263 messages in six");
     return;
   }
   assert.fail("The long chat is missing");
