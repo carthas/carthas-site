@@ -10,7 +10,7 @@ import {
   type Funds,
   type Memory as Known,
 } from "../worker/agent/intake.ts";
-import { draft, mayLeave, reachable, replyBy } from "../worker/agent/gate.ts";
+import { draft, mayLeave, reachable, replyBy, sourced } from "../worker/agent/gate.ts";
 import { answerRequest, instructions, type Line } from "../worker/agent/prompt.ts";
 import { approved, fixed, inputBound, requestBody } from "../worker/agent/provider.ts";
 import references from "../worker/agent/references.json" with { type: "json" };
@@ -182,6 +182,7 @@ test("AC-app-109/110: ordinary questions and the visitor's own numbers leave, an
     "So thirty people use it. It broke 2 weeks ago.",
     "You have waited for about a month. Who types the slips?",
     "You type them once a week. Who does that?",
+    "How many miles do the drivers cover on a normal day?",
   ])
     assert.equal(shown(await once([says(`ASK\n${text}`)], lines)), text, text);
   for (const text of [
@@ -230,6 +231,37 @@ test("AC-app-109/110: ordinary questions and the visitor's own numbers leave, an
     [fact("30 people use it."), fact("40 people use it."), fact("Forty people use it.")],
     [1, 0, 0],
   );
+});
+
+test("AC-app-111: thirty miles stay 30 miles in the private summary", () => {
+  const lines: Line[] = [
+    { by: "visitor", id: "m1", n: 1, text: "Each driver covers thirty miles, for 3 shops." },
+  ];
+  const facts = [{ label: "today", value: "Each driver covers 30 miles.", message: 1 }];
+  const kept = draft(JSON.stringify({ kind: "owner", need: "Shorter trips.", facts, unknown: [] }), lines);
+  assert.equal(kept?.facts.length, 1);
+});
+
+// One store serves every chat. The texts are ten times as long as a message may
+// be, so that a rule that starts again at each character takes over a second,
+// and a slow machine still passes the others.
+test("AC-app-121: no long message keeps the rules busy", () => {
+  const size = 40_000;
+  for (const [what, text] of [
+    ["digits", "1".repeat(size)],
+    ["digits with commas", "1,".repeat(size / 2)],
+    ["no space", "a".repeat(size)],
+    ["spaces behind a digit", "1" + " ".repeat(size)],
+    ["empty lines behind a digit", "1" + "\n".repeat(size)],
+    ["numbers in words", "one two. ".repeat(size / 9)],
+  ]) {
+    const lines: Line[] = [{ by: "visitor", id: "m1", n: 1, text }];
+    const began = performance.now();
+    reachable(lines);
+    sourced("a? ".repeat(299), lines);
+    const took = performance.now() - began;
+    assert.ok(took < 400, `${what}: ${Math.round(took)} ms`);
+  }
 });
 
 test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {

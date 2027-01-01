@@ -25,8 +25,14 @@ export function parse(raw: string): { mark: Mark; text: string } | undefined {
   return { mark, text };
 }
 
-// Compatibility forms would hide a price or a link.
-const flat = (text: string) => text.normalize("NFKC").replaceAll("’", "'").toLowerCase();
+// Compatibility forms would hide a price or a link. The rules look ahead over
+// spaces, so a long run of them costs time at each step.
+const flat = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replaceAll("’", "'")
+    .toLowerCase()
+    .replace(/\s+/g, (run) => (run.includes("\n") ? "\n" : " "));
 
 const number = String.raw`(?:\d|hundred|thousand|million|cien|mil\b|cent\b|mille|hundert|tausend)`;
 const prices = [
@@ -79,7 +85,9 @@ const sentences = (text: string) => text.split(/(?<=[.?!])\s+|\n+/);
 
 const linkLike =
   /(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"'()]+|(?<![\p{L}\d@])(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+\p{L}{2,}(?:[/:?#][^\s<>"'()]*)?/gu;
-const mailLike = /[^\s<>()[\],;:"']+@[^\s<>()[\],;:"']+/gu;
+// It starts only where a word does: a try at each letter of a long word takes
+// too long for a store that serves every chat.
+const mailLike = /(?<![^\s<>()[\],;:"'])[^\s<>()[\],;:"']+@[^\s<>()[\],;:"']+/gu;
 const hidden =
   /\b(?:hxxps?|mailto:|tel:)|[[(](?:at|dot|\.)[\])]|\bdot (?:com|org|net|io)\b|\bdot \w+ slash\b/;
 const phoneLike = /\+?\(?\d[\d\s().-]{5,}\d/g;
@@ -212,7 +220,7 @@ const spoken = new Map(
     90: "ninety noventa neunzig",
     100: "hundred hundreds cien ciento cientos hundert",
     500: "quinientos",
-    1000: "thousand thousands mil miles tausend mille",
+    1000: "thousand thousands mil tausend mille",
     1000000: "million millions",
   }).flatMap(([value, names]) => names.split(" ").map((name) => [name, Number(value)] as const)),
 );
@@ -281,18 +289,20 @@ function numbers(text: string, source: boolean) {
 // matched. Its numbers, links and addresses can. A small number may stand in
 // the source as a word of a language that the table lacks, so it only has to
 // agree with a source that has small digits.
-function grounded(value: string, source: string) {
+function grounding(source: string) {
   const text = flat(source);
   const known = numbers(text, true);
   const small = [...known].some((n) => n <= 20);
   for (const n of numbers(inDigits(text, 0), true)) known.add(n);
-  const seen = flat(value);
-  return (
-    [...numbers(inDigits(seen, 20), false)].every((n) => known.has(n) || (n <= 20 && !small)) &&
-    [...(seen.match(linkLike) ?? []), ...(seen.match(mailLike) ?? [])].every((found) =>
-      text.includes(found.replace(/[.,;:!?]+$/, "")),
-    )
-  );
+  return (value: string) => {
+    const seen = flat(value);
+    return (
+      [...numbers(inDigits(seen, 20), false)].every((n) => known.has(n) || (n <= 20 && !small)) &&
+      [...(seen.match(linkLike) ?? []), ...(seen.match(mailLike) ?? [])].every((found) =>
+        text.includes(found.replace(/[.,;:!?]+$/, "")),
+      )
+    );
+  };
 }
 
 const months =
@@ -306,7 +316,7 @@ const units = new Map(
   }).flatMap(([unit, names]) => names.split(" ").map((each) => [each, unit] as const)),
 );
 const spans = new RegExp(
-  String.raw`(?:(\d[\d.,]*)\s*(?:-|to|or|o|a|bis|oder|ou|à)\s*)?(\d[\d.,]*|\b(?:few|several|couple of|pocas|pocos|paar|einige|quelques))\s*-?\s*(${[...units.keys()].join("|")})(?:e?[sn]|e)?(?!\p{L})`,
+  String.raw`(?<!\d[.,]*)(?:(\d[\d.,]*)\s*(?:-|to|or|o|a|bis|oder|ou|à)\s*)?(\d[\d.,]*|\b(?:few|several|couple of|pocas|pocos|paar|einige|quelques))\s*-?\s*(${[...units.keys()].join("|")})(?:e?[sn]|e)?(?!\p{L})`,
   "gu",
 );
 // "40 orders a day" is a rate, and "about a day" is a length of time.
@@ -331,11 +341,12 @@ export function sourced(text: string, lines: Line[]) {
     .map((item) => item.text)
     .join("\n");
   const said = flat(source);
+  const grounded = grounding(source);
   const given = new Set(lengths(said, /\ban? (?=(?:day|week|month|year)\b)/g));
   return sentences(flat(text).replace(linkLike, " ").replace(mailLike, " ")).every((part) => {
     const asks = question.test(part);
     return (
-      grounded(asks ? part.replace(spans, " ") : part, source) &&
+      grounded(asks ? part.replace(spans, " ") : part) &&
       // A visitor may shorten a month.
       (part.match(months) ?? []).every((found) => said.includes(found.slice(0, 3))) &&
       (asks || lengths(part, lasting).every((found) => given.has(found)))
@@ -359,7 +370,7 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
   const visitor = lines.filter((item) => item.by === "visitor");
   const everything = visitor.map((item) => item.text).join("\n");
   const need = line(data.need, 200);
-  if (!need || !grounded(need, everything) || !kinds.includes(data.kind as string)) return;
+  if (!need || !grounding(everything)(need) || !kinds.includes(data.kind as string)) return;
   if (!Array.isArray(data.facts) || data.facts.length > 12 || !Array.isArray(data.unknown)) return;
   if (!data.unknown.every((label) => label === "contact" || labels.includes(label))) return;
   const facts: Fact[] = [];
@@ -375,7 +386,7 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
     )
       return;
     const source = visitor[(message as number) - 1];
-    if (source && grounded(text, source.text))
+    if (source && grounding(source.text)(text))
       facts.push({ label: label as Fact["label"], value: text, message_id: source.id });
   }
   const result: Draft = {
