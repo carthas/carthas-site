@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the private home copy of Carthas chats
+
+[Service]
+Type=oneshot
+UMask=0077
+NoNewPrivileges=true
+ExecStart=/usr/bin/python3 -I %h/.local/lib/carthas-copy/backup.py run --folder %h/.local/share/site-chats
+Restart=on-failure
+RestartSec=1h

@@ -8,6 +8,7 @@ import {
   type VisitorEvent,
   type Summary,
 } from "../chat/generated/message_format.ts";
+import { readCopy, type CopyRequest, type CopyMail } from "./copy.ts";
 import { computer } from "./computer.ts";
 import { alarmTime, current, day, expire, expiring, fingerprint, minute, random } from "./keys.ts";
 import { consistent, type Deletion } from "./inventory.ts";
@@ -34,6 +35,7 @@ export interface Env {
   SENDER_SECRET?: string;
   // The public half from the owner's Mac. Not a secret, and not kept in the repository.
   OWNER_KEY?: string;
+  OWNER_MAIL?: CopyMail;
 }
 
 type Guest = { kind: "guest"; ticket: Ticket; until: number };
@@ -85,8 +87,11 @@ export async function route(req: Request, env: Env): Promise<Response> {
     }
     if (path === "/api/computer") {
       if (!env.OWNER_KEY) return response(null, 503);
-      if (Number(req.headers.get("content-length") ?? Infinity) > 1024) return response(null, 400);
+      // A reconciliation page carries up to 100 conversation ids.
+      const length = Number(req.headers.get("content-length") ?? Infinity);
+      if (!Number.isSafeInteger(length) || length > 8192) return response(null, 400);
       const body = await req.json<Record<string, unknown>>().catch(() => null);
+      if (length > 1024 && body?.call !== "copy-decisions") return response(null, 400);
       const answer = body && typeof body === "object" ? await computer(body, env) : undefined;
       return answer ? response(answer) : response(null, answer === null ? 403 : 400);
     }
@@ -592,6 +597,9 @@ export class Chat extends DurableObject<Env> {
       pairedAt: pairedAt!,
       lastConnected,
     }));
+  }
+  async copyPage(request: CopyRequest) {
+    return this.ctx.blockConcurrencyWhile(() => readCopy(this.store(), this.outside, request));
   }
   async chats(before?: number) {
     return this.ctx.blockConcurrencyWhile(async () =>

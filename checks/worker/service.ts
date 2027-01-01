@@ -9,6 +9,32 @@ const errors: unknown[][] = [];
 console.error = (...items: unknown[]) => errors.push(items);
 
 export class TestOutside extends Outside {
+  expireDeletions() {
+    const kv = this.ctx.storage.kv;
+    const later = Date.now() + 61 * day;
+    while ((expire(kv, later) ?? Infinity) <= later) continue;
+    return [...kv.list({ prefix: "deleted/" })].length;
+  }
+  async checkCopy(offset: number, fail: boolean) {
+    const { key, last } = this.copies();
+    const base = last?.at ?? key!.since;
+    const delivered: { subject: string; text: string }[] = [];
+    let attempts = 0;
+    await this.maintain(base + offset, {
+      async send(mail) {
+        attempts++;
+        if (fail) throw Error("Test inbox unavailable");
+        delivered.push(mail);
+      },
+    });
+    return {
+      base,
+      attempts,
+      delivered,
+      due: this.ctx.storage.kv.get<number>("copy-due"),
+      alarm: await this.ctx.storage.getAlarm(),
+    };
+  }
   enable(balance = 1_600_000_000) {
     this.ctx.storage.kv.put("funding", {
       credit: 1_600_000_000,
@@ -165,6 +191,12 @@ export default {
     const chat = env.TEST_CHAT.getByName("chat"),
       outside = env.TEST_OUTSIDE.getByName("outside");
     switch (path) {
+      case "/expire-deletions":
+        return Response.json(await outside.expireDeletions());
+      case "/copy-warning": {
+        const { offset, fail } = await req.json<{ offset: number; fail: boolean }>();
+        return Response.json(await outside.checkCopy(offset, fail));
+      }
       case "/uploading":
         await chat.uploading();
         break;

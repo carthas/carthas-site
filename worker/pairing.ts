@@ -49,19 +49,37 @@ export function challenge(kv: KV, now: number) {
 }
 // The outside list keeps challenges and passes: a restore of the chat store
 // would otherwise bring back a pass, or end the run that asked for the restore.
-export async function open(kv: KV, now: number, owner: string, token: string, signature: string) {
+export async function open(
+  kv: KV,
+  now: number,
+  owner: string,
+  token: string,
+  signature: string,
+  purpose: "computer" | "copy" = "computer",
+  grant = owner,
+) {
   const key = `proof/${token}`;
   const fresh = current<boolean>(kv, key, now);
   // Used up before the first await, so two answers cannot share a challenge.
   kv.delete(key);
-  if (!fresh || !(await validProof(owner, signature, [token, site, "computer"]))) return;
+  if (!fresh || !(await validProof(owner, signature, [token, site, purpose]))) return;
   const pass = random();
-  expiring(kv, `pass/${await fingerprint(pass)}`, owner, now + ten);
+  expiring(kv, `${purpose === "copy" ? "copy-pass" : "pass"}/${await fingerprint(pass)}`, grant, now + ten);
   return pass;
 }
 // A new owner key ends the passes of the old one with the deployment that sets it.
-export async function holds(kv: KV, now: number, owner: string, pass: string) {
-  return current<string>(kv, `pass/${await fingerprint(pass)}`, now) === owner;
+export async function holds(
+  kv: KV,
+  now: number,
+  grant: string,
+  pass: string,
+  purpose: "computer" | "copy" = "computer",
+) {
+  return (
+    !!grant &&
+    current<string>(kv, `${purpose === "copy" ? "copy-pass" : "pass"}/${await fingerprint(pass)}`, now) ===
+      grant
+  );
 }
 const count = (kv: KV) => [...kv.list({ prefix: "phone/", limit: 5 })].length;
 export async function issue(kv: KV, now: number) {

@@ -146,6 +146,16 @@ Resolve a retried `delete` before opening a replacement chat. Register the `hell
 - For one consistent inventory revision, return an authenticated decision for each requested id: `keep`, `summary-only` or `remove-all`. Only the authoritative outside service, with a complete inventory and continuous revision history, can certify that a previously exported id no longer survives. A legitimately empty inventory still requires one explicit `remove-all` per local id. A blank, incomplete, failed, inconsistent or unverified response never permits pruning or cursor advancement. Retry and notify the owner if continuity cannot be established.
 - Apply the complete decisions before a fresh download. Resume from the reconciled revision and catch intervening deletions before publishing the copy. Never reimport erased data from an older page. The copy key can read events and outside-list decisions only; it cannot delete, pair or write.
 
+The [home job](../../chat/backup.md) uses the following calls on `/api/computer`. All use POST bodies over HTTPS, with no redirects, cookies, URL parameters or cached responses.
+
+| Call | What it certifies |
+| --- | --- |
+| `challenge`, `copy-open` | Use the key approved with `copies allow`. Sign the compact JSON array `[challenge, site, "copy"]` in the same P-256 format as the Mac. A ten-minute copy pass is never an owner pass. Replacing the key ends existing copy access. |
+| `copy-head`, `copy-check` | Identify the outside source, chat history, outside revision and upper event number separately. A restore changes history. Deleting a dropped chat can advance only the outside revision. Verify the same source and revision before applying deletions and again before publishing the download. |
+| `copy-removals`, `copy-decisions` | Read explicit removals since an outside revision, or one decision per requested id when replay is not covered. A survivor absent from a restored image stays in the home copy. Reconcile summary-only files too. |
+| `copy-events` | Page through the bounded event range. Import messages by id and the latest summary, not credentials, sender fingerprints, search terms or phone records. Retry on a changed revision. |
+| `copy-finished` | Acknowledge the durable local commit. The service records its own time and the reported file count for `copies` and starts a new 20-day interval. No change to chat data or permissions. |
+
 ## Size and cost
 
 | What | Free plan | A day of 10 chats | The day's largest, 60 chats |
