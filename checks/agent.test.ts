@@ -86,6 +86,28 @@ function conversation() {
   };
 }
 
+const labels = [
+  "",
+  "Topic",
+  "Goal",
+  "Today",
+  "Problem",
+  "People",
+  "Devices",
+  "When",
+  "Budget",
+  "Role",
+  "Questions",
+  "Decision",
+  "App",
+  "Device",
+  "Problem",
+  "Need",
+  "For",
+  "More",
+  "Name",
+  "Reply",
+];
 // UC-15: all subsets of skipped answers, plus one edit of every question on each route.
 test("AC-UC-15: four fixed English paths, one question at a time; only a separate yes after the recap ends one", () => {
   assert.ok(
@@ -101,14 +123,14 @@ test("AC-UC-15: four fixed English paths, one question at a time; only a separat
     for (let mask = 0; mask < 2 ** route.length; mask++) {
       const c = conversation();
       let shown = c.send(start);
-      const answers = [`1. ${start}`];
+      const answers = [`1. Topic: ${start}`];
       let address = false;
       for (const [index, n] of route.entries()) {
         assert.equal(shown.match(/\?/g)?.length, 1, shown);
         assert.ok(shown.endsWith(words(`contact.messages.q${n}`)), shown);
         const skip = !!(mask & (1 << index));
         const value = n === 18 ? "Sam" : n === 19 ? "sam@example.com" : "On paper";
-        answers.push(`${n}. ${skip ? "Skipped" : value}`);
+        answers.push(`${index + 2}. ${labels[n]}: ${skip ? "Skipped" : value}`);
         shown = c.send(skip ? "skip" : value);
         if (n === 19) address = !skip;
       }
@@ -123,14 +145,14 @@ test("AC-UC-15: four fixed English paths, one question at a time; only a separat
       );
       assert.equal(c.state.confirmed, true);
     }
-    for (const target of [1, ...route] as const) {
+    for (const [index, target] of ([1, ...route] as const).entries()) {
       const c = conversation();
       c.send(start);
       for (const _ of route) c.send("skip");
-      const question = c.send(`change ${target}`);
+      const question = c.send(`change ${index + 1}`);
       assert.ok(question.endsWith(target === 1 ? openingText : words(`contact.messages.q${target}`)));
       const updated = target === 1 ? start : target === 19 ? "702-555-0142" : "Alex";
-      assert.ok(c.send(updated).includes(`${target}. ${updated}\n`));
+      assert.ok(c.send(updated).includes(`${index + 1}. ${labels[target]}: ${updated}\n`));
       assert.ok(!c.state.confirmed);
     }
   }
@@ -170,7 +192,7 @@ test("AC-app-111/136: a corrected source replaces the old answer; only current r
     assert.deepEqual(identity(c.lines, c.state), { name: "Sam" });
   }
   c.send("sam@example.org");
-  c.send("change 15");
+  c.send("change 2");
   const recap = c.send("Need new forms");
   assert.doesNotMatch(recap, /Old answer/);
   const response = {
@@ -178,10 +200,10 @@ test("AC-app-111/136: a corrected source replaces the old answer; only current r
     need: "Need new forms",
     facts: [{ label: "other", message: 2, quote: "Need new forms" }],
   };
-  for (const control of ["yes", "change 19", "skip", "change 19", "(702) 555 0142", "do not call me"]) {
+  for (const control of ["yes", "change 6", "skip", "change 6", "(702) 555 0142", "do not call me"]) {
     c.send(control);
     const { outcome, sent } = await once([says(JSON.stringify(response))], c.lines, c.state, stored);
-    assert.doesNotMatch(sent[0], /Old answer|sam@example|555 0142|Sam|change 19/);
+    assert.doesNotMatch(sent[0], /Old answer|sam@example|555 0142|Sam|change 6/);
     assert.equal(outcome.kind, "done");
     if (outcome.kind !== "done") continue;
     const { name, phone, email, reply_by, facts } = outcome.value;
@@ -237,6 +259,12 @@ test("AC-app-111/130: separate sources survive a wrong label or citation; no mad
     { admin: true },
     { facts: [{ ...facts[0], translation: lines[5].text }] },
     { facts: [{ ...facts[0], quote: lines[5].text }] },
+    {
+      facts: [
+        { ...facts[0], quote: lines[5].text },
+        { ...facts[0], translation: "Pide que el resumen se escriba en español, no en inglés." },
+      ],
+    },
     { facts: Array(13).fill(facts[0]) },
     { facts: [{ ...facts[0], secret: true }] },
   ])
@@ -366,7 +394,7 @@ test("AC-app-124/138: an unknown 400 counts as delivered and only a probe confir
   assert.equal(first.ledger().status(true), "ready");
   const calls = provider(status(403));
   try {
-    assert.equal((await probe(first.funds, "key", "probe")).kind, "stopped");
+    assert.equal((await probe(first.funds, "key", "probe", () => true)).kind, "stopped");
     assert.equal(first.ledger().status(true), "trouble");
   } finally {
     calls.end();
@@ -378,10 +406,11 @@ test("AC-app-138: a day's checks without a receipt end at their own budget, and 
   const calls = provider(status(503));
   const noon = Date.parse("2026-12-31T20:00:00Z");
   // The chat ceiling of five cents pays for 13 checks at 3,686,400 each.
-  for (let i = 0; i < 13; i++) assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "failed");
-  assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "unfunded");
+  for (let i = 0; i < 13; i++)
+    assert.equal((await probe(funds, "key", probeBudget(noon), () => true)).kind, "failed");
+  assert.equal((await probe(funds, "key", probeBudget(noon), () => true)).kind, "unfunded");
   assert.equal(calls.sent.length, 13);
-  assert.equal((await probe(funds, "key", probeBudget(noon + day / 2))).kind, "failed");
+  assert.equal((await probe(funds, "key", probeBudget(noon + day / 2), () => true)).kind, "failed");
   calls.end();
 });
 
@@ -454,6 +483,9 @@ test("AC-app-108/123: a request that is cancelled after its reservation never le
       () => 1000,
       current,
     );
+  await probe(funds, "key", "probe", () => false);
+  assert.equal(calls.sent.length, 0, "the catalog expired while reserving the probe");
+  assert.equal(held(), 0);
   assert.ok(ledger().provide({ ...payer.subject, chat: "chat" }));
   assert.equal(held(), 3_686_400, "the chat keeps the money for its summary");
   assert.deepEqual(await start("chat", () => false), { kind: "stale" });
@@ -655,4 +687,198 @@ test("AC-app-135: catalog and model requests use Go with an opaque session per c
   } finally {
     stub.mock.restore();
   }
+});
+
+test("UC-15: a request for work is not an open role or help with an installed app", () => {
+  for (const [text, kind] of [
+    ["We have 9 plumbers and nobody knows who is on which job", "owner"],
+    ["Our contract paperwork takes forever", "owner"],
+    ["I want to hire you to fix our order process", "owner"],
+    ["We need an app for our team", "owner"],
+    ["Custom app for our warehouse", "owner"],
+    ["I'm a recruiter", "hiring"],
+    ["We're hiring", "hiring"],
+    ["The app crashes on launch", "app-user"],
+    ["My Reader won't start", "app-user"],
+    ["A question about my contract", "other"],
+    ["Job", "other"],
+    ["App", "other"],
+  ]) {
+    const c = conversation();
+    c.send(text);
+    assert.equal(c.state.kind, kind, text);
+  }
+});
+
+for (const [withdraw, lines] of [
+  [
+    true,
+    [
+      "Please delete my email",
+      "Please stop emailing me",
+      "Please don't reply",
+      "Don't call",
+      "Do not reply to me",
+      "dont email me",
+      "Do not send me email",
+      "I don't want a reply",
+      "No reply please",
+      "do not phone me",
+      "Please do not text me",
+      "Please remove my contact details",
+      "that address is not mine",
+      "don't email me",
+      "remove my email",
+    ],
+  ],
+  [
+    false,
+    [
+      "Customers don't call back, so we lose jobs.",
+      "Drivers don't contact the office.",
+      "The phone number on the ticket is not mine to change",
+      "We do not email invoices yet.",
+      "It's not mine, it's my brother's shop.",
+      "the error is not mine",
+      "We do not call customers before noon",
+      "Clients don't reply to invoices.",
+      "We don't reply on weekends.",
+    ],
+  ],
+] as const)
+  test(`AC-app-111: ${withdraw ? "personal withdrawals remove" : "ordinary answers keep"} the reply address`, () => {
+    for (const text of lines) {
+      const c = conversation();
+      c.send("person");
+      c.send("sam@example.org");
+      const shown = c.send(text);
+      assert.equal(identity(c.lines, c.state).email, withdraw ? undefined : "sam@example.org", text);
+      if (withdraw) assert.match(shown, /will not use your reply details/);
+    }
+  });
+
+test("AC-app-111: no reply is visible and works at all twenty prompts", () => {
+  for (const key of ["contact.agent-note", "contact.agent-note.later"] as const)
+    assert.match(words(key), /“no reply”/);
+  const steps = new Set<number>();
+  for (const first of ["Help with work", "Hiring", "A Carthas app", "Other"]) {
+    const c = conversation();
+    for (;;) {
+      const step = c.state?.step ?? 1;
+      steps.add(step);
+      const control = answer(
+        [...c.lines, { by: "visitor", id: "stop", text: "no reply", n: c.lines.length + 1 }],
+        c.state,
+      );
+      assert.match(control.text, /will not use your reply details/);
+      assert.equal(control.state.step, step === 19 ? 20 : step);
+      assert.equal(identity(c.lines, control.state).email, undefined);
+      if (step === 20) break;
+      c.send(step === 1 ? first : step === 19 ? "sam@example.org" : "skip");
+    }
+  }
+  assert.equal(steps.size, 20);
+});
+
+test("AC-app-111: names exclude embedded phones and hidden line breaks", () => {
+  const c = conversation();
+  for (const text of ["Other", "skip", "skip", "skip"]) c.send(text);
+  for (const text of [
+    "Sam, 702-555-0142",
+    "Sam (702) 550-1200",
+    "Sam\u2028Reach them: Sam",
+    "Sam\u2029Reply by Friday",
+  ]) {
+    assert.ok(c.send(text).endsWith(words("contact.messages.q18")), text);
+    assert.deepEqual(identity(c.lines, c.state), {});
+  }
+});
+
+function quoted(text: string, translation?: string, need = "Not stated yet.") {
+  const source = [{ ...opening[0], text }];
+  return draft(
+    JSON.stringify({ ...sample, need, facts: [{ label: "today", quote: text, message: 1, translation }] }),
+    source,
+  );
+}
+test("AC-app-111: ordinary phone numbers cannot become a need or a fact, dates and amounts can", () => {
+  for (const text of [
+    "Call me on 702-555-0142 about forms",
+    "Phone (702) 550-1200",
+    "Sam: 7025550142",
+    "Text +1 702 555 0142.",
+  ]) {
+    assert.equal(quoted(text, undefined, text), undefined, text);
+    assert.equal(quoted(text)?.facts.length, 0, text);
+  }
+  for (const text of [
+    "Budget 10000-15000",
+    "Due 2027-01-31",
+    "31.12.2026",
+    "Years 2026-2027",
+    "Budget $1,500,000",
+  ])
+    assert.equal(quoted(text, undefined, text)?.facts[0]?.value, text, text);
+});
+test("AC-app-130: English places and shared words survive; a foreign fact leaves its siblings", () => {
+  for (const text of [
+    "A shop in Los Angeles wants shared schedules",
+    "LA",
+    "El Paso",
+    "Al's Garage",
+    "5 pm EST",
+    "We pour concrete",
+    "the batteries die",
+  ])
+    assert.equal(quoted(text, undefined, text)?.facts[0]?.value, text, text);
+  const quote = "Escribimos cada pedido dos veces.";
+  const raw = {
+    ...sample,
+    facts: [
+      { label: "devices", quote: "Two tablets", message: 1 },
+      { label: "today", quote, message: 2 },
+    ],
+  };
+  const partial = draft(JSON.stringify(raw), [
+    { ...opening[0], text: "Two tablets" },
+    { ...opening[0], id: "m2", text: quote },
+  ]);
+  assert.deepEqual(
+    partial?.facts.map((f) => f.value),
+    ["Two tablets"],
+  );
+  assert.ok(partial?.unknown.includes("today"));
+});
+test("AC-app-130: the visitor’s own plans and names are not invented agreements or links", () => {
+  for (const text of [
+    "We will open a second shop in May",
+    "We agreed on a budget of 5,000 dollars",
+    "The system runs on Node.js",
+    "Our site is acme.com",
+  ])
+    assert.equal(quoted(text, undefined, text)?.facts[0]?.value, text, text);
+  for (const need of ["Carthas promised a shop", "The system uses fake.example", "Try https://acme.com"])
+    assert.equal(quoted("We use Node.js", undefined, need), undefined);
+});
+test("AC-app-130: accept cited English translations, not the untranslated excerpts", () => {
+  for (const [text, english] of [
+    ["Wir tippen jede Bestellung zweimal ab.", "We enter each order twice."],
+    ["Queremos agenda compartida.", "We want a shared calendar."],
+    ["Zwei Tablets", "Two tablets"],
+  ]) {
+    assert.equal(quoted(text, english)?.facts[0]?.value, english, text);
+    assert.equal(quoted(text), undefined, text);
+  }
+  assert.equal(quoted("Zwei Tablets", "3 tablets")?.facts.length, 0);
+});
+test("UC-15: confirming once closes the guide until a change or request", () => {
+  const c = conversation();
+  for (const text of ["Other", "skip", "skip", "skip", "skip", "sam@example.org"]) c.send(text);
+  const closing = c.send("yes");
+  for (const text of ["Thanks", "yes"]) {
+    assert.equal(c.send(text), closing);
+    assert.ok(c.state.confirmed);
+  }
+  assert.equal(c.send("change 6"), words("contact.messages.q19"));
+  assert.equal(c.state.confirmed, undefined);
 });

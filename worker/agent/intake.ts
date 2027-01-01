@@ -113,21 +113,17 @@ const synthetic: Line[] = [
 // that day's tries without a receipt; the next day must be able to try again.
 export const probeBudget = (now: number) => `probe/${new Date(now).toISOString().slice(0, 10)}`;
 // A made-up summary under its own budget. It never carries a visitor's words.
-export async function probe(funds: Funds, key: string, chat: string): Promise<Outcome<true>> {
+export async function probe(
+  funds: Funds,
+  key: string,
+  chat: string,
+  current: () => boolean,
+): Promise<Outcome<true>> {
   const turns = summaryTurns(sources(synthetic));
   const bound = inputBound(turns);
   if (bound === undefined) return { kind: "unfunded" };
   const subject = { sender: chat, localSender: chat, identifiedAt: Date.now() };
-  const reply = await attempt(
-    funds,
-    key,
-    { chat, subject },
-    "probe",
-    turns,
-    bound,
-    () => 10000,
-    () => true,
-  );
+  const reply = await attempt(funds, key, { chat, subject }, "probe", turns, bound, () => 10000, current);
   if (!reply) return { kind: "unfunded" };
   if (reply.kind === "stop") return { kind: "stopped" };
   return reply.kind === "text" && draft(reply.text, synthetic)

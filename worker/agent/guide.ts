@@ -1,6 +1,6 @@
 import type { Message, Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
-import { contact, withdraws } from "./contact.ts";
+import { contact, hasContact, withdraws } from "./contact.ts";
 
 export type Line = Pick<Message, "by" | "id" | "text" | "n">;
 type Kind = Summary["kind"];
@@ -15,13 +15,14 @@ type Step = 1 | (typeof paths)[Kind][number] | (typeof finish)[number];
 export type Memory = {
   kind: Kind;
   step: Step;
-  // Only message ids are private state. A null is an explicit skip, distinct from a question not asked.
-  answers: Partial<Record<Step, string | null>>;
+  // Keep message ids, not a second copy of the answers. A null also marks an answer under correction.
+  answers: Partial<Record<Exclude<Step, 20>, string | null>>;
   editing?: boolean;
   person?: boolean;
   resume?: Step;
   confirmed?: boolean;
   joined?: string[];
+  lastJoined?: { id: string; generation: number };
 };
 export type Answer = { text: string; state: Memory };
 export const opening = words("contact.messages.greeting");
@@ -32,17 +33,28 @@ export function fresh(): Memory {
 }
 
 function path(text: string): Kind {
-  if (/\b(?:hiring|hire|contract|job|recruiter)\b/i.test(text)) return "hiring";
   if (/^help with work\b/i.test(text)) return "owner";
-  if (/\b(?:app|reader|download)\b/i.test(text)) return "app-user";
-  if (/\b(?:work|team|workflow|business|orders?|software)\b/i.test(text)) return "owner";
+  if (/\b(?:hiring|recruit(?:er|ing)?|job offer|open position|role|contract work)\b/i.test(text))
+    return "hiring";
+  if (
+    /\b(?:carthas app|reader|(?:installed|downloaded) (?:the )?app|app (?:crash\w*|fails?|won[’']t|doesn[’']t))\b/i.test(
+      text,
+    )
+  )
+    return "app-user";
+  if (
+    /\b(?:work|team|workflow|business|orders?|software|paperwork|warehouse|plumbers?|custom app)\b/i.test(
+      text,
+    )
+  )
+    return "owner";
   return "other";
 }
 
 function selection(lines: Line[], state?: Memory) {
   const visitors = new Map(lines.filter((m) => m.by === "visitor").map((m) => [m.id, m]));
   return Object.entries(state?.answers ?? {}).map(([number, id]) => ({
-    number: Number(number) as Step,
+    number: Number(number) as Exclude<Step, 20>,
     line: id ? visitors.get(id) : undefined,
   }));
 }
@@ -66,53 +78,64 @@ export function sources(lines: Line[], state?: Memory) {
 export function identity(lines: Line[], state?: Memory) {
   const answers = selection(lines, state);
   const value = (n: Step) => answers.find((a) => a.number === n)?.line?.text.trim();
-  const name = value(18);
+  const name = value(18)?.replace(/\s+/gu, " ");
   return { ...(name && { name }), ...contact(value(19) ?? "") };
 }
 
 function recap(lines: Line[], state: Memory) {
-  const rows = [words("contact.messages.recap")];
-  const answers = selection(lines, state);
-  const fits =
-    answers.reduce(
-      (size, { line }) => size + (line?.text.length ?? words("contact.messages.skipped").length),
-      0,
-    ) <= 3700;
-  let clipped = false;
-  for (const { number, line } of answers) {
-    // Reserve room for the row numbers, the closing prompts and an optional notice in the 4,000-unit frame.
-    let text = line?.text.trim().replace(/\s+/gu, " ") || words("contact.messages.skipped");
-    if (!fits && text.length > 320) {
-      text = text.slice(0, 319).replace(/[\uD800-\uDBFF]$/, "") + "…";
-      clipped = true;
-    }
-    rows.push(`${number}. ${text}`);
-  }
-  if (clipped) rows.push(words("contact.messages.shortened"));
-  rows.push(`${question(20)} ${words("contact.messages.change")}`);
-  return rows.join("\n");
+  const rows = selection(lines, state).map(({ number, line }, i) => ({
+    label: `${i + 1}. ${words(`contact.messages.topic${number}`)}: `,
+    text: line?.text.trim().replace(/\s+/gu, " ") || words("contact.messages.skipped"),
+  }));
+  const start = words("contact.messages.recap");
+  const end = `${question(20)} ${words("contact.messages.change")}`;
+  // Leave room in the 4,000-unit frame for a withdrawal or other fixed notice.
+  const clip =
+    rows.reduce((n, r) => n + r.label.length + r.text.length + 1, start.length + end.length + 2) > 3850;
+  return [
+    start,
+    ...rows.map(
+      ({ label, text }) =>
+        label + (clip && text.length > 300 ? text.slice(0, 299).replace(/[\uD800-\uDBFF]$/, "") + "…" : text),
+    ),
+    ...(clip ? [words("contact.messages.shortened")] : []),
+    end,
+  ].join("\n");
 }
 
-// A fixed prompt can only advance the question that was actually shown. Control words take a whole
-// message: a name, an email, or “yes, but …” cannot also be agreement with a recap.
+export const removed = words("contact.messages.withdrawn");
+const person =
+  /^(?:person|human|(?:can i |i want to |let me )?(?:speak|talk) (?:with|to) (?:a |an )?(?:person|human))(?: please)?[.!?]?$/i;
+const change = /^change\s+(\d{1,2})$/i;
+const closing = (state: Memory) =>
+  words(state.answers[19] ? "contact.messages.thanks" : "contact.messages.thanks-no-address");
+export function unchanged(state: Memory | undefined, text: string) {
+  return state?.confirmed && !person.test(text.trim()) && !change.test(text.trim()) && !withdraws(text)
+    ? closing(state)
+    : undefined;
+}
+
+// Confirmation takes a whole message: an email or “yes, but …” cannot also be agreement.
 export function answer(lines: Line[], prior?: Memory): Answer {
   const state: Memory = prior ? { ...prior, answers: { ...prior.answers } } : fresh();
   const latest = lines.filter((line) => line.by === "visitor").at(-1)!;
   const text = latest.text.trim();
   const step = state.step;
-  const skip = /^skip[.!]?$/i.test(text);
+  const stop = withdraws(text);
+  const skip = stop || /^skip[.!]?$/i.test(text);
   const prompt = (note?: string) => {
     const next = state.step === 20 ? recap(lines, state) : question(state.step);
     return { state, text: note ? `${note}\n${next}` : next };
   };
+  if (state.lastJoined?.id === latest.id) return prompt();
+  const same = unchanged(state, text);
+  if (same) return { state, text: same };
   delete state.confirmed;
-  if (state.answers[19] && withdraws(text)) state.answers[19] = null;
-  if (state.joined?.includes(latest.id)) return prompt();
-  if (
-    /^(?:person|human|(?:can i |i want to |let me )?(?:speak|talk) (?:with|to) (?:a |an )?(?:person|human))(?: please)?[.!?]?$/i.test(
-      text,
-    )
-  ) {
+  if (stop) {
+    state.answers[19] = null;
+    if (step !== 19) return prompt(removed);
+  }
+  if (person.test(text)) {
     state.person = true;
     if (step !== 19 && !state.answers[19]) {
       state.resume = step;
@@ -121,22 +144,22 @@ export function answer(lines: Line[], prior?: Memory): Answer {
     return prompt(words("contact.messages.ask-person"));
   }
   if (step === 20) {
-    const target = /^change\s+(\d{1,2})$/i.exec(text)?.[1];
-    if (target && Object.hasOwn(state.answers, target)) {
-      state.step = Number(target) as Step;
+    const target = selection(lines, state)[Number(change.exec(text)?.[1]) - 1];
+    if (target) {
+      state.step = target.number;
       state.editing = true;
       state.answers[state.step] = null;
       return prompt();
     }
     if (!/^yes[.!]?$/i.test(text) || prior?.confirmed || lines.at(-2)?.by !== "ai-agent") return prompt();
     state.confirmed = true;
-    const { email, phone } = identity(lines, state);
-    return {
-      state,
-      text: words(email || phone ? "contact.messages.thanks" : "contact.messages.thanks-no-address"),
-    };
+    return { state, text: closing(state) };
   }
-  if (step === 18 && !skip && (!text || text.length > 120 || /[\p{C}@]/u.test(text) || contact(text)))
+  if (
+    step === 18 &&
+    !skip &&
+    (!text || text.length > 120 || /[\p{C}\p{Zl}\p{Zp}]/u.test(text) || hasContact(text))
+  )
     return prompt(words("contact.messages.name-only"));
   if (step === 19 && !skip && !contact(text)) return prompt(words("contact.messages.reply-only"));
   if (step === 1) {
@@ -159,6 +182,7 @@ export function answer(lines: Line[], prior?: Memory): Answer {
     state.step = route[route.indexOf(step) + 1];
     if (state.step === 19 && Object.hasOwn(state.answers, 19)) state.step = 20;
   }
+  if (stop) return prompt(removed);
   if (state.step === 9 && step === 1) return prompt(words("contact.messages.hiring"));
   if (/\b(?:price|cost|quote|promise|guarantee|how much|when will)\b/i.test(text))
     return prompt(words("contact.messages.price"));

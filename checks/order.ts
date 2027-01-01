@@ -2,11 +2,89 @@
 // hand-off's order checker. Its Service is replaced by the production KV rules.
 import assert from "node:assert/strict";
 import type { Event, SayPhoneFrame, LeaveFrame } from "../chat/generated/message_format.ts";
+import { answer, identity } from "../worker/agent/guide.ts";
+import { compose } from "../worker/mail.ts";
 import { Store, eligible, type Job } from "../worker/rules.ts";
 import { consistent, Inventory } from "../worker/inventory.ts";
 import { minute } from "../worker/keys.ts";
 import { initial, Memory, commit, restart } from "./memory.ts";
 import { visitor, reply, summary } from "./store-fixture.ts";
+
+// AC-app-104/111/116: an older image may lose a new choice, never reinstate an old one.
+async function replyRecovery() {
+  let cases = 0;
+  for (const replacement of ["do not email me", "no reply", "skip", "new@example.org"])
+    for (const erase of [false, true])
+      for (const interrupt of ["before-outside", "after-outside", "committed"]) {
+        const { kv, outside } = initial();
+        const inv = new Inventory(outside);
+        let n = 0;
+        const send = async (text: string, stop = false) => {
+          const s = new Store(kv, ++n * minute, n === 1 ? "chat" : `say-${n}`);
+          const counts = { key: `start/${n}`, hash: "sender", times: [] };
+          assert.equal(s.say("guest", counts, { ...visitor, id: `v${n}`, text }, "ready").kind, "done");
+          const settle = async (store: Store) => {
+            if (!stop || interrupt === "committed") return commit(store, inv);
+            if (interrupt === "after-outside" && store.pending) inv.apply(store.pending);
+            await restart(kv, outside, s.now);
+          };
+          await settle(s);
+          const guide = new Store(kv, s.now, `guide-${n}`);
+          const state = guide.state("chat")!;
+          const job = eligible(state, guide.head.history, s.now)!;
+          const turn = answer(guide.lines("chat"), state.agent);
+          assert.ok(guide.answer(job, `guide-${n}`, turn.text, turn.state));
+          await settle(guide);
+          return job;
+        };
+        for (const text of ["Other", "Forms", "skip", "skip", "Sam", summary.email!]) await send(text);
+        const job = await send("yes");
+        const s = new Store(kv, n * minute, "summary");
+        assert.ok(s.summary(job, summary));
+        assert.ok(s.state("chat")!.chat.summary?.reply_by);
+        const old = kv.copy();
+        if (!["skip", "new@example.org"].includes(replacement)) await send(replacement, true);
+        else {
+          await send("change 6", true);
+          await send(replacement);
+        }
+        const current = s.state("chat")!;
+        assert.equal(
+          identity(s.lines("chat"), current.agent).email,
+          replacement.includes("@") ? replacement : undefined,
+        );
+        assert.equal(current.chat.summary?.email, undefined);
+        assert.equal(
+          s.summary(job, { ...summary, version: 3 }),
+          false,
+          "a late result cannot undo the new choice",
+        );
+        const recent = kv.copy();
+        if (erase) {
+          s.erase("chat", "erase", false);
+          commit(s, inv);
+        }
+        inv.rotate({ history: "restore", time: 0, at: n * minute });
+        await restart(old, outside, n * minute);
+        const restored = new Store(old, n * minute, "read");
+        const { agent, chat } = restored.state("chat")!;
+        assert.equal(chat.summary!.email, undefined, `${replacement} restored an old address`);
+        assert.equal(chat.summary!.reply_by, undefined);
+        assert.equal(identity(restored.lines("chat"), agent).email, undefined);
+        assert.equal(chat.messages_kept, erase ? "deleted" : "at-service");
+        const mail = compose({ kind: "summary", chat: chat.id }, chat)!;
+        assert.ok(mail.text.includes(summary.need) && !mail.text.includes(summary.email!));
+        if (!erase && replacement.includes("@")) {
+          inv.rotate({ history: "restore-again", time: 0, at: n * minute });
+          await restart(recent, outside, n * minute);
+          const newer = new Store(recent, n * minute, "read");
+          assert.equal(identity(newer.lines("chat"), newer.state("chat")!.agent).email, replacement);
+        }
+        cases++;
+      }
+  console.log(`AC-app-104/111/116: ${cases} reply changes across interrupted commits, erasure and restore`);
+}
+await replyRecovery();
 
 type Queue = SayPhoneFrame | LeaveFrame;
 type World = {

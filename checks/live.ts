@@ -14,6 +14,9 @@ async function exercise() {
   });
   assert.equal(foreign.status, 403);
   assert.equal(foreign.headers.get("cache-control"), "no-store");
+  await request("/fund");
+  assert.deepEqual(await request("/api/health"), { open: false }, "funding cannot open the site");
+  await (await tab(random())).next("offline");
   await request("/enable");
   assert.deepEqual(await request("/api/health"), { open: true });
   const malformed = await connect("chat");

@@ -16,8 +16,8 @@ import type {
 } from "../chat/generated/message_format.ts";
 import { day, expiring, minute, serial, type KV } from "./keys.ts";
 import type { Change, Deletion, Head, Pending, Survivor } from "./inventory.ts";
-import { withdraws } from "./agent/contact.ts";
-import { fresh, identity, sources, type Memory } from "./agent/guide.ts";
+import { hasContact, withdraws } from "./agent/contact.ts";
+import { fresh, identity, removed, sources, unchanged, type Memory } from "./agent/guide.ts";
 import type { Notice } from "./mail.ts";
 
 export type RecordState = {
@@ -175,7 +175,7 @@ export class Store {
         ? availability
         : limited
           ? "limit"
-          : this.kv.get<boolean>("open") === false
+          : this.kv.get<boolean>("open") !== true
             ? "turned-off"
             : undefined;
     return cause ? { kind: "site-chat", open: false, cause } : { kind: "site-chat", open: true };
@@ -218,6 +218,11 @@ export class Store {
     this.emitted.push(e);
     return e;
   }
+  private forgetReply(state: RecordState) {
+    this.stage({ action: "withdraw", id: state.chat.id, summary: !!state.chat.summary });
+    this.removeDestination(state);
+    this.kv.put(record(state.chat.id), state);
+  }
   private removeDestination(state: RecordState) {
     const previous = state.chat.summary;
     if (!previous || !(previous.phone || previous.email)) return;
@@ -227,21 +232,25 @@ export class Store {
     previous.version++;
     this.append(state, "summary", { summary: previous });
   }
-  private message(state: RecordState, by: Message["by"], id: string, text: string) {
+  private message(state: RecordState, by: Message["by"], id: string, text: string, courtesy = false) {
     const c = state.chat,
       root = detail(c.id),
       n = this.last + 1;
     const message = { n, by, text, id, at: this.now };
     c.last_message_at = this.now;
-    c.waiting = by === "visitor";
-    const withdrawn = by === "visitor" && state.agent?.answers[19] && withdraws(text);
-    if (withdrawn) state.agent!.answers[19] = null;
-    if (by === "visitor") {
+    if (!courtesy) c.waiting = by === "visitor";
+    const withdrawn = by === "visitor" && withdraws(text);
+    if (by === "visitor" && !courtesy) {
       state.turn = n;
       // A message to a person must not become an answer to a pending question on Leave.
       if (c.answered_by === "answerer") {
         const agent = (state.agent ??= fresh());
-        agent.joined = [...(agent.joined ?? []), id].slice(-12);
+        // The pending identity question is still on screen when a person joins.
+        const privateAnswer =
+          (agent.step === 18 || agent.step === 19) && agent.lastJoined?.generation !== c.generation;
+        agent.lastJoined = { id, generation: c.generation };
+        if (!privateAnswer && !withdrawn && !hasContact(text))
+          agent.joined = [...(agent.joined ?? []), id].slice(-12);
       }
       this.kv.delete(dueKey(c.id));
     }
@@ -251,7 +260,12 @@ export class Store {
     this.kv.put(searchKey(this.now, c.id, n), { id: c.id, n });
     if (c.status === "live") this.kv.put(live(c.id), this.now + 10 * minute);
     this.append(state, "message", { message, waiting: c.waiting });
-    if (withdrawn) this.removeDestination(state);
+    // A restore can leave a destination only in an older image or the home copy.
+    // Only a brand-new registration is certain to have no previous choice.
+    if (withdrawn && state.local > 1) {
+      if (state.agent) state.agent.answers[19] = null;
+      this.forgetReply(state);
+    }
     if (by === "answerer" && c.summary?.reply_by !== undefined) {
       delete c.summary.reply_by;
       ++c.summary.version;
@@ -275,7 +289,9 @@ export class Store {
     if (!this.accepts(s, sender, availability)) return denied(frame.id, "at-limit");
     const recent = within(s?.recent ?? [], this.now, minute);
     if (recent.length >= 12) return denied(frame.id, "too-many");
-    if (!s || s.chat.status === "ended") {
+    // A courtesy after confirmation is not another start or a new summary turn.
+    const closing = s?.chat.answered_by === "ai-agent" && unchanged(s.agent, frame.text);
+    if (!s || (s.chat.status === "ended" && !closing)) {
       if (!sender) return denied(frame.id, "at-limit");
       this.kv.put("starts", [...this.starts(), this.now]);
       expiring(this.kv, sender.key, { at: this.now, hash: sender.hash }, this.now + day);
@@ -307,12 +323,17 @@ export class Store {
       this.append(s, "began");
       this.post({ kind: "began", at: this.now });
     }
-    s.chat.status = "live";
-    delete s.chat.ended_at;
+    if (!closing) {
+      s.chat.status = "live";
+      delete s.chat.ended_at;
+    }
     s.recent = [...recent, this.now];
-    this.message(s, "visitor", frame.id, frame.text);
-    this.kv.put(`${detail(s.chat.id)}echo/${frame.id}`, s.local);
-    return done(frame.id, s.local);
+    this.message(s, "visitor", frame.id, frame.text, !!closing);
+    const echo = s.local;
+    this.kv.put(`${detail(s.chat.id)}echo/${frame.id}`, echo);
+    const notice = closing || (s.chat.answered_by === "answerer" && withdraws(frame.text) && removed);
+    if (notice) this.message(s, "ai-agent", this.operation, notice, true);
+    return done(frame.id, echo);
   }
   end(id: string) {
     const s = this.state(id);
@@ -344,7 +365,8 @@ export class Store {
     s.answers = [...times, this.now];
     if (turn) {
       if (turn.person && !s.agent?.person) this.append(s, "wants-person");
-      if (s.agent?.answers[19] !== turn.answers[19]) this.removeDestination(s);
+      if ((s.agent?.answers[19] || s.agent?.step === 19) && s.agent.answers[19] !== turn.answers[19])
+        this.forgetReply(s);
       s.agent = turn;
     }
     this.message(s, "ai-agent", id, text);
@@ -519,6 +541,12 @@ export class Store {
   // Whether this image had brought back something that was deleted.
   reconcile(id: string, row: Survivor | null) {
     const s = this.state(id)!;
+    // Compare against the image, not its event numbers: those can repeat after
+    // a restore. A new destination in a later image survives this same cutoff.
+    if (row?.withdrawn !== undefined && this.head.revision < row.withdrawn) {
+      if (s.agent?.answers[19]) s.agent.answers[19] = null;
+      this.removeDestination(s);
+    }
     if (!row || row.scope === "summary-only") {
       const back = !!s.key || !row;
       if (back) this.wipe(s, !!row);

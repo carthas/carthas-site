@@ -166,7 +166,7 @@ export class TestChat extends Chat {
       now = Date.now();
     if (moment === "probe") kv.put("health", { failures: 3, down: { probe: now } });
     else if (moment === "mail") kv.put("mail-retry", now);
-    else if (moment === "catalog") kv.delete("catalog");
+    else if (moment === "catalog") kv.put("catalog", now - day);
     else
       for (const [key, row] of [...kv.list<object | number>({ prefix: `${moment}/` })])
         kv.put(key, typeof row === "number" ? now : { ...row, at: now, until: now });
@@ -253,6 +253,9 @@ export class TestChat extends Chat {
       value,
     );
   }
+  async guide(id: string) {
+    await super.begin(id);
+  }
   async answer(id: string, text: string) {
     const store = new Store(this.ctx.storage.kv, Date.now(), crypto.randomUUID());
     const job = eligible(store.state(id)!, store.head.history, store.now)!;
@@ -268,28 +271,28 @@ export class TestChat extends Chat {
   lastReceipt() {
     return this.receipt;
   }
-  async populate(key: string, visitor: SayFrame, phone: string, ended = 0, events = 263) {
+  async populate(key: string, visitor: SayFrame, phone: string, ended = 0, events = 263, leave = false) {
     this.paused = true;
     const kv = this.ctx.storage.kv,
       outside = this.env.OUTSIDE.getByName("outside");
     for (let i = -ended; i < 19; i++) {
       const chat = crypto.randomUUID(),
-        count = i === 0 ? events : 1;
+        count = i === 0 ? events + Number(leave) : 1;
       const visitorKey = await fingerprint(i === 0 ? key : crypto.randomUUID());
       for (let n = 0; n < count; n++) {
         // The ended ones began hours apart, or the limit on starts would refuse them.
         const at = Date.now() - (count - n - 1) * 6000 + Math.min(i, 0) * 180 * minute;
         // A real Join lets the long conversation cross both replay page boundaries.
-        if (n === 1) {
-          const join = new Store(kv, at, crypto.randomUUID());
-          join.act(phone, {
-            kind: "join",
-            call: "join",
+        if (n === 1 || (leave && n === count - 1 && i === 0)) {
+          const change = new Store(kv, at, crypto.randomUUID());
+          change.act(phone, {
+            kind: n === 1 ? "join" : "leave",
+            call: n === 1 ? "join" : "leave",
             conversation: chat,
-            generation: 0,
-            history: join.head.history,
+            generation: n === 1 ? 0 : 1,
+            history: change.head.history,
           });
-          join.finish(await outside.apply(join.pending!));
+          change.finish(await outside.apply(change.pending!));
           continue;
         }
         const s = new Store(kv, at, chat);
@@ -339,9 +342,12 @@ export default {
       case "/uploading":
         await chat.uploading();
         break;
+      case "/fund":
       case "/enable": {
         const balance = req.method === "POST" ? await req.json<number>() : undefined;
-        return Response.json(await outside.enable(balance));
+        const funded = await outside.enable(balance);
+        if (path === "/enable") await chat.switchSite(true);
+        return Response.json(funded);
       }
       case "/pass":
         await chat.pass(await req.json<Moment>());
@@ -398,6 +404,9 @@ export default {
         const { id, value } = await req.json<{ id: string; value: Summary }>();
         return Response.json(await chat.summarize(id, value));
       }
+      case "/guide":
+        await chat.guide(await req.json<string>());
+        break;
       case "/answer": {
         const { id, text } = await req.json<{ id: string; text: string }>();
         return Response.json(await chat.answer(id, text));
@@ -418,14 +427,15 @@ export default {
         await chat.resume();
         break;
       case "/populate": {
-        const { key, visitor, phone, ended, events } = await req.json<{
+        const { key, visitor, phone, ended, events, leave } = await req.json<{
           key: string;
           visitor: SayFrame;
           phone: string;
           ended?: number;
           events?: number;
+          leave?: boolean;
         }>();
-        await chat.populate(key, visitor, phone, ended, events);
+        await chat.populate(key, visitor, phone, ended, events, leave);
         break;
       }
       case "/race": {

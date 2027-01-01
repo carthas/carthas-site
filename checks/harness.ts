@@ -12,6 +12,8 @@ import type { Frame } from "../chat/generated/message_format.ts";
 import { decode } from "../chat/generated/message_format.ts";
 import { site } from "../worker/pairing.ts";
 import { random, encode, fingerprint, bytes } from "../worker/keys.ts";
+import { catalog } from "../worker/agent/provider.ts";
+import { catalogBody } from "./provider.ts";
 import { hello } from "./store-fixture.ts";
 
 // Use the WebSocket client already pinned by Wrangler: Node's global client
@@ -245,7 +247,8 @@ export async function between(seen: (call: Call, status: number) => "answer" | "
 export async function run(
   scenarios: (() => Promise<void>)[],
   bindings: Record<string, string> = {},
-  provider: Provider = async () => new Response(null, { status: 503 }),
+  provider: Provider = async (req) =>
+    req.url === catalog ? Response.json(catalogBody()) : new Response(null, { status: 503 }),
 ) {
   for (const scenario of scenarios) {
     mf = new Miniflare(convertV4MiniflareOptions(options(provider, bindings)));

@@ -300,15 +300,17 @@ export class Chat extends DurableObject<Env> {
     const ticket = current<Ticket>(this.kv, `turn/${id}`, Date.now());
     return ticket && (await identify(ticket, this.env.SENDER_SECRET!, Date.now()));
   }
-  // The approved price and model are read again once a day, before the first
-  // paid request of any kind. An unreadable list proves no change, so it is read again after
-  // ten minutes; the approval itself still expires.
+  private catalogCurrent() {
+    const at = this.kv.get<number>("catalog");
+    return at !== undefined && Date.now() - at < day;
+  }
   private async confirmCatalog() {
-    const last = this.kv.get<number>("catalog") ?? 0;
-    if (Date.now() - last < day) return;
+    if (this.catalogCurrent()) return true;
     const same = await approved(2000);
-    if (same !== false) this.kv.put("catalog", Date.now() - (same ? 0 : day - 10 * minute));
-    if (same === false) await this.outside.stop("discrepancy");
+    if (same) this.kv.put("catalog", Date.now());
+    else if (same === false) await this.outside.stop("discrepancy");
+    else await this.locked(() => this.pause());
+    return same === true;
   }
   private healthy() {
     if (this.health.down) return;
@@ -341,9 +343,9 @@ export class Chat extends DurableObject<Env> {
   }
   private async recoverHealth() {
     try {
-      await this.confirmCatalog();
+      if (!(await this.confirmCatalog())) return;
       const id = probeBudget(Date.now());
-      const outcome = await probe(this.outside, this.env.AGENT_KEY!, id);
+      const outcome = await probe(this.outside, this.env.AGENT_KEY!, id, () => this.catalogCurrent());
       if (outcome.kind !== "done") return;
       await this.outside.endProbe(id);
       await this.locked(async () => {
@@ -357,7 +359,7 @@ export class Chat extends DurableObject<Env> {
   }
   private async summary(id: string) {
     try {
-      await this.confirmCatalog();
+      const approved = await this.confirmCatalog();
       const tags = await this.tags(id);
       const who = payer(id, tags);
       const store = this.store();
@@ -388,7 +390,7 @@ export class Chat extends DurableObject<Env> {
       this.kv.put<Due>(dueKey(id), { ...due, tries, at: store.now + (tries < 2 ? minute : 10 * minute) });
       if (postponed) return;
       const outcome =
-        who && this.env.AGENT_KEY && !over
+        approved && who && this.env.AGENT_KEY && !over
           ? await summarize(
               this.outside,
               this.env.AGENT_KEY,
@@ -397,7 +399,7 @@ export class Chat extends DurableObject<Env> {
               state.agent,
               state.chat.summary,
               summaryLimit,
-              () => !this.health.down && current(),
+              () => !this.health.down && this.catalogCurrent() && current(),
             )
           : ({ kind: "unfunded" } as const);
       if (outcome.kind === "check") await this.locked(() => this.pause());
@@ -708,7 +710,7 @@ export class Chat extends DurableObject<Env> {
         if (!check) return send(ws, offline());
         const result = await this.transact(store, () => {
           const answer = store.say(a.key, check.counts, f, check.availability);
-          if (store.visible.length && a.ticket)
+          if (store.visible.length && a.ticket && store.byKey(a.key)?.chat.status === "live")
             expiring(this.kv, `turn/${store.byKey(a.key)!.chat.id}`, a.ticket, a.ticket.expires);
           return answer;
         });

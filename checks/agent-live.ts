@@ -115,6 +115,79 @@ async function retry(count: number) {
   await until(`summary retry ${count}`, () => asked.length === count);
   await finished();
 }
+async function joinedWithdrawal() {
+  const phone = await phoneAt();
+  const page = await open();
+  await ask(page, "person");
+  await ask(page, "sam@example.org");
+  const { conversation } = await event(phone, "began");
+  phone.send({ kind: "join", conversation, call: random(), history: phone.history, generation: 0 });
+  await settledFrame(phone, "done");
+  await read(page);
+  page.send({ kind: "say", id: "ordinary", text: "Customers don't call back" });
+  await read(page);
+  await request("/pass", "live");
+  assert.equal((await event(phone, "summary")).summary?.email, "sam@example.org");
+  page.send({ kind: "say", id: "withdraw", text: "no reply" });
+  const { items } = await page.next("visitor-events");
+  assert.deepEqual(
+    items.map((i) => i.message?.text),
+    ["no reply", "We will not use your reply details."],
+  );
+  const changed = (await event(phone, "summary")).summary!;
+  assert.equal(changed.email, undefined);
+  assert.equal(changed.reply_by, undefined);
+  console.log("AC-app-111: joined reply survives an ordinary message, no reply removes it with confirmation");
+}
+async function joinedPrivacy() {
+  const phone = await phoneAt();
+  for (const [path, answer] of [
+    [["person"], "sam@example.org"],
+    [["Other", "skip", "skip", "skip"], "Sam Carter"],
+  ] as const) {
+    const page = await open();
+    for (const text of path) await ask(page, text);
+    const { conversation } = await event(phone, "began");
+    phone.send({ kind: "join", conversation, call: random(), history: phone.history, generation: 0 });
+    await settledFrame(phone, "done");
+    assert.equal((await read(page)).event, "joined");
+    for (const text of [answer, "or 702-555-0142", "try sam@example.org", "Paper forms"]) {
+      page.send({ kind: "say", id: random(), text });
+      assert.equal((await read(page)).message?.text, text);
+    }
+    await finish(page, asked.length + 1);
+    const sent = asked.at(-1)!.messages[1].content;
+    assert.match(sent, /Paper forms/);
+    assert.doesNotMatch(sent, /Sam Carter|sam@example|555-0142/);
+  }
+  console.log("AC-app-111: joined identity and contact messages stay in chat, outside the summary request");
+}
+const unreadable = (prior: boolean) => async () => {
+  if (prior) {
+    const first = await open();
+    await ask(first, start);
+    await finish(first, 1);
+    await request("/pass", "catalog");
+  }
+  listed = () => new Response(null, { status: 503 });
+  const page = await open();
+  await ask(page, start);
+  await request("/pass", "live");
+  await finished();
+  assert.equal(asked.length, Number(prior), "no summary without current pricing and privacy");
+  assert.deepEqual(await request("/api/health"), { open: false });
+  await request("/pass", "probe");
+  await finished();
+  assert.equal(asked.length, Number(prior), "no probe without the catalog");
+  listed = () => Response.json(catalogBody());
+  await request("/pass", "probe");
+  await finished();
+  assert.equal(asked.length, Number(prior) + 1);
+  assert.deepEqual(await request("/api/health"), { open: true });
+  console.log(
+    `AC-app-124: no request with ${prior ? "expired" : "missing"} pricing and privacy; recovery waits for a fresh catalog`,
+  );
+};
 async function journey() {
   const phone = await phoneAt();
   const page = await open();
@@ -129,11 +202,11 @@ async function journey() {
   await ask(page, "Alex");
   await ask(page, "This should change");
   const recap = await ask(page, "Sam");
-  assert.match(recap, /19. sam@example.org\nIs this right/);
-  assert.equal(await ask(page, "change 17"), words("contact.messages.q17"));
+  assert.match(recap, /6\. Reply: sam@example.org\nIs this right/);
+  assert.equal(await ask(page, "change 4"), words("contact.messages.q17"));
   const corrected = await ask(page, "skip");
   assert.doesNotMatch(corrected, /This should change/);
-  assert.match(corrected, /\n17\. Skipped\n/);
+  assert.match(corrected, /\n4\. More: Skipped\n/);
   assert.equal(asked.length, 0);
   assert.equal(await money(), summaryHold);
   assert.equal(await ask(page, "yes"), words("contact.messages.thanks"));
@@ -151,6 +224,18 @@ async function journey() {
   assert.doesNotMatch(began.text, /Sam|Paper slips/);
   assert.doesNotMatch(told.text, /Can we stop that|Is this right|This should change/);
   assert.ok(page.idle(), "no summary on the visitor connection");
+  for (const text of ["Thanks", "yes"]) {
+    page.send({ kind: "say", id: random(), text });
+    const { items } = await page.next("visitor-events");
+    assert.deepEqual(
+      items.map((i) => i.message?.text),
+      [text, words("contact.messages.thanks")],
+    );
+  }
+  await request("/pass", "live");
+  await finished();
+  assert.equal(asked.length, 1, "no second summary after thanks");
+  assert.equal(await money(), 0);
   const silent = await open();
   await ask(silent, start);
   await request("/pass", "live");
@@ -249,25 +334,24 @@ async function late() {
     "AC-UC-15-m-02/17-b-02: one Leave answer, no overwritten or resurrected summary after resumption or deletion",
   );
 }
-async function beforeTheRequest() {
-  for (const erase of [true, false]) {
-    const page = await open();
-    await ask(page, start);
-    await request("/close-door");
-    await request("/pass", "live");
-    await until("a reservation", async () => (await request<number>("/waiting")) > 0);
-    if (erase) {
-      page.send({ kind: "delete", call: "erase" });
-      await page.next("done");
-      await page.closed();
-    } else await ask(page, "Stop entering orders twice");
-    await request("/let-in");
-    await finished();
-    assert.equal(asked.length, 0);
-    assert.equal(await money(), erase ? 0 : summaryHold);
-  }
-  console.log("AC-app-108: no request left when deletion or a newer turn won the reservation race");
-}
+const beforeTheRequest = (event: "erase" | "newer" | "expiry") => async () => {
+  const page = await open();
+  await ask(page, start);
+  await request("/close-door");
+  await request("/pass", "live");
+  await until("a reservation", async () => (await request<number>("/waiting")) > 0);
+  if (event === "erase") {
+    page.send({ kind: "delete", call: "erase" });
+    await page.next("done");
+    await page.closed();
+  } else if (event === "newer") await ask(page, "Stop entering orders twice");
+  else await request("/pass", "catalog");
+  await request("/let-in");
+  await finished();
+  assert.equal(asked.length, 0);
+  assert.equal(await money(), event === "erase" ? 0 : summaryHold);
+  console.log(`AC-app-108/124: no request left after ${event} during reservation`);
+};
 async function restarts() {
   const phone = await phoneAt();
   const page = await open();
@@ -436,10 +520,16 @@ async function quiet() {
 }
 await run(
   [
+    joinedWithdrawal,
+    joinedPrivacy,
+    unreadable(false),
+    unreadable(true),
     journey,
     heldBack,
     late,
-    beforeTheRequest,
+    beforeTheRequest("erase"),
+    beforeTheRequest("newer"),
+    beforeTheRequest("expiry"),
     restarts,
     refusal("402", 1, () => new Response(null, { status: 402 })),
     refusal("Go 429", 1, () => new Response(null, { status: 429, headers: { "Retry-After": "60" } })),

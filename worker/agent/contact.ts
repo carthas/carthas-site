@@ -22,9 +22,32 @@ export function contact(value: string): { email?: string; phone?: string } | und
   return { phone: value };
 }
 
-// A visitor may take back an earlier destination while a person has the floor.
+// Reuse the reply question's date, hours and price-range exclusions. Scan a
+// run once, not from every digit of a long message.
+export function hasContact(text: string) {
+  if (text.includes("@")) return true;
+  for (const [run] of text.normalize("NFKC").matchAll(/\+?\(?\d[\d .()\/-]*\d/g)) {
+    if (contact(run)?.phone) return true;
+  }
+  return false;
+}
+
+// Match requests about the visitor, not reports like “customers don't call back”.
 export function withdraws(text: string) {
-  return /\b(?:withdraw|(?:remove|forget) (?:my|the) (?:email|address|phone|number)|(?:do not|don[’']t) (?:reply|contact|call|email|use (?:my|the|that|this) (?:email|address|phone|number))|(?:not|isn[’']t) (?:my (?:email|address|phone|number)|mine))\b/i.test(
-    text,
+  const value = text.trim().toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ");
+  return (
+    /^(?:please[ ,]+)?(?:no reply|withdraw|(?:dont|do not|never) (?:reply|call|text|email|mail|phone|contact))(?: please)?[.!]?$/u.test(
+      value,
+    ) ||
+    /\b(?:dont|do not|stop|never) (?:reply(?:ing)? to me|(?:call|text|email|mail|phone|contact)(?:ing)? me|phoning me|send(?:ing)? me (?:an? )?(?:email|message|reply))\b/.test(
+      value,
+    ) ||
+    /\bi (?:dont|do not) want (?:a |any )?(?:reply|response|contact)\b/.test(value) ||
+    /\b(?:delete|forget|remove|withdraw|(?:dont|do not) use) (?:my|the|that|this) (?:e-?mail|address|phone|number|contact|details)\b/.test(
+      value,
+    ) ||
+    /\b(?:that|this|the) (?:e-?mail|address|phone|number) (?:is not|isnt) mine\b|\b(?:that|this|it)(?:s not| is not| isnt) my (?:email|address|number)\b/.test(
+      value,
+    )
   );
 }

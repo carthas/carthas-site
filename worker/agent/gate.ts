@@ -1,6 +1,7 @@
 import type { Fact, Label, Summary } from "../../chat/generated/message_format.ts";
 import { localDay, pacificMidnight } from "../budget.ts";
 import { day } from "../keys.ts";
+import { hasContact } from "./contact.ts";
 import type { Line } from "./guide.ts";
 
 const flat = (text: string) =>
@@ -12,9 +13,6 @@ const flat = (text: string) =>
 
 const linkLike =
   /(?:[a-z][a-z0-9+.-]*:\/\/|www\.)[^\s<>"'()]+|(?<![\p{L}\d@])(?:[\p{L}\d](?:[\p{L}\d-]*[\p{L}\d])?\.)+\p{L}{2,}(?:[/:?#][^\s<>"'()]*)?/gu;
-// It starts only where a word does: a try at each letter of a long word takes
-// too long for a store that serves every chat.
-const mailLike = /(?<![^\s<>()[\],;:"'])[^\s<>()[\],;:"']+@[^\s<>()[\],;:"']+/gu;
 const labels: readonly string[] = [
   "today",
   "people",
@@ -149,14 +147,24 @@ const periods: Record<string, RegExp> = {
   month: /\b(?:month|monthly|mes|monat|mois)\b/,
   year: /\b(?:year|yearly|annual|año|jahr)\b/,
 };
-function grounded(value: string, sources: string[]) {
+function grounded(value: string, sources: string[], translation = false) {
   const text = flat(value);
-  if (text.match(linkLike) || text.match(mailLike) || text.includes("@")) return false;
-  if (/\b(?:carthas|we) (?:has |have )?(?:guaranteed|promised|agreed|will|approved)\b/i.test(text))
+  if (hasContact(text)) return false;
+  // A visitor can report plans for their own business. Quoting a request
+  // to invent an agreement with Carthas does not make it an agreement.
+  const literal = sources.some((source) => flat(source).includes(text));
+  if (
+    /\bcarthas (?:has )?(?:guaranteed|promised|agreed|will|approved)\b/.test(text) ||
+    (!literal && /\bwe (?:have )?(?:guaranteed|promised|agreed|will|approved)\b/.test(text))
+  )
     return false;
+  for (const link of text.match(linkLike) ?? []) {
+    if (/[:/?#]|^www\./.test(link) || !sources.some((source) => flat(source).match(linkLike)?.includes(link)))
+      return false;
+  }
   const known = sources.map((source) => inDigits(flat(source), 0));
   const counts = new Set(known.flatMap((source) => [...numbers(source, true)]));
-  const normalized = inDigits(text, 20);
+  const normalized = inDigits(text, translation ? 0 : 20);
   if (![...numbers(normalized, false)].every((n) => counts.has(n))) return false;
   for (const [, n, period, adverb] of normalized.matchAll(rates)) {
     const unit = period ?? adverbs[adverb];
@@ -175,7 +183,7 @@ function grounded(value: string, sources: string[]) {
 // Catch language changes in individual facts, not just a wholly translated need.
 // Proper names and short quotations make this a filter, not a language guarantee.
 const foreign =
-  /[¿¡]|[^\P{Letter}\p{Script=Latin}]|\b(?:el|del|una?|en|al|la|los|unos|unas|cada|hay|por|para|que|con|como|pedido|pedidos|veces|dos|tres|tenemos|necesita|quiere|damos|escribe|escribimos|resumen|español|inglés|facturas|computadora|tableta|agenda de|clínica|recepcionistas|der|die|das|und|nicht|eine?|les|des|une|pour|avec|nous|est|dans|pas|vous|sont)\b/iu;
+  /[¿¡]|[^\P{Letter}\p{Script=Latin}]|\b(?:cada|pedidos?|veces|tenemos|queremos|necesita|quiere|escribimos|resumen|español|facturas|computadora|tableta|recepcionistas|wir|zwei|nicht|und|avec|nous|vous|sont)\b/iu;
 const plain = (text: string) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
 const isLabel = (value: unknown): value is Fact["label"] =>
   typeof value === "string" && labels.includes(value);
@@ -203,6 +211,7 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
   )
     return;
   const facts: Fact[] = [];
+  let untranslated = false;
   const unknown = new Set<Label>(data.unknown.filter(isLabel));
   for (const item of data.facts) {
     if (!item || typeof item !== "object" || Array.isArray(item)) return;
@@ -213,23 +222,23 @@ export function draft(raw: string, lines: Line[]): Draft | undefined {
     const excerpt = line(quote, 300);
     const value = translation === undefined ? excerpt : line(translation, 300);
     if (!excerpt || !value || !Number.isSafeInteger(message)) return;
-    if (foreign.test(value)) return;
+    if (foreign.test(value)) {
+      untranslated = true;
+      unknown.add(topic);
+      continue;
+    }
     let at = message - 1;
     if (!messages[at]?.includes(excerpt)) {
       const matches = messages.flatMap((text, i) => (text.includes(excerpt) ? [i] : []));
       at = matches.length === 1 ? matches[0] : -1;
     }
-    if (
-      at < 0 ||
-      uncertain.test(excerpt) ||
-      !grounded(value, [excerpt]) ||
-      (translation !== undefined && !foreign.test(excerpt))
-    ) {
+    if (at < 0 || uncertain.test(excerpt) || !grounded(value, [excerpt], translation !== undefined)) {
       unknown.add(topic);
       continue;
     }
     facts.push({ label: topic, value, message_id: visitor[at].id });
   }
+  if (untranslated && !facts.length) return;
   return { need, facts, unknown: [...unknown] };
 }
 

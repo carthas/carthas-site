@@ -1,6 +1,6 @@
 # Nightly home copy
 
-This is a **current mirror**, not a dated archive or a way to write back to the service. A visitor's deletion leaves only a finished summary; the owner's deletion removes the entire file. Data already mailed is outside this mirror. Removing a chat from a restored image is not a deletion. A chat missing there may still be at home, and the owner can still delete it by id.
+This is a **current mirror**, not a dated archive or a way to write back to the service. A visitor's deletion leaves only a finished summary; the owner's deletion removes the entire file. On a withdrawal or change of reply details, the next successful copy replaces the active destination and deadline. If only the mirror still has the summary, a withdrawal revision from the outside list clears those fields without deleting the rest. Earlier messages and data already mailed are not rewritten. Removing a chat from a restored image is not a deletion. A chat missing there may still be at home, and the owner can still delete it by id.
 
 ## Before installing
 

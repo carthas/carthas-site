@@ -9,7 +9,7 @@ Works offline: no; without a connection the page shows the form and says the cha
 | --- | --- | --- | --- | --- |
 | UC-15.1 | opens Contact | shows chat with the guide greeting while connecting. Explain the fixed questions and private AI summary | contact | loading |
 | UC-15.2 | writes what slows their team down and presses Send | shows three dots and then one whole fixed guide turn. Ask one relevant question at a time. A start notice contains no visitor text | contact | full |
-| UC-15.3 | answers the questions | accepts skip, asks for optional name and reply details, then shows their numbered answers. Change and an answer number edits the recap | contact | full |
+| UC-15.3 | answers the questions | accepts skip, asks for optional name and reply details, then labels and numbers their answers. Change and a displayed number edits that answer. No reply withdraws reply details at any step, even during a join | contact | full |
 | UC-15.4 | confirms the recap with a separate yes | thanks them. With email or phone, promise a reply within two business days; otherwise promise nothing. Send the answerer only the validated summary, never a transcript | contact | full |
 
 ## Other paths

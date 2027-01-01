@@ -111,7 +111,7 @@
   ],
   [
     "agent",
-    "Your answers:\n1. Help with work\n2. Stop typing orders twice.\n3. We retype every order into two systems.\n4. We miss an order about once a week.\n5. Two people in the office.\n6. Laptops.\n7. Skipped\n8. Skipped\n17. Skipped\n18. Sam\n19. sam@example.com\nIs this right? Type “yes” to confirm, or “change” and the answer number to edit it.",
+    "Your answers:\n1. Topic: Help with work\n2. Goal: Stop typing orders twice.\n3. Today: We retype every order into two systems.\n4. Problem: We miss an order about once a week.\n5. People: Two people in the office.\n6. Devices: Laptops.\n7. When: Skipped\n8. Budget: Skipped\n9. More: Skipped\n10. Name: Sam\n11. Reply: sam@example.com\nIs this right? Type “yes” to confirm, or “change” and the answer number to edit it.",
     "2:25 PM"
   ],
   [

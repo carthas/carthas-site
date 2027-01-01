@@ -103,7 +103,9 @@ async function approval() {
     restore: { time: 1 },
     invented: {},
   };
-  await request("/enable");
+  await request("/fund");
+  assert.deepEqual(await request("/api/health"), { open: false }, "site on is required before first opening");
+  await says("site on", /^The chat is open for new visitors\.$/m);
   for (const [call, details] of Object.entries(guarded))
     for (const pass of [undefined, null, 1, true, "", {}, [], random(), "x".repeat(65), owner]) {
       const answer = await fetch(new URL("/api/computer", await mf.ready), {

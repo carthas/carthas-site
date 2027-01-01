@@ -82,6 +82,50 @@ def home(tmp_path):
         os.umask(old)
 
 
+def test_reply_withdrawal(home):
+    """AC-app-111/116: a new copy replaces the summary, also after a restore."""
+    chat = home.act("reply")
+    assert home.fetch() == 1
+    old = home.held()[chat]["summary"]
+    assert old["email"] and old["reply_by"]
+    assert home.act("snapshot") and home.act("withdraw", id=chat)
+    for restored in (False, True):
+        if restored:
+            assert home.act("restore")
+        assert home.fetch() == 1
+        current = home.held()[chat]["summary"]
+        assert current["version"] > old["version"]
+        assert not {"email", "phone", "reply_by"}.intersection(current)
+
+
+def test_withdrawal_after_restore_lost_the_address(home):
+    """AC-app-104/111: after a restore the visitor may still withdraw a contact held only at home."""
+    chat = home.act("reply-with-snapshot")
+    assert home.fetch() == 1 and home.act("restore")
+    assert home.fetch() == 1 and home.held()[chat]["summary"]["email"]
+    assert home.act("resume", id=chat) and home.act("withdraw", id=chat)
+    assert home.fetch() == 1
+    assert not {"email", "phone", "reply_by"}.intersection(home.held()[chat]["summary"])
+
+
+@pytest.mark.parametrize("erase", [False, True])
+def test_withdrawal_when_only_the_copy_survives(home, erase):
+    """AC-app-104/111: the copy must not keep a withdrawn destination if restore lost the chat."""
+    assert home.act("snapshot")
+    chat = home.act("reply")
+    assert home.fetch() == 1
+    old = home.held()[chat]["summary"]
+    assert old["email"] and home.act("withdraw", id=chat)
+    if erase:
+        assert home.act("visitor", id=chat)
+    assert home.act("restore") and home.act("dropped", id=chat)
+    assert home.fetch() == 1
+    kept = home.held()[chat]
+    assert kept["summary"]["need"] == old["need"]
+    assert bool(kept.get("messages")) is not erase
+    assert not {"email", "phone", "reply_by"}.intersection(kept["summary"])
+
+
 def test_nightly(home):
     """chat-service.md: copy in pages of 100; a copy key grants no owner command."""
     tmp_path = home.root
@@ -90,7 +134,7 @@ def test_nightly(home):
     assert home.act("agent") == "carthas-copy"
     chats = home.held()
     long = max(chats, key=lambda key: len(chats[key]["messages"]))
-    assert [m["id"] for m in chats[long]["messages"]] == [f"question-{i}" for i in range(263)]
+    assert [m["id"] for m in chats[long]["messages"]] == [f"question-{i}" for i in range(264) if i != 1]
     events = [n for call, _, n in home.calls if call == "copy-events"]
     assert events[:-1] == [100] * 5 and 0 < events[-1] <= 100
     assert home.act("status")["count"] == 104
