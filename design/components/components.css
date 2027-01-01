@@ -159,11 +159,17 @@ body > main { flex: 1; }
 }
 
 /* @part work */
-/* At 320 with doubled text the fallback fits an extra word on the first line. Reserving
-   height alone still shifts the centered text. Keep both fonts on the same eight lines:
-   the widest final line needs 7.8em, the longer fallback first line needs 7.93em. */
 [data-screen="work"] .page-top { container: work / inline-size; font: var(--type-intro); }
-@container work (max-width: 8.4em) { .text-intro { max-inline-size: 7.87em; min-block-size: 8lh; } }
+@container work (max-width: 8.4em) {
+  /* At double text size, Arial needs more room for “Projects marked” than the system
+     fallback needs for “Software that we”. Scale the line with the active font's digit
+     width, but keep the paragraph itself still and the final eight lines intact. */
+  .text-intro {
+    --line-width: clamp(7.87em, 13.3ch, 8.05em);
+    padding-inline: max(0px, (100% - var(--line-width)) / 2);
+    min-block-size: 8lh;
+  }
+}
 main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-preview"]) { overflow-wrap: anywhere; }
 .project-row .large-link { text-align: start; }
 .wide-part { display: grid; grid-template-columns: minmax(0, 1fr); }
