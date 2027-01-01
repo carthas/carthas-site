@@ -55,12 +55,12 @@ home.closing-question,title,What slows your team down?,,40,,What slows your team
 home.closing-get-started,button,Get started,,16,,Get started,Leads to Contact
 work.title,title,Work,,20,,Work,
 work.intro,body,"Software that we have built, and software that we are planning. Projects marked In planning do not work yet.",,140,,"Software that we have built, and software that we are planning. Projects marked In planning do not work yet.",It does not say whose project each one is. Each page says that for itself
-work.project-case-study,label,{project},,40,{project},Home inspection app,The project's name is the link
+work.project-case-study,label,{project},,40,{project},Home check-up app,The project's name is the link
 work.project-problem,body,{problem},,75,{problem},"Notes and photos at the house, then a report at the desk.",project.problem
 work.project-number,body,{value} {label},,80,{value} {label},"9,290 mixes of downloads, stops and failures, tried on every change","The first of project.numbers. The value stands large, its label beside it"
-work.project-preview,label,{project},,40,{project},Home inspection app,The project's name is the link
+work.project-preview,label,{project},,40,{project},Home check-up app,The project's name is the link
 case-study.title,title,{title},,50,{title},Answer a website visitor from your phone,project.title
-case-study.name,body,{project},,40,{project},Home inspection app,project.name
+case-study.name,body,{project},,40,{project},Home check-up app,project.name
 case-study.numbers-measured,body,"Measured on {date}, {note}.",,130,{date} {note},"Measured on December 29, 2026, in the app’s own checks and source code, on simulated phones.","Date format: December 29, 2026. Goes together with the numbers"
 case-study.problem-heading,title,The problem,,28,,The problem,
 case-study.limits-heading,title,What it had to fit,,28,,What it had to fit,
@@ -73,11 +73,11 @@ case-study.meaning-heading,title,What this means for a team,,36,,What this means
 case-study.stack-heading,title,What it is made of,,28,,What it is made of,
 case-study.source-link,label,Source code,,24,,Source code,The page's heading already names the project
 case-study.next-case-study.lead,label,Next,,12,,Next,Stands before the name of the next case study. Left out with it
-case-study.next-case-study,label,{project},,40,{project},Home inspection app,The link is the name
+case-study.next-case-study,label,{project},,40,{project},Home check-up app,The link is the name
 case-study.closing-question,title,What slows your team down?,,40,,What slows your team down?,The same words as on Home
 case-study.get-started,button,Get started,,16,,Get started,Leads to Contact
 project-preview.title,title,{title},,50,{title},Answer a website visitor from your phone,project.title
-project-preview.name,body,{project},,40,{project},Home inspection app,project.name
+project-preview.name,body,{project},,40,{project},Home check-up app,project.name
 project-preview.problem-heading,title,The problem,,28,,The problem,
 project-preview.planned-heading,title,What is planned,,28,,What is planned,
 project-preview.source-link,label,Source code,,24,,Source code,The page's heading already names the project
@@ -118,7 +118,7 @@ about.skills.languages,body,"Kotlin, Java, Swift, Python, Go, C and C++.",,80,,"
 about.skills.systems,body,Low-latency distributed systems: many machines that work together and answer fast.,,120,,Low-latency distributed systems: many machines that work together and answer fast.,
 about.skills.platforms,body,Apps for iPhone and Android.,,60,,Apps for iPhone and Android.,"Stands last, right above the case study that shows it. That case study shows no server, and not every language"
 about.case-study-links.lead,label,Shown in,,16,,Shown in,Stands before the links
-about.case-study-links,label,{project},,40,{project},Home inspection app,One link for each case study
+about.case-study-links,label,{project},,40,{project},Home check-up app,One link for each case study
 about.github,label,GitHub,,12,,GitHub,Same tab. Address in copy/profile.toml.
 about.linkedin,label,LinkedIn,,12,,LinkedIn,Same tab. Address in copy/profile.toml.
 about.get-started,button,Get started,,16,,Get started,Leads to Contact
