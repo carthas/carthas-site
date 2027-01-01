@@ -46,7 +46,7 @@ export type Refusal = "billing" | "access" | "discrepancy";
 export type Reply =
   | { kind: "text"; text: string; cost: number; input: number }
   | { kind: "declined"; cost?: number }
-  // Another try may follow. Without a cost the whole reservation stays.
+  // A retry needs its own hold. The ledger charges the first one in full after five minutes without a cost.
   | { kind: "failed"; again: boolean; delivered?: boolean; cost?: number }
   | { kind: "check"; cost?: never }
   | { kind: "stop"; why: Refusal; cost?: number };

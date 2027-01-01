@@ -1,4 +1,4 @@
-import { current, day, expiring, fingerprint, random, serial, first, type KV } from "./keys.ts";
+import { current, day, expiring, fingerprint, first, minute, random, serial, type KV } from "./keys.ts";
 import type { Availability } from "./rules.ts";
 
 // Integer billionths of a dollar. The agent must bound input and output at
@@ -53,9 +53,9 @@ function periodEnd(period: string) {
   return zone === "u" ? end : pacificMidnight(end);
 }
 
-// The outside store keeps submitted costs even after chat deletion. An hour
-// without a receipt spends the full reservation; it cannot follow new senders
-// across midnight indefinitely.
+// A request ends within 20 seconds. Five minutes leaves room for a late receipt
+// without holding other senders back long after midnight. Even after deletion,
+// a missing receipt costs the full reservation.
 export class Ledger {
   kv: KV;
   now: number;
@@ -288,7 +288,7 @@ export class Ledger {
       const oldest = first(this.kv.list<PendingCost>({ prefix: "hold/", limit: 1 }));
       if (!oldest) return Infinity;
       const [key, hold] = oldest;
-      const due = hold.at + day / 24;
+      const due = hold.at + 5 * minute;
       if (due > this.now || count === 20) return due;
       this.charge(key, hold);
     }

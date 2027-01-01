@@ -1,4 +1,5 @@
 import type { Env } from "./store.ts";
+import type { Availability } from "./rules.ts";
 import { DurableObject } from "cloudflare:workers";
 import { type Attempt, type Funding, Ledger, type Subject } from "./budget.ts";
 import { Inventory, type Head, type Pending, type Restoration } from "./inventory.ts";
@@ -153,10 +154,13 @@ export class Outside extends DurableObject<Env> {
   private async change<T>(apply: (ledger: Ledger) => T) {
     const before = this.ledger.status(true);
     const result = this.ctx.storage.transactionSync(() => apply(this.ledger));
-    if (result !== false) await this.alarm();
+    if (result !== false) await this.sweep();
+    this.notifyIfChanged(before);
+    return result;
+  }
+  private notifyIfChanged(before: Availability) {
     if (before !== this.ledger.status(true))
       this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
-    return result;
   }
   reserve(attempt: Attempt) {
     return this.change((ledger) => ledger.reserve(attempt));
@@ -184,6 +188,11 @@ export class Outside extends DurableObject<Env> {
     return Date.now();
   }
   async alarm() {
+    const before = this.ledger.status(true);
+    await this.sweep();
+    this.notifyIfChanged(before);
+  }
+  private async sweep() {
     const ledger = new Ledger(this.ctx.storage.kv, this.alarmNow);
     await ledger.rotateTags();
     await this.warnIfLate(ledger.now);

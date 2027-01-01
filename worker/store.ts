@@ -534,8 +534,8 @@ export class Chat extends DurableObject<Env> {
       this.background("mail", this.deliver());
     }
   }
-  // A restart loses a request on its way. Its cost stays reserved, and the
-  // visitor gets the form instead of a second paid request.
+  // A restart can lose an in-flight request. Offer the form rather than pay
+  // twice: the outside ledger charges in full if no receipt arrives.
   private abandon(now: number) {
     for (const [key, row] of [...this.kv.list<Answering>({ prefix: "answering/" })]) {
       const id = key.slice(10);

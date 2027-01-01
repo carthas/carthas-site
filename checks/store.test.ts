@@ -567,9 +567,8 @@ test("AC-app-123/134/137: inactive totals expire while late and ambiguous charge
   assert.equal(kv.get("submitted"), 0);
 });
 
-test("AC-app-123/134: an hour without a receipt spends the full hold once, not every sender’s next day", () => {
-  const hour = 60 * minute;
-  for (const at of ["2026-12-31T20:00Z", "2026-12-31T23:30Z", "2027-01-01T07:30Z"])
+test("AC-app-123/134: five minutes without a receipt spends the full hold once, not every sender’s next day", () => {
+  for (const at of ["2026-12-31T20:00Z", "2026-12-31T23:58Z", "2027-01-01T07:58Z"])
     for (const probes of [false, true])
       for (const deleted of [false, true]) {
         const start = Date.parse(at);
@@ -587,7 +586,7 @@ test("AC-app-123/134: an hour without a receipt spends the full hold once, not e
         }
         const batch = probes ? 17 * answerCost : 15 * answerCost + summaryCost;
         for (const delta of [-1, 0, 1]) {
-          ledger.now = start + hour + delta;
+          ledger.now = start + 5 * minute + delta;
           const next = ledger.closeUnconfirmed();
           assert.equal(next, delta === 1 ? Infinity : ledger.now + 1);
           assert.equal(kv.get("held"), (1 - delta) * batch);

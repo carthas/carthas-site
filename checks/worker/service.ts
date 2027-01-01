@@ -76,9 +76,9 @@ export class TestOutside extends Outside {
     const scheduled = await storage.getAlarm();
     const holds = [...storage.kv.list<{ at: number }>({ prefix: "hold/" })];
     const [expiry] = storage.kv.list({ prefix: "expiry/", limit: 1 });
-    const deadline = Math.min(...holds.map(([, hold]) => hold.at + 3_600_000));
+    const deadline = Math.min(...holds.map(([, hold]) => hold.at + 5 * minute));
     // Leave the last second to the real alarm, including a restart after it is set.
-    const at = Date.now() - 3_599_000;
+    const at = Date.now() - 5 * minute + 1000;
     for (const [key, hold] of holds) storage.kv.put(key, { ...hold, at });
     await storage.deleteAlarm();
     await super.alarm();

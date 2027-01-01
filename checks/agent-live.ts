@@ -517,7 +517,7 @@ async function badRequest() {
     "/age-holds",
   );
   assert.equal(scheduled, expected, "wake for the oldest request or an earlier expiry");
-  assert.equal(held, 3 * answerHold + summaryHold, "no charge before the hour");
+  assert.equal(held, 3 * answerHold + summaryHold, "no charge before five minutes");
   await until("the outside alarm after restart", async () => (await money()) === summaryHold);
   for (let i = 0; i < 2; i++) {
     const other = await open();
@@ -527,6 +527,24 @@ async function badRequest() {
   await (await tab(random())).next("offline");
   console.log(
     "AC-app-123/138: only three distinct senders with unexplained 400s closed chat; after restart the outside alarm charged the requests, not the future summary",
+  );
+}
+
+async function alarmStop() {
+  const page = await open();
+  reply = () => new Response(null, { status: 403 });
+  await send(page, bakery.turns[0][0]);
+  await page.next("offline");
+  const [closed] = await letter(words("mail.offline.subject"));
+  assert.equal(closed.text, words("mail.offline.trouble"));
+  // During an outage the balance limit alone does not replace the outage notice.
+  await request("/enable", answerHold - 1);
+  await request("/age-holds");
+  const [, stopped] = await letter(words("mail.offline.subject"), 2);
+  assert.equal(stopped.text, words("mail.offline.stopped"));
+  assert.equal(asked.length, 1);
+  console.log(
+    "AC-app-123/138: an alarm found a short balance and notified the owner without new chat traffic",
   );
 }
 
@@ -694,6 +712,7 @@ await run(
     ),
     refusal("401", 1, () => new Response(null, { status: 401 })),
     badRequest,
+    alarmStop,
     forbidden(false, false),
     forbidden(false, true),
     forbidden(true, false),
