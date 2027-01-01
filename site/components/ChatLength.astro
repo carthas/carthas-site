@@ -1,0 +1,13 @@
+---
+import { countedFrom } from "../contact.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  /** Characters left; a negative number is how many are too many. */
+  left: number;
+}
+const { left } = Astro.props;
+const id = "contact.chat-length";
+---
+{left < 0 ? <span id={id} data-element={id} class="chat-length over">{words("contact.chat-length.over", { count: -left })}</span>
+  : left <= countedFrom && <span id={id} data-element={id} class="chat-length">{words("contact.chat-length.left", { count: left })}</span>}

@@ -1,7 +1,14 @@
 ---
 import BrandLink from "../../../../site/components/BrandLink.astro";
+import ChatLength from "../../../../site/components/ChatLength.astro";
+import ContactPanel from "../../../../site/components/ContactPanel.astro";
+import DeleteQuestion from "../../../../site/components/DeleteQuestion.astro";
 import EmailLink from "../../../../site/components/EmailLink.astro";
+import FieldProblem from "../../../../site/components/FieldProblem.astro";
 import MenuLink from "../../../../site/components/MenuLink.astro";
+import Message from "../../../../site/components/Message.astro";
+import MessageList from "../../../../site/components/MessageList.astro";
+import NoticeLine from "../../../../site/components/NoticeLine.astro";
 import PageFooter from "../../../../site/components/PageFooter.astro";
 import PageHeading from "../../../../site/components/PageHeading.astro";
 import PauseButton from "../../../../site/components/PauseButton.astro";
@@ -13,9 +20,11 @@ import SendButton from "../../../../site/components/SendButton.astro";
 import SkipLink from "../../../../site/components/SkipLink.astro";
 import StatementLink from "../../../../site/components/StatementLink.astro";
 import TextBlock from "../../../../site/components/TextBlock.astro";
+import TextField from "../../../../site/components/TextField.astro";
 import TextLink from "../../../../site/components/TextLink.astro";
 import ThemeSwitch from "../../../../site/components/ThemeSwitch.astro";
 import TopBar from "../../../../site/components/TopBar.astro";
+import WritingDots from "../../../../site/components/WritingDots.astro";
 import { words } from "../../../../site/words.ts";
 import reader from "../../../../design/content/work/lesswrong-reader/index.json" with { type: "json" };
 import { input } from "../../input.ts";
@@ -35,6 +44,7 @@ const blocks = {
   intro: "home.intro", paragraph: "case-study.problem", body: "services.pricing", quiet: "case-study.ownership",
   name: "case-study.name", note: "case-study.numbers-measured", hint: "contact.agent-note", small: "work.copyright",
 };
+const person = "Alex Example";
 const block = variant as keyof typeof blocks;
 ---
 {name === "skip-link" && <div class="demo-room"><SkipLink screen="home" /></div>}
@@ -68,3 +78,29 @@ const block = variant as keyof typeof blocks;
 {part === "text-link.action" && <TextLink id="home.see-our-work" variant="action" href="/work/">{words("home.see-our-work")}</TextLink>}
 {part === "text-link.bar" && <TextLink id="home.footer-privacy" variant="bar" href="/privacy/">{words("home.footer-privacy")}</TextLink>}
 {name === "page-footer" && <PageFooter screen="home" email={sample[2]} />}
+{part === "contact-panel.chat" && <ContactPanel look="chat" chat={{ messages: [
+  { by: "agent", text: sample[2]! }, { by: "visitor", time: sample[5], text: sample[6]! },
+] }} />}
+{part === "contact-panel.form" &&
+  <ContactPanel look="form" offline values={{ name: sample[2], message: sample[4] }} />}
+{name === "message-list" && <MessageList>{[
+  <Message entry={{ by: "agent", time: sample[1], text: sample[2]! }} />,
+  <Message entry={{ by: "visitor", time: sample[5], text: sample[6]! }} />,
+]}</MessageList>}
+{name === "message" && <ol class="demo-messages">{
+  variant === "event" ? <Message entry={{ by: "event", event: "joined", person }} />
+  : variant === "person" ? <Message entry={{ by: "person", person, time: sample[1]!, text: sample[2]! }} />
+  : variant === "visitor" ? <Message entry={{ by: "visitor", time: sample[2], text: sample[3]! }} />
+  : <Message entry={{ by: "agent", time: sample[1], text: sample[2]! }} />
+}</ol>}
+{name === "writing-dots" && <ol class="demo-messages"><WritingDots /></ol>}
+{part === "text-field.line" && (state === "error"
+  ? <TextField id="contact.email" value={sample[2]} problem /> : <TextField id="contact.name" value={sample[1]} />)}
+{part === "text-field.area" && (state === "error"
+  ? <TextField id="contact.message" problem /> : <TextField id="contact.message" value={sample[1]} />)}
+{part === "text-field.chat" && <TextField id="contact.chat-message" />}
+{name === "field-problem" && <FieldProblem field="email" />}
+{part === "notice-line.offline" && <NoticeLine id="contact.offline" />}
+{part === "notice-line.send-problem" && <NoticeLine id="contact.send-problem" />}
+{name === "chat-length" && <ChatLength left={variant === "over" ? -12 : 200} />}
+{name === "delete-question" && <DeleteQuestion asks={variant === "open" ? "open" : undefined} />}

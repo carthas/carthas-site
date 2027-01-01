@@ -233,8 +233,8 @@ text-link.sentence.pressed,night,largest,280 by 106,34px,words: color.accent.pre
 text-link.sentence.pressed,day,largest,280 by 106,34px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,night,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,day,largest,83 by 53,34px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-writing-dots.agent.default,night,largest,248 by 62,32px,words: color.text.secondary on color.background.page
-writing-dots.agent.default,day,largest,248 by 62,32px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,night,largest,104 by 62,32px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,largest,104 by 62,32px,words: color.text.secondary on color.background.page
 diagram.tall.default,night,narrow,334 by 560,17px,
 diagram.tall.default,day,narrow,334 by 560,17px,
 brand-link.bar.default,night,normal,167 by 44,17px,
@@ -471,5 +471,5 @@ text-link.sentence.pressed,night,normal,165 by 49,17px,words: color.accent.press
 text-link.sentence.pressed,day,normal,165 by 49,17px,words: color.accent.pressed on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,night,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 top-bar.page.default,day,normal,52 by 44,17px,outline: color.line.control on color.background.page; outline: color.line.control on color.background.surface; sign: color.text.primary on color.background.surface; words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-writing-dots.agent.default,night,normal,361 by 43,16px,words: color.text.secondary on color.background.page
-writing-dots.agent.default,day,normal,361 by 43,16px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,night,normal,52 by 43,16px,words: color.text.secondary on color.background.page
+writing-dots.agent.default,day,normal,52 by 43,16px,words: color.text.secondary on color.background.page

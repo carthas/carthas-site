@@ -1,0 +1,7 @@
+---
+import { words } from "../words.ts";
+
+const name = words("contact.messages");
+// Safari stops calling a list a list once its bullets are gone, so the role is written out.
+---
+<div class="message-list"><div data-element="contact.messages" tabindex="0" role="region" aria-label={name}><ol role="list" aria-label={name}><slot /></ol></div></div>

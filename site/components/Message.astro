@@ -1,0 +1,16 @@
+---
+import type { Entry } from "../contact.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+// Line breaks count inside a message, so its parts stand without any space of their own.
+---
+{entry.by === "event"
+  ? <li data-element="contact.joined" class="message event">{words(`contact.joined.${entry.event}`, { person: entry.person })}</li>
+  : <li class:list={["message", entry.by === "visitor" && "visitor"]}><h2>{
+      entry.by === "visitor" ? <span class="spoken-line">{words("contact.messages.you")}</span>
+        : entry.by === "person" ? words("contact.messages.person", { person: entry.person }) : words("contact.messages.agent")
+    }{entry.time && <Fragment>{" "}<time>{words("contact.messages.time", { time: entry.time })}</time></Fragment>}</h2><p>{entry.text}</p></li>}

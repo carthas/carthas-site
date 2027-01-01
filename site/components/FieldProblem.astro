@@ -1,0 +1,15 @@
+---
+import type { Field } from "../contact.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  field: Field;
+  /** How many characters a message has too many. */
+  over?: number;
+}
+const { field, over = 0 } = Astro.props;
+const id = `contact.${field}-problem`;
+const text = field !== "message" ? words(`contact.${field}-problem`)
+  : over > 0 ? words("contact.message-problem.long", { count: over }) : words("contact.message-problem.empty");
+---
+<span id={id} data-element={id} class="field-problem">{text}</span>

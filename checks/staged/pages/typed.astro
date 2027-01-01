@@ -1,0 +1,11 @@
+---
+import Message from "../../../site/components/Message.astro";
+import TextField from "../../../site/components/TextField.astro";
+import { input } from "../input.ts";
+
+export const partial = true;
+---
+{input.typed.map(text => <section>
+  <TextField id="contact.name" value={text} /><TextField id="contact.message" value={text} /><TextField id="contact.chat-message" value={text} />
+  <Message entry={{ by: "visitor", text }} />
+</section>)}

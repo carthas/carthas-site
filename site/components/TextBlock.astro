@@ -2,7 +2,9 @@
 interface Props {
   id: string;
   variant: "intro" | "paragraph" | "body" | "quiet" | "name" | "note" | "hint" | "small";
+  /** Another element names this text as its description. */
+  describes?: boolean;
 }
-const { id, variant } = Astro.props;
+const { id, variant, describes = false } = Astro.props;
 ---
-<p data-element={id} class={`text-${variant}`}><slot /></p>
+<p id={describes ? id : undefined} data-element={id} class={`text-${variant}`}><slot /></p>
