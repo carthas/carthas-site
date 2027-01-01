@@ -105,7 +105,13 @@ function service(clock: Clock) {
 
 test("AC-UC-05-h-01: one id with the same words reaches the inbox at most once, in every order", async () => {
   const clock = new Clock();
-  const outcomes = ["accepts", "refuses", "accepts late", "refuses late", "accepts at the last moment"] as const;
+  const outcomes = [
+    "accepts",
+    "refuses",
+    "accepts late",
+    "refuses late",
+    "accepts at the last moment",
+  ] as const;
   const steps = [...outcomes, second, 7 * second, 31 * second];
   let orders: (typeof steps)[] = [[]];
   let tried = 0;
@@ -127,7 +133,12 @@ test("AC-UC-05-h-01: one id with the same words reaches the inbox at most once, 
       );
       if (told.includes(204)) assert.equal(inbox.length, 1, `no mail: ${order.join(" > ")}`);
       // A page that hears nothing good has to have a reason: nothing arrived, or it arrived too late.
-      else assert.ok(!inbox.length || order.some((step) => /late|moment/.test(`${step}`)), order.join(" > "));
+      else
+        assert.ok(
+          !inbox.length ||
+            order.some((step) => step === "accepts late" || step === "accepts at the last moment"),
+          order.join(" > "),
+        );
       tried++;
     }
   }

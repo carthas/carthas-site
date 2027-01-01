@@ -46,4 +46,4 @@ The form opens with the domain switch above, and a post to any address before th
 2. Store that address as the Worker secret `OWNER_ADDRESS`, never in this repository, a log or a Preview. A secret makes a new Worker version, and the release job replaces only a version tagged with its commit. So after the first deployment run `wrangler versions secret put OWNER_ADDRESS --tag main-COMMIT` with the active version's tag, then deploy that version at 100%. Later releases keep the secret. A rollback to a version from before it stops the mail.
 3. Send one message through the live form. Check that it arrives, and that a reply goes to the address in the form.
 
-To stop the mail, delete the secret. The form then keeps every visitor's words and offers the email address.
+To stop the mail, remove the secret the same way: run `wrangler versions secret delete OWNER_ADDRESS --tag main-COMMIT` with the active version's tag, then deploy that version at 100%. The form then keeps every visitor's words and offers the email address.
