@@ -1,10 +1,8 @@
 ---
-import PageHeading from "../../components/PageHeading.astro";
 import Page from "../../layouts/Page.astro";
-import { words } from "../../words.ts";
+import Work from "../../layouts/Work.astro";
+import { projects } from "../../projects.ts";
 ---
 <Page screen="work">
-  <div class="page-top">
-    <PageHeading screen="work">{words("work.title")}</PageHeading>
-  </div>
+  <Work projects={projects.map(entry => entry.project)} />
 </Page>

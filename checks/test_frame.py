@@ -199,13 +199,15 @@ def test_AC_app_51_forced_colors(slots, engine):
         page = context.new_page()
         for path, screen in slots.items():
             page.goto(address(path))
-            colors = page.evaluate("""() => {
+            colors = page.evaluate(
+                """() => {
                   const probe = document.body.appendChild(document.createElement("i"));
                   return ["LinkText", "ButtonText", "Canvas"].map(name => {
                     probe.style.color = name;
                     return getComputedStyle(probe).color;
                   });
-                }""")
+                }"""
+            )
             link, button, ground = colors
             assert ground not in (link, button)
             shapes = page.locator(f'[data-element="{screen}.brand"] svg [fill]')

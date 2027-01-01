@@ -159,6 +159,24 @@ body > main { flex: 1; }
 }
 
 /* @part work */
+/* At 320 with doubled text the fallback fits an extra word on the first line. Reserving
+   height alone still shifts the centered text. Keep both fonts on the same eight lines:
+   the widest final line needs 7.8em, the longer fallback first line needs 7.93em. */
+[data-screen="work"] .page-top { container: work / inline-size; font: var(--type-intro); }
+@container work (max-width: 8.4em) { .text-intro { max-inline-size: 7.87em; min-block-size: 8lh; } }
+main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-preview"]) { overflow-wrap: anywhere; }
+.project-row .large-link { text-align: start; }
+.wide-part { display: grid; grid-template-columns: minmax(0, 1fr); }
+.wide-part, .close { gap: var(--space-7); }
+.wide-part > .section-heading, .wide-part > .text-note { text-align: center; }
+.numbers + .text-note { margin-top: var(--space-4); }
+.diagram + .pair-list, .pictures + .pair-list { margin-top: var(--space-8); }
+.diagram + .pictures { margin-block: var(--space-8); }
+.tools li { display: inline; }
+.tools li::after { content: ","; }
+.tools li:last-child::after { content: "."; }
+.planned { gap: var(--space-8); }
+.planned .text-quiet { margin-top: var(--space-5); }
 .projects { max-width: var(--size-column-work); margin-inline: auto; }
 .project-row { display: grid; grid-template-columns: minmax(0, 1fr) var(--size-project-column); gap: var(--space-2) var(--space-10); padding-block: var(--space-9); border-top: var(--border-line) solid var(--color-line-divider); }
 .project-row:has(.number) { align-items: center; }

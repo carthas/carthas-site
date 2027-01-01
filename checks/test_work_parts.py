@@ -1,9 +1,11 @@
-"""The project and service parts in every state of their pages. The pages themselves come with later steps."""
+"""The Work layouts and the service, About and support parts in every state of their pages."""
 
 import base64
+from datetime import date
 from itertools import product
 import re
 import subprocess
+import tomllib
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect
@@ -28,7 +30,8 @@ def parts(staged):
     (theme,) = policy.approved_head()["script"]
     return {
         name: f'<!doctype html><html lang="en-US"><meta charset="utf-8"><script>{theme}</script>'
-        f'<style>{css}</style><main class="page">{(staged / "parts" / name / "index.html").read_text()}'
+        f'<style>{css}</style><main class="page" data-screen="{CASES[name]["screen"]}">'
+        f'{(staged / "parts" / name / "index.html").read_text()}'
         for name in CASES
     }
 
@@ -76,33 +79,58 @@ def spoken(key, **values):
 def expected(name):
     """Each element in reading order as (id, words or spoken name, words of its items)."""
     case = CASES[name]
-    if case["screen"] == "work":
+    screen = case["screen"]
+    if "project" in case:
+        project = case["project"]
+        yield f"{screen}.title", project["title"], []
+        yield f"{screen}.name", project["name"], []
+    if screen == "work":
+        yield "work.title", spoken("work.title"), []
+        yield "work.intro", spoken("work.intro"), []
         for project in case["projects"]:
             planning = project["status"] == "in-planning"
             yield "work.project-preview" if planning else "work.project-case-study", project["name"], []
             yield "work.project-problem", project["problem"], []
             if planning:
-                yield "work.project-status", "In planning", []
+                yield "work.project-status", spoken("common.in-planning"), []
             elif "numbers" in project:
                 first = project["numbers"][0]
                 yield "work.project-number", f'{first["value"]} {first["label"]}', []
-    elif case["screen"] == "project-preview":
-        yield "project-preview.status", "In planning", []
-        yield "project-preview.planned", None, case["project"]["planned"]
-        yield "project-preview.planned", case["project"]["planned_close"], []
-    elif case["screen"] == "case-study":
-        project = case["project"]
+    elif screen == "project-preview":
+        yield "project-preview.status", spoken("common.in-planning"), []
+        yield "project-preview.problem-heading", spoken("project-preview.problem-heading"), []
+        yield "project-preview.problem", project["problem_text"], []
+        yield "project-preview.planned-heading", spoken("project-preview.planned-heading"), []
+        yield "project-preview.planned", None, project["planned"]
+        yield "project-preview.planned", project["planned_close"], []
+    elif screen == "case-study":
+        yield "case-study.ownership", project["ownership"], []
+        yield "case-study.availability", project["availability"], []
         if "numbers" in project:
             yield "case-study.numbers", None, [f'{n["value"]} {n["label"]}' for n in project["numbers"]]
-            assert project["measured_on"] == "2026-12-29"
+            day = date.fromisoformat(project["measured_on"])
             measured = spoken(
-                "case-study.numbers-measured", date="December 29, 2026", note=project["measured_note"]
+                "case-study.numbers-measured",
+                date=f"{day:%B} {day.day}, {day.year}",
+                note=project["measured_note"],
             )
             yield "case-study.numbers-measured", measured, []
+        for key in ("problem", "limits", "built"):
+            heading = f"case-study.{key}-heading"
+            yield heading, spoken(heading), []
+            if key != "built":
+                yield f"case-study.{key}", project["problem_text" if key == "problem" else key], []
         yield "case-study.diagram", project["diagram_text"], []
         for picture in project.get("pictures", []):
             yield "case-study.pictures", picture["alt"], []
         yield "case-study.decisions", None, [d["heading"] + d["reason"] for d in project["decisions"]]
+        for key in ("result", "meaning", "stack"):
+            heading = f"case-study.{key}-heading"
+            yield heading, spoken(heading), []
+            if key == "stack":
+                yield "case-study.stack", None, project["stack"]
+            else:
+                yield f"case-study.{key}", project[key], []
     elif case["screen"] == "services":
         for key in ("services.how-plan", "services.how-build", "services.how-run"):
             yield key, spoken(key + ".name") + spoken(key), []
@@ -112,6 +140,18 @@ def expected(name):
         yield "about.photo", words, []
     else:
         yield "app-support.questions", None, [q["heading"] + q["reason"] for q in case["questions"]]
+
+    if "project" in case:
+        if "source_url" in project:
+            yield f"{screen}.source-link", spoken(f"{screen}.source-link"), []
+        if "next" in case:
+            yield "case-study.next-case-study", case["next"]["name"], []
+        for key in ("closing-question", "get-started"):
+            yield f"{screen}.{key}", spoken(f"{screen}.{key}"), []
+        if screen == "case-study":
+            yield "case-study.closing-email", tomllib.loads(
+                (inputs.DESIGN / "copy/profile.toml").read_text()
+            )["email"], []
 
 
 # First in the file: the other tests keep one browser open until the file ends, and asyncio.run cannot start beside it.
@@ -135,7 +175,9 @@ def test_AC_parts_layout(name, parts, chrome_options):
         return found
 
     options = chrome_options if name == "chromium" else {}
-    pages = [(f"{ORIGIN}/{case}", case) for case in CASES]
+    # The shared frame walk already covers the four opening pages, including their real header and footer.
+    opening = {"work.full", "case-study.full", "project-preview.full", "project-preview.full-carthas"}
+    pages = [(f"{ORIGIN}/{case}", case) for case in CASES if case not in opening]
     assert not walk(name, options, pages, lambda theme: serve(parts), forms)
 
 
@@ -154,8 +196,9 @@ DRAWN = """() => [...document.querySelectorAll('.diagram svg')].filter(e => e.ge
 
 
 def test_AC_parts_words_order_and_roles(show):
-    """AC-UC-13-b-01, AC-app-18, AC-work-full-11 to 15, AC-case-study-full-13, 14, 20 and 21,
-    AC-case-study-full-pictures-02, AC-project-preview-full-11 and 15, AC-services-full-17 to 19,
+    """AC-UC-13-b-01, AC-app-14, 17, 18 and 20, AC-work-full-10 to 15, AC-case-study-full-10 to 32,
+    AC-case-study-full-pictures-02, AC-project-preview-full-10 to 18, AC-services-full-17 to 19,
+    AC-work-missing-data-01, AC-case-study-missing-data-01, AC-project-preview-missing-data-01,
     AC-about-full-10 and AC-app-support-full-11: what each part says, in order, and nothing for a missing value.
     """
     assert len(CASES) == 23
@@ -178,7 +221,14 @@ def test_AC_parts_words_order_and_roles(show):
             if key.startswith("services.how-"):
                 expect(item).to_have_role("listitem")
             level = SPOKEN[key]["heading_level"]
-            if role == "link":
+            if key.endswith(".source-link"):
+                expect(item).to_have_attribute("href", CASES[name]["project"]["source_url"])
+            if key == "case-study.next-case-study":
+                expect(item).to_have_attribute("href", f'/work/{CASES[name]["next"]["slug"]}/')
+            if role == "heading":
+                expect(item).to_have_role("heading")
+                expect(item).to_have_js_property("tagName", "H" + level)
+            elif role == "link" and level:
                 expect(page.get_by_role("heading", level=int(level), name=words, exact=True)).to_have_count(1)
             elif level:
                 expect(item.get_by_role("heading", level=int(level))).to_have_count(len(points))

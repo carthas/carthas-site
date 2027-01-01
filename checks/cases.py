@@ -1,5 +1,6 @@
 """What the project and service parts show in each state of their pages, from the design's own records."""
 
+from datetime import date
 import json
 import re
 import tomllib
@@ -34,15 +35,25 @@ def longest(project):
     most = limits()
     name = next(int(r["max_length"]) for r in table("copy/en.csv") if r["key"] == "work.project-preview")
     out = project | {"name": fit(project["name"], name), "problem": fit(project["problem"], most["problem"])}
+    for field in ("title", "ownership", "availability", "problem_text", "limits", "result", "meaning"):
+        if field in project:
+            out[field] = fit(project[field], most[field])
     if "planned" in project:
         text = " ".join(project["planned"])
         # The table gives one limit for the count and the length: "2 to 4, each 100".
         out["planned"] = [fit(text[i:], most["planned[]"]) for i in range(4)]
     if "numbers" in project:
         out["numbers"] = [
-            {"value": "9" * most["numbers[].value"], "label": fit(n["label"], most["numbers[].label"])}
+            n | {"value": "9" * most["numbers[].value"], "label": fit(n["label"], most["numbers[].label"])}
             for n in project["numbers"]
         ]
+        limit = next(
+            int(r["max_length"]) for r in table("copy/en.csv") if r["key"] == "case-study.numbers-measured"
+        )
+        day = date.fromisoformat(project["measured_on"])
+        line = next(r["text"] for r in table("copy/en.csv") if r["key"] == "case-study.numbers-measured")
+        fixed = line.format(date=f"{day:%B} {day.day}, {day.year}", note="")
+        out["measured_note"] = fit(project["measured_note"], limit - len(fixed))
         out["decisions"] = [
             {key: fit(d[key], most[f"decisions[].{key}"]) for key in ("heading", "reason")}
             for d in (project["decisions"] * 2)[: most["decisions[]"]]
@@ -72,9 +83,15 @@ def read():
             ]
         case = {"screen": screen}
         if screen == "work":
-            case["projects"] = shown
+            case["projects"] = shown[:1] if state == "missing-data" else shown
         elif "project" in flags:
             case["project"] = next(p for p in shown if p["slug"] == flags["project"])
+            if state == "long-data":
+                # Exercise the public-link slots only in the isolated layout examples.
+                profile = tomllib.loads((DESIGN / "copy/profile.toml").read_text())
+                case["project"] = case["project"] | {"source_url": profile["github_url"]}
+                if screen == "case-study":
+                    case["next"] = shown[-1]
             if flags.get("pictures"):
                 case["project"] = case["project"] | {"pictures": pictures}
             elif name == "case-study.long-data":
