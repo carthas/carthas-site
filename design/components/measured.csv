@@ -91,16 +91,16 @@ page-heading.title.default,night,largest,264 by 124,40px,words: color.text.prima
 page-heading.title.default,day,largest,264 by 124,40px,words: color.text.primary on color.background.page
 page-heading.title.focused,night,largest,264 by 124,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 page-heading.title.focused,day,largest,264 by 124,40px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-pair-list.decisions.default,night,largest,264 by 104,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.decisions.default,day,largest,264 by 104,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.questions.default,night,largest,264 by 156,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.questions.default,day,largest,264 by 156,40px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-picture-box.app-screen.default,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.default,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.error,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.error,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.loading,night,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.loading,day,largest,200 by 576,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+pair-list.decisions.default,night,largest,264 by 688,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.decisions.default,day,largest,264 by 688,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,night,largest,264 by 476,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,day,largest,264 by 476,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+picture-box.app-screen.default,night,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.default,day,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,night,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,day,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,night,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,day,largest,200 by 574,34px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
 picture-box.photo.default,night,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
 picture-box.photo.default,day,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
 picture-box.photo.error,night,largest,288 by 360,34px,words: color.text.secondary on color.background.surface
@@ -127,10 +127,10 @@ primary-button.send.loading,night,largest,111 by 59,30px,words: color.text.on-ac
 primary-button.send.loading,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.rest
 primary-button.send.pressed,night,largest,111 by 59,30px,words: color.text.on-accent on color.accent.pressed
 primary-button.send.pressed,day,largest,111 by 59,30px,words: color.text.on-accent on color.accent.pressed
-project-row.number.default,night,largest,264 by 653,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-project-row.number.default,day,largest,264 by 653,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-project-row.planning.default,night,largest,264 by 579,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-project-row.planning.default,day,largest,264 by 579,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.number.default,night,largest,264 by 643,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.number.default,day,largest,264 by 643,34px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,night,largest,264 by 569,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,day,largest,264 by 569,34px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 quiet-button.chat.default,night,largest,215 by 44,28px,words: color.text.primary on color.background.page
 quiet-button.chat.default,day,largest,215 by 44,28px,words: color.text.primary on color.background.page
 quiet-button.chat.focused,night,largest,215 by 44,28px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
@@ -329,16 +329,16 @@ page-heading.title.default,night,normal,1064 by 157,76px,words: color.text.prima
 page-heading.title.default,day,normal,1064 by 157,76px,words: color.text.primary on color.background.page
 page-heading.title.focused,night,normal,1064 by 157,76px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
 page-heading.title.focused,day,normal,1064 by 157,76px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page
-pair-list.decisions.default,night,normal,350 by 79,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.decisions.default,day,normal,350 by 79,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.questions.default,night,normal,350 by 53,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-pair-list.questions.default,day,normal,350 by 53,20px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-picture-box.app-screen.default,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.default,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.error,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.error,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.loading,night,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
-picture-box.app-screen.loading,day,normal,200 by 486,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+pair-list.decisions.default,night,normal,900 by 128,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.decisions.default,day,normal,900 by 128,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,night,normal,900 by 102,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+pair-list.questions.default,day,normal,900 by 102,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+picture-box.app-screen.default,night,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.default,day,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,night,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.error,day,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,night,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
+picture-box.app-screen.loading,day,normal,200 by 484,17px,words: color.text.secondary on color.background.page; words: color.text.secondary on color.background.surface
 picture-box.photo.default,night,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
 picture-box.photo.default,day,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
 picture-box.photo.error,night,normal,280 by 350,17px,words: color.text.secondary on color.background.surface
@@ -367,8 +367,8 @@ primary-button.send.pressed,night,normal,75 by 46,15px,words: color.text.on-acce
 primary-button.send.pressed,day,normal,75 by 46,15px,words: color.text.on-accent on color.accent.pressed
 project-row.number.default,night,normal,844 by 146,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 project-row.number.default,day,normal,844 by 146,17px,words: color.accent.rest on color.background.page; words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-project-row.planning.default,night,normal,844 by 133,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
-project-row.planning.default,day,normal,844 by 133,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,night,normal,844 by 131,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
+project-row.planning.default,day,normal,844 by 131,17px,words: color.text.primary on color.background.page; words: color.text.secondary on color.background.page
 quiet-button.chat.default,night,normal,107 by 44,14px,words: color.text.primary on color.background.page
 quiet-button.chat.default,day,normal,107 by 44,14px,words: color.text.primary on color.background.page
 quiet-button.chat.focused,night,normal,107 by 44,14px,focus mark: color.accent.rest on color.background.page; words: color.text.primary on color.background.page

@@ -1,0 +1,25 @@
+---
+import { words } from "../words.ts";
+import Number from "./Number.astro";
+import ProjectLink from "./ProjectLink.astro";
+import StatusLabel from "./StatusLabel.astro";
+import TextBlock from "./TextBlock.astro";
+
+interface Props {
+  project: {
+    slug: string;
+    name: string;
+    status: string;
+    problem: string;
+    numbers?: readonly { value: string; label: string }[];
+  };
+}
+const { project } = Astro.props;
+const planning = project.status === "in-planning";
+const number = project.numbers?.[0];
+---
+<li class="project-row">
+  <h2><ProjectLink id={planning ? "work.project-preview" : "work.project-case-study"} project={project} /></h2>
+  <TextBlock id="work.project-problem" variant="quiet">{words("work.project-problem", { problem: project.problem })}</TextBlock>
+  {planning ? <StatusLabel variant="row" /> : number && <Number number={number} compact />}
+</li>

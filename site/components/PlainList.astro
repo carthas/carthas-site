@@ -1,0 +1,8 @@
+---
+interface Props {
+  id: string;
+  points: readonly string[];
+}
+const { id, points } = Astro.props;
+---
+<ul data-element={id} class="plain-list" role="list">{points.map(point => <li>{point}</li>)}</ul>

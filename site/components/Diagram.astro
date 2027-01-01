@@ -1,0 +1,13 @@
+---
+import { words } from "../words.ts";
+import Drawing from "./Drawing.astro";
+
+interface Props {
+  project: { slug: string; diagram_text: string };
+}
+const { slug, diagram_text } = Astro.props.project;
+---
+<div data-element="case-study.diagram" class="diagram" role="img" aria-label={words("case-study.diagram", { diagram: diagram_text })}>
+  <Drawing name={`diagram-${slug}`} class="wide" />
+  <Drawing name={`diagram-${slug}-tall`} class="tall" />
+</div>

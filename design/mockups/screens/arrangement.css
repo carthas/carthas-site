@@ -8,7 +8,7 @@ main .projects {max-inline-size:var(--size-column-work)}
 main .contact-page {max-inline-size:var(--size-column-contact)}
 main .message {max-inline-size:86%}
 main .pair-list {max-inline-size:var(--size-column-decisions)}
-.case,.reading-text,.wide-part,.lines,.services,.steps>li,.contact-page,.form,.contact-panel,.number,.frame,.column,.stack {display:grid;grid-template-columns:minmax(0,1fr)}
+.case,.reading-text,.wide-part,.lines,.services,.contact-page,.form,.contact-panel,.column,.stack {display:grid;grid-template-columns:minmax(0,1fr)}
 .wide-part,.close,.stack {gap:var(--space-7)}
 .wide-part>.section-heading,.wide-part>.text-note {text-align:center}
 .case {gap:var(--space-6);margin-inline:auto}
@@ -20,18 +20,9 @@ main .pair-list {max-inline-size:var(--size-column-decisions)}
 .round-button {display:grid;text-decoration:none}
 .round-button span {justify-self:center}
 .round-button .sun,.round-button .moon {margin:auto}
-.plain-list li {grid-template-columns:var(--size-bullet) minmax(0,1fr)}
-.steps,.pictures {grid-template-columns:repeat(3,minmax(0,1fr))}
-.pair-list>div {grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
-.project-row {grid-template-columns:minmax(0,1fr) var(--size-project-column)}
-.picture-box .frame {position:relative;grid-template-rows:minmax(0,1fr)}
-.frame img,.frame svg {position:absolute;inset:0;width:100%;height:100%}
 .frame .words {animation:none}
 .diagram {font-family:var(--font-family-text)}
 .message,.writing-dots i {animation:none}
-@media (max-width:{breakpoint.phone}) {
- .project-row,.steps,.pictures,.pair-list>div {grid-template-columns:minmax(0,1fr)}
-}
 
 .text-link span {max-width:100%}
 .text-link span wbr {display:inline}

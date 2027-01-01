@@ -1,0 +1,24 @@
+---
+import { link } from "../link.ts";
+
+interface Props {
+  id: "about.photo" | "case-study.pictures";
+  /** Spoken, and shown in the frame while the picture is late or missing. */
+  words: string;
+  /** Addresses. Leave out for a drawing in the slot, which is part of the page and cannot be late. */
+  picture?: { day: string; night?: string };
+  caption?: string;
+}
+const { id, words, picture, caption } = Astro.props;
+---
+<figure class={id === "about.photo" ? "picture-box photo" : "picture-box app-screen"}>
+  <div data-element={id} class="frame" role="img" aria-label={words}>
+    {picture ? <>
+      <span class="words" aria-hidden="true">{words}</span>
+      {/* The frame is the one image that a screen reader meets. A lazy picture that its theme hides is never requested. */}
+      <img src={link(picture.day)} alt={words} aria-hidden="true" class={picture.night && "by-day"} loading="lazy">
+      {picture.night && <img src={link(picture.night)} alt={words} aria-hidden="true" class="by-night" loading="lazy">}
+    </> : <slot />}
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

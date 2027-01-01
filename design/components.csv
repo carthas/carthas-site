@@ -213,7 +213,7 @@ project-row,planning,focused,no,The parts inside take the focus,,
 project-row,planning,disabled,no,"A frame, not a control",,
 project-row,planning,loading,no,Arrives with the page,,
 project-row,planning,error,no,Nothing here can fail,,
-number,large,default,yes,"The number in type.number, color.accent.rest; under it what it counts in type.body, centered","Always with its words, never alone. The line on how it was measured follows the group. Two or three stand beside each other and wrap when a column falls under size.number-column.",type.number
+number,large,default,yes,"The number in type.number, color.accent.rest; under it what it counts in type.body, centered","Always with its words, never alone. The line on how it was measured follows the group. Two or three stand beside each other and wrap when a column falls under size.number-column or is too narrow for its number.",type.number
 number,large,hover,no,"Nothing changes, so nobody takes the words for a link",,
 number,large,pressed,no,"Words, not a control",,
 number,large,focused,no,Never takes the focus,,
@@ -260,14 +260,14 @@ picture-box,photo,hover,no,"A picture, not a control",,
 picture-box,photo,pressed,no,"A picture, not a control",,
 picture-box,photo,focused,no,Never takes the focus,,
 picture-box,photo,disabled,no,"A picture, not a control",,
-picture-box,photo,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives.,"4 by 5, size.photo wide"
+picture-box,photo,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives. Words too long for the shape make the frame taller.,"4 by 5, size.photo wide"
 picture-box,photo,error,yes,"As loading, and it stays",The picture's words say what it would have shown. The page is complete without it.,"4 by 5, size.photo wide"
 picture-box,app-screen,default,yes,"One whole screen of an app fills the frame; its caption under it in type.note, color.text.secondary","Three beside each other, one under the other up to breakpoint.phone. With no picture listed, the whole part is left out, its heading too: this is how the site opens. The caption wraps.",9 by 19.5
 picture-box,app-screen,hover,no,"A picture, not a control",,
 picture-box,app-screen,pressed,no,"A picture, not a control",,
 picture-box,app-screen,focused,no,Never takes the focus,,
 picture-box,app-screen,disabled,no,"A picture, not a control",,
-picture-box,app-screen,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives.,9 by 19.5
+picture-box,app-screen,loading,yes,The frame in color.background.surface with border.line of color.line.divider keeps the place; after motion.wait.picture the picture's words show in type.note,Nothing moves when the picture arrives. Words too long for the shape make the frame taller.,9 by 19.5
 picture-box,app-screen,error,yes,"As loading, and it stays",The picture's words say what it would have shown. The page is complete without it.,9 by 19.5
 plain-list,marked,default,yes,"type.list in color.text.primary; a diamond of size.bullet in color.accent.rest before each point, space.7 away",What a planned project will do. Points wrap; the diamond stays with the first line.,type.list
 plain-list,marked,hover,no,"Nothing changes, so nobody takes the words for a link",,

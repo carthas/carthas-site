@@ -289,12 +289,12 @@ class Page:
             d = calendar_date.fromisoformat(j["measured_on"])
             date = f"{d:%B} {d.day}, {d.year}"
             n = "".join(
-                f'<p class="number"><strong>{esc(x["value"])}</strong> {esc(x["label"])}</p>'
+                f'<li class="number"><strong>{esc(x["value"])}</strong> {esc(x["label"])}</li>'
                 for x in j["numbers"]
             )
             out += (
                 '<section class="wide-part">'
-                + self.item("numbers", n, "numbers", "div")
+                + self.item("numbers", n, "numbers", "ul", 'role="list"')
                 + self.text("numbers-measured", "text-note", date=date, note=j["measured_note"])
                 + "</section>"
             )
@@ -326,9 +326,9 @@ class Page:
             if self.f["pictures"]:
                 out += self.gallery()
             pairs = "".join(
-                f'<div><dt>{esc(x["heading"])}</dt><dd>{esc(x["reason"])}</dd></div>' for x in j["decisions"]
+                f'<li><h3>{esc(x["heading"])}</h3><p>{esc(x["reason"])}</p></li>' for x in j["decisions"]
             )
-            out += self.item("decisions", pairs, "pair-list", "dl") + "</section>"
+            out += self.item("decisions", pairs, "pair-list", "ul", 'role="list"') + "</section>"
             for field in ("result", "meaning", "stack"):
                 out += section(field)
         else:
@@ -695,9 +695,10 @@ class Page:
                 + "</div>"
                 + self.item(
                     "questions",
-                    "".join(f"<div><dt>{esc(q)}</dt><dd>{esc(ans)}</dd></div>" for q, ans in a["questions"]),
+                    "".join(f"<li><h2>{esc(q)}</h2><p>{esc(ans)}</p></li>" for q, ans in a["questions"]),
                     "pair-list",
-                    "dl",
+                    "ul",
+                    'role="list"',
                 )
                 + '<div class="case">'
                 + self.item("devices", esc(a["devices"]))

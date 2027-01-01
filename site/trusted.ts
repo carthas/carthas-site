@@ -7,6 +7,9 @@ import moon from "./assets/generated/icons/moon.svg?raw";
 import sun from "./assets/generated/icons/sun.svg?raw";
 import pause from "./assets/generated/icons/pause.svg?raw";
 import play from "./assets/generated/icons/resume.svg?raw";
+import silk from "./assets/generated/pictures/silk-about.svg?raw";
+import reader from "./assets/generated/pictures/diagram-lesswrong-reader.svg?raw";
+import readerTall from "./assets/generated/pictures/diagram-lesswrong-reader-tall.svg?raw";
 import { font, icons } from "./files.ts";
 import { link, siteOrigin } from "./link.ts";
 import { themeScript } from "./theme.ts";
@@ -27,9 +30,15 @@ export const organization = JSON.stringify({
   url: siteOrigin + "/", logo: link(siteOrigin + icons.logo),
 });
 
-const artwork = { mark, name, moon, sun, pause, play };
-export type Drawing = keyof typeof artwork;
+const artwork = { mark, name, moon, sun, pause, play, silk };
+const diagrams = new Map([
+  ["diagram-lesswrong-reader", reader],
+  ["diagram-lesswrong-reader-tall", readerTall],
+]);
+export type Drawing = keyof typeof artwork | `diagram-${string}`;
 
-export function drawing(id: Drawing) {
-  return artwork[id].trim().replace("<svg ", `<svg class="${id}" aria-hidden="true" `);
+export function drawing(id: Drawing, className: string = id) {
+  const source = id in artwork ? artwork[id as keyof typeof artwork] : diagrams.get(id);
+  if (!source) throw new Error(`Unknown drawing: ${id}`);
+  return source.trim().replace("<svg ", `<svg class="${className}" aria-hidden="true" `);
 }
