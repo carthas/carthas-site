@@ -299,19 +299,25 @@ def test_AC_app_84_public_address(bundle, server, published, tmp_path, monkeypat
     with pytest.raises(RuntimeError, match="no noindex"):
         release.check_page("carthas.com", revision, wait=0)
 
+    # Home and Contact each have their own page and policy, and a fault in either one counts.
+    policies = release.sealed_policies()
+    assert list(policies) == ["/", "/contact/"] and len(set(policies.values())) == 2
     faults = {
-        "another page": ("dist/index.html", b"</body>", b"<!-- --></body>"),
-        "another content policy": ("dist/_headers", b"form-action 'self'", b"form-action *"),
+        "another page at /": ("dist/index.html", b"</body>", b"<!-- --></body>"),
+        "another page at /contact/": ("dist/contact/index.html", b"</body>", b"<!-- --></body>"),
     }
+    for path, sealed in policies.items():
+        looser = sealed.replace("form-action 'self'", "form-action *")
+        faults[f"another content policy at {path}"] = ("dist/_headers", sealed.encode(), looser.encode())
     for fault, (name, old, new) in faults.items():
-        root = shutil.copytree(bundle, tmp_path / fault)
+        root = shutil.copytree(bundle, tmp_path / fault.replace("/", "-"))
         package.configure(root, False)
         content = (root / name).read_bytes()
-        assert old in content
+        assert old in content and old != new
         (root / name).write_bytes(content.replace(old, new))
         with edge.local_worker(root) as (port, _):
             published[host] = port
-            with pytest.raises(RuntimeError, match=fault):
+            with pytest.raises(RuntimeError, match=f"{fault};"):
                 release.check_page(host, revision, wait=0)
 
     # An older release may have another page and policy, or the same ones. Only its revision counts.

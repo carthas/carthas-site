@@ -1,4 +1,5 @@
 import { address, fields, mark, oneLine, problems, sentPage, type Typed } from "../site/contact.ts";
+import { siteOrigin } from "../site/link.ts";
 import { words } from "../site/words.ts";
 import { api } from "./api.ts";
 import type { OwnerMail } from "./owner.ts";
@@ -59,6 +60,8 @@ export async function contact(
   mail: () => OwnerMail | undefined,
   later: (work: Promise<unknown>) => void,
 ) {
+  // Every deployed version also answers on public addresses of its own, with the owner's secrets.
+  if (new URL(request.url).host !== new URL(siteOrigin).host) return api(403);
   if (request.method === "GET" || request.method === "HEAD") return api(303, { Location: "/contact/" });
   if (request.method !== "POST") return api(405, { Allow: "GET, HEAD, POST" });
   if (!fromHere(request)) return api(403);

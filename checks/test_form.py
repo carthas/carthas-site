@@ -409,6 +409,9 @@ def test_api_boundary(service):
         "no browser": (403, service.post(GOOD, {"Sec-Fetch-Site": ""})),
         "null origin": (403, service.post(GOOD, {"Sec-Fetch-Site": "", "Origin": "null"})),
         "old browser": (303, service.post(GOOD, {"Sec-Fetch-Site": "", "Origin": service.origin})),
+        "preview": (403, service.post(GOOD, {"Host": "0a1b2c3d-carthas-site.example.workers.dev"})),
+        "www": (403, service.post(GOOD, {"Host": "www.carthas.com"})),
+        "its own host": (303, service.post(GOOD, {"Host": "carthas.com"})),
         "json": (503, service.call("POST", "/api/contact", "{}", {"Sec-Fetch-Site": "same-origin"})),
     }
     for name, (expected, (status, headers, body)) in answers.items():
@@ -418,7 +421,7 @@ def test_api_boundary(service):
         assert not body or name == "json", name
     assert answers["GET"][1][1]["location"] == "/contact/" and form[1]["location"] == "/contact/sent/"
     assert answers["PUT"][1][1]["allow"] == "GET, HEAD, POST"
-    assert service.received()["inbox"] == [LETTER] * 2
+    assert service.received()["inbox"] == [LETTER] * 3
 
 
 def test_refused_page_policy(service):

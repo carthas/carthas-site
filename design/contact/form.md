@@ -4,7 +4,7 @@ The form posts to `/api/contact` with and without scripts. One TypeScript progra
 
 | Step | What happens |
 | --- | --- |
-| 1 | The program reads at most 20 KB: name (up to 120 characters), email (up to 254), message (up to 4,000) and the hidden field. It reads only a form that the browser says comes from the site, and answers any other with status 403 |
+| 1 | The program reads at most 20 KB: name (up to 120 characters), email (up to 254), message (up to 4,000) and the hidden field. It reads only a form that the browser says comes from the site, and answers any other with status 403. So does a form sent to any address but carthas.com, such as a preview |
 | 2 | A filled hidden field: shows Message sent and sends nothing |
 | 3 | A field is missing or wrong: answers with Message not sent, the field's name and every word still in place (status 422) |
 | 4 | Sends one mail to the owner's own confirmed address. A reply goes to the visitor's address |

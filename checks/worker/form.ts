@@ -1,4 +1,5 @@
 // The shipped Worker with a mail service that a test can make fail. Only the local runtime opens it.
+import { siteOrigin } from "../../site/link.ts";
 import site from "../../worker/index.ts";
 import type { Mail } from "../../worker/owner.ts";
 import { ownerMail } from "../../worker/owner.ts";
@@ -36,7 +37,13 @@ export default {
         return new Response();
     }
     if (request.method === "POST") posts++;
+    const url = new URL(request.url);
     const headers = new Headers(request.headers);
+    // The form answers on carthas.com alone, so this computer's address stands for it. Other hosts stay.
+    if (url.hostname === "127.0.0.1") {
+      if (headers.get("Origin") === url.origin) headers.set("Origin", siteOrigin);
+      url.href = siteOrigin + url.pathname + url.search;
+    }
     headers.set("CF-Connecting-IP", control.sender);
     const bindings = { ...env, MAIL };
     if (control.mail === "breaks")
@@ -45,6 +52,6 @@ export default {
           throw Error("private-mail-marker");
         },
       });
-    return site.fetch(new Request(request, { headers }), bindings, context);
+    return site.fetch(new Request(url, new Request(request, { headers })), bindings, context);
   },
 };
