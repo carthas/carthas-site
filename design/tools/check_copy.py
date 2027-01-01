@@ -64,7 +64,6 @@ APPROVED = {
     "common.theme-switch": "Dark theme",
 }
 NUMBERS_ALLOWED = {
-    "privacy.statement.agent": {"4.1"},  # the model's name
     "privacy.statement.deleting": {"30", "60"},  # the approved deletion rules
 }
 

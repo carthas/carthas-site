@@ -1,7 +1,7 @@
 # The chat service, the form and the guide
 
 One Worker on Cloudflare's free plan serves the site, the form and the chat. Everything behind the pages is TypeScript, like the chat's part in the page. The command, the copy job, the checks and the small build tools are Python.
-The order check is TypeScript. Apply `launch.md` before enabling model requests. Keep chats and summaries until deleted, never remove by age.
+The order check is TypeScript. Apply `launch.md` before opening chat. Keep chats and summaries until deleted, never remove by age.
 Numbers marked "measured" come from a local trial on December 29, 2026. Cloudflare's own machines were not tried.
 
 ## Parts
@@ -9,8 +9,8 @@ Numbers marked "measured" come from a local trial on December 29, 2026. Cloudfla
 | Part | Does | Keeps |
 | --- | --- | --- |
 | Front program | Answers `/api/*`: checks the address the page came from, counts, runs the form, passes chat connections on. Everything else is a plain file and never reaches it | Nothing |
-| Chat store (a Durable Object named `chat`) | Holds every connection, conversation and summary; runs the guide and requests private summaries; sends alerts and chat mail except the missed-copy warning; runs the chat clocks | Conversations, summaries, paired phones, references to reservations |
-| Outside list (a second Durable Object named `outside`) | Says which conversations were deleted and which phones were unpaired; sends the missed-copy warning | Current inventory of surviving conversations and summaries, with last ownership transition outside recovery; deletion and revocation ids and times, with the name of an unpaired or dropped phone, for 60 days; challenges and separate passes for the owner's Mac and home storage for 10 minutes; the home public key and its grant, stable copy source, last copy time and count, and next warning deadline; separately, non-content budget counters outside chat recovery (see below) |
+| Chat store (a Durable Object named `chat`) | Holds every connection, conversation and summary; asks fixed questions and assembles the private answer list; sends alerts and chat mail except the missed-copy warning; runs the chat clocks | Conversations, summaries, paired phones, pending mail notices |
+| Outside list (a second Durable Object named `outside`) | Says which conversations were deleted and which phones were unpaired; sends the missed-copy warning | Current inventory of surviving conversations and summaries, with last ownership transition outside recovery; deletion and revocation ids and times, with the name of an unpaired or dropped phone, for 60 days; challenges and separate passes for the owner's Mac and home storage for 10 minutes; the home public key and its grant, stable copy source, last copy time and count, and next warning deadline |
 | Copy job on home storage | Fetches what is new each night, and removes what was deleted | A folder with one file for each conversation |
 | Command on the owner's Mac | Pairs and unpairs phones, reads and deletes chats, takes the chat offline, restores | No chats. One key in the Mac's security chip |
 
@@ -49,46 +49,32 @@ Every answer under `/api/` carries `Cache-Control: no-store` and sets no cookie.
 | Messages in one chat | 12 a minute, 4,000 characters each | Sent again quietly, then offline |
 | Events visible to the visitor (messages, joins and departures) | 200 across the life of a chat | Refuse new visitor messages at this count unless a person has joined. Retries of accepted messages still get their receipt |
 | Turns of the guide in one chat | 40 a day | Offline for that visitor until tomorrow |
-| Go usage at list price for one chat across its life | $0.05 | No more AI in that chat; the form stays |
-| Go usage at list price for one sender a day | $0.10 | Offline for that sender until tomorrow |
-| Go usage at list price in one day | $0.40 | Offline until tomorrow |
-| Go usage at list price in one month | Approved site share, limited by the remaining shared allowance. Keep the final tenth of the site share for finishes only | No new chat may use the final tenth. At the hard limit stop AI until both calendars and the Go limits allow it. Phones still work |
 | Form messages from one sender | 5 an hour | The native failure page offers email. With scripts on, keep the form and show the failure in place |
 | Form messages in all | 50 a day | The same |
 | Wrong pairing codes from one sender | 5 in 10 minutes | Wait 10 minutes. Counted for each sender, so nobody can lock the owner out |
 | A new connection without a greeting | 10 seconds | Closed. An established idle connection sleeps without disconnecting |
 
 A sender is counted by a scrambled form of the internet address, made with a key that changes each day. It is deleted after 24 hours. For newer addresses (IPv6) the first half counts.
-The strict traffic counts sit in the chat store. Reserve spending outside the restorable chat data as specified in `launch.md`. The front program counts roughly on its own, so the form does not need the chat store. It keeps its counts in memory only. Its key lasts as long as the running copy, because a new key would start every hourly count again. Counts older than 24 hours go when the next form arrives, and everything goes when the copy ends.
+The strict traffic counts sit in the chat store. The front program counts roughly on its own, so the form does not need the chat store. It keeps its counts in memory only. Its key lasts as long as the running copy, because a new key would start every hourly count again. Counts older than 24 hours go when the next form arrives, and everything goes when the copy ends.
 There is no puzzle to solve and no third-party script. If these limits are not enough, Cloudflare Turnstile is the next step, and it needs a change to the privacy page.
 
 ## The Carthas guide
 
-- Only fixed English questions from `copy/en.csv` reach the visitor. The wire value stays `ai-agent` for compatibility. Show dots and one whole local turn. Never send model output, fragments or the private summary to the page.
-- The opening question selects help with work (2–8), hiring (9–11), a Carthas app (12–14) or something else (15–16). All lead to 17–20. Look for hiring or app-support context. A mention of a job, contract or app alone is not enough. Use something else when unclear. The longest path without corrections or interruptions is twelve questions including the greeting and confirmation.
+- Only fixed English questions from `copy/en.csv` reach the visitor. The wire value stays `ai-agent` for compatibility. Show dots and one whole local turn. Never send fragments or the private answer record to the page.
+- The opening question selects help with work (2–8), hiring (9–11), a Carthas app (12–14) or something else (15–16). All lead to 17–20. Look for hiring or app-support context. A mention of a job, contract or app alone is not enough. A generic card or barcode reader is not the LessWrong Reader app. Use something else when unclear. The longest path without corrections or interruptions is twelve questions including the greeting and confirmation.
 - Accept `skip` at each answer, `person` to record a request once and offer the optional reply step if needed. Resume the outstanding question. Never promise a join. Only a person can set prices or dates.
-- The recap shows the visitor’s answers, not a summary. Label each row by topic, number the rows from one without gaps and show skips. Mark shortened rows with an ellipsis and point to the complete messages. `change` and a number reopens that question. Exclude the old answer immediately; changing paths clears the old path. A separate `yes` after the recap ends the chat. A repeated yes or thanks gets the same closing line without another summary. A new address in a message after confirmation does not change the destination. Explain how to edit the numbered Reply answer instead. Only promise a reply with a destination. Do not treat a contact, correction or message to a joined human as confirmation.
+- The recap shows the visitor’s answers, not a summary. Label each row by topic, number the rows from one without gaps and show skips. Mark shortened rows with an ellipsis and point to the complete messages. `change` and a number reopens that question. Exclude the old answer immediately; changing paths clears the old path. A separate `yes` after the recap ends the chat. After confirmation, ordinary messages get one fixed reminder of how to change an answer. They neither change the destination nor send another list. Only promise a reply with a destination. Do not treat a contact, correction or message to a joined human as confirmation.
 - The page still allows 20 seconds total from Send. On failure show the offline form with unsent words, not messages already accepted.
 
-### Private summaries
+### Private answer list
 
-Use only the site-side Go endpoint in `launch.md`, with no tools or fallback. Send instructions and a numbered array of current visitor answers with question context, not the recap, the name and reply steps, owner messages, discarded answers, browser keys, sender tags, network addresses or phone identifiers. Include up to twelve recent messages to a joined person. Leave out the first response to a pending name or reply question, withdrawals, joined messages containing an email address and any answer or joined message with a recognized phone number. A visitor can still put personal data in an ordinary answer. Each request carries an opaque session tag.
+On confirmation, normal closure of the last tab or ten quiet minutes, finish the chat and its answer list together. An incomplete chat can have a partial list. A later edit produces a new version on the next finish. In the phone and copy formats the record is still called `summary`.
 
-Private summaries are in English. Only the service assigns the kind, identity, contact and times. For each fact require a short excerpt from one current visitor answer, allowing a unique quote to repair a wrong source number. Keep distinct sources separate even within one topic. An unknown label becomes other. Unsupported quotations leave that topic open. Require English translations of foreign excerpts. Check numbers and rates, links, common invented agreements and language changes. These filters do not establish meaning or recognize every language: independently read every release example against its sources.
-
-| Field | Rule |
-| --- | --- |
-| name, kind, need | kind is owner, hiring, app-user or other; need is one sentence of up to 200 characters, or “Not stated yet.” when none was given |
-| facts | up to 12: how they do it today, people, devices, timeline, budget, question, role, app, problem. Each names the visitor's message it came from |
-| unknown | the questions still open |
-| email, phone | only a whole address or number from question 19. A skip or edit removes the old destination. Display `no reply` throughout. Confirm it or a personal withdrawal such as “do not email me” in fixed words, even during a join. Remove the destination and deadline from the active summary, not the original messages. Keep phone numbers and addresses out of names and summary prose. This does not verify ownership |
-| written, reply by, replied | reply by is the end of the second business day, Monday to Friday, Pacific time |
-
-Report a request as a request, not an agreement. Never send a transcript by mail.
-It is written when the visitor confirms the recap, closes the page or is quiet for 10 minutes. A later message leads to a new version.
-If the model cannot write it after at most three funded tries in an hour, or no safe call is possible, the notice says that a chat ended without a summary.
-
-Three successive failures pause admission. An unusable result or unexplained HTTP 400 counts once per sender; silence counts each time. Do not automatically retry a refused input. An unexplained 403 pauses immediately. Try one funded synthetic summary every five minutes. Success reopens chat; a probe 403 confirms an access stop. Billing and confirmed access stops require fresh approval.
+- List only current answers from the visitor, in question order. Keep their language, numbers and words. Ignore skips, replaced answers, guide turns and the conversation with a person. A number or email in a work answer is part of that answer, not a reply destination.
+- For the phone, `kind` identifies the route, `need` shows the answer to the first question on that route, or the first available answer, and `facts` gives the topic, answer and visitor message id. Use the existing limits of 200 and 300 characters respectively; mark any cut with an ellipsis. Never guess missing details. `unknown` is empty.
+- The optional name is separate. Only a whole email address or number given at the reply question sets the destination. Type `no reply` at any step, even during a join, to withdraw it. Recognize personal requests at sentence starts, not descriptions such as “Drivers forget the address”. Confirm withdrawal. An edit or skip of the reply question also removes the previous choice. Never reinstate it from an older copy. Earlier messages and delivered mail are not recalled.
+- Set a reply deadline only with a destination and no human answer. Use the end of the second business day, Monday to Friday, Pacific time. Keep the due day when clearing Replied.
+- Email the answers by topic using `mails.md`. A queued notice references the chat, not a second transcript. Recheck the record at delivery. While the messages exist, use full answers even for long rows. After visitor deletion only the retained list remains. Owner deletion removes unsent lists too.
 
 ## Joining and leaving
 
@@ -98,21 +84,18 @@ If the site and chat service are working, the visitor keeps the ordinary chat, t
 
 For queued sends and Leave, see `message-format.md`. Send expires two minutes after the press, not after Join. A waiting alert replaces the existing one silently. Only the first notice sounds; no automatic departure alert.
 
-At the monthly limit the phones, joining and writing go on working. A chat the owner has joined stays open.
-
 ## Closing admission
 
 | Cause | New visitors | Running chats |
 | --- | --- | --- |
 | Owner turns the site chat off, `turned-off` | Form with the offline line. No new chat, including a first Send from an already open blank tab or reopening an ended chat | Chats with a first accepted message that are still live finish normally, including reconnect to the same live chat and the summary. End on recap confirmation, closure or 10 minutes quiet. All automatic limits, faults and deletion still apply |
-| Daily/monthly or individual limit, `limit` | Form for those affected; reset at the applicable boundary if otherwise open | Only funded work can finish. No AI beyond a hard cap. Joined humans can keep writing; a chat needing unavailable AI sees offline and the form |
-| Provider failure, `trouble` | Form while unavailable | Unanswered guide turns fall back to the form. A working human connection need not close. If the service itself fails, show the form for everyone |
+| Chat or sender limit, `limit` | Form for those affected until the applicable limit clears | Keep live chats within their own limits. A joined person can continue to answer |
 
-Start closed. Funding alone cannot open the chat. Persist the owner’s requested state separately. `open-site-chat` sets it, never toggles it. Confirm or reread after 10 seconds without confirmation. `site-chat` reports effective admission to the phones, with a reset time only if known. An automatic stop outranks manual settings; neither a reset nor a good probe undoes a manual stop. Only the owner learns the cause. A prelaunch form makes no offline claim.
+Start closed. Persist the owner’s requested state separately. `open-site-chat` sets it, never toggles it. Confirm or reread after 10 seconds without confirmation. `site-chat` reports effective admission to the phones, with a reset time only if known. An automatic stop outranks manual settings; no reset undoes a manual stop. Only the owner learns the cause. A prelaunch form makes no offline claim.
 
 ## Deleting
 
-1. Serialize deletion with writes. Record the scope on the outside list before erasure and block further messages, AI work, summaries and history replay for that chat. Finish an interrupted erasure before confirming it or serving anyone. Never signal success on intent alone.
+1. Serialize deletion with writes. Record the scope on the outside list before erasure and block further messages, guide turns, summaries and history replay for that chat. Finish an interrupted erasure before confirming it or serving anyone. Never signal success on intent alone.
 2. Remove the messages and their ids. Keep an already finished summary only on visitor deletion. Update the surviving inventory with the same decision. Discard late results.
 3. Publish one phone event and replace the chat’s alert once: `messages-deleted` if a summary survives, otherwise `conversation-deleted`. A repeat, even from another tab or after a lost receipt, replays a retained outcome without another event or alert. A later owner deletion of that remaining summary is a new `conversation-deleted` transition. Reapplying an erasure during recovery never publishes another notice.
 4. Only after commit, notify every attached visitor tab before closing it. Visitor deletion sends `done` with the delete call id; owner deletion sends `offline` with `forget: true`. Never send the latter for a visitor deletion. Distinguish the initiator from the deletion scope: either can delete the last record. Keep the confirmed outcome with the non-content deletion record for its original 60-day window; a replay does not renew it. See [receipt, retry and tab rules](message-format.md#a-visitors-deletion).
@@ -134,7 +117,7 @@ Resolve a retried `delete` before opening a replacement chat. Register the `hell
 - Not tried: the local runtime cannot do such a recovery. The order rules were checked with a model of it, and `AC-app-104` tries it on Cloudflare before the chat opens.
 - The store cannot go back to before its first start: that image has no history to compare, and the store would refuse to serve from then on. The outside list also keeps the outcome of the last restore, so that a run that lost the answer can read it.
 - The owner's switch for new chats stays as it was just before the restore.
-- An unpaired phone is on the outside list too, and so is a phone that a restore dropped. Otherwise a restore, or a second one to a moment the first discarded, would let it in again. The owner can also delete a chat that only the outside list still knows. Do not serve restored chats before reconciling ownership, revocations, deletion and spend.
+- An unpaired phone is on the outside list too, and so is a phone that a restore dropped. Otherwise a restore, or a second one to a moment the first discarded, would let it in again. The owner can also delete a chat that only the outside list still knows. Do not serve restored chats before reconciling ownership, revocations, deletion and withdrawals.
 
 ## The copy on home storage
 

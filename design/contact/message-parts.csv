@@ -13,16 +13,16 @@ event,summary,part,summary,no,with summary
 summary,version,number,,yes,1 and then one more each time it is written again
 summary,name,text,1-120,no,as the visitor gave it
 summary,kind,one-of,owner|hiring|app-user|other,yes,who writes
-summary,need,text,1-200,yes,one sentence
+summary,need,text,1-200,yes,short lead from the current answers
 summary,facts,list,fact,yes,up to 12
-summary,unknown,list,label,yes,what is still open
+summary,unknown,list,label,yes,empty for the fixed guide
 summary,email,text,3-254,no,only when it stands in a message of the visitor
 summary,phone,text,5-40,no,only when it stands in a message of the visitor
 summary,written_at,time,,yes,when it was written
 summary,reply_by,time,,no,end of the second business day; only with an email or phone and no word from the answerer
 summary,replied_at,time,,no,set by the replied mark
 fact,label,one-of,today|people|devices|timeline|budget|question|role|app|problem|other,yes,which question it answers
-fact,value,text,1-300,yes,short
+fact,value,text,1-300,yes,topic and visitor answer with an ellipsis if shortened
 fact,message_id,id,,yes,the visitor's message it came from
 label,label,one-of,today|people|devices|timeline|budget|question|role|app|problem|contact|other,yes,a question without an answer
 conversation,id,id,,yes,made by the service

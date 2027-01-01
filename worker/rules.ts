@@ -16,8 +16,9 @@ import type {
 } from "../chat/generated/message_format.ts";
 import { day, expiring, minute, serial, type KV } from "./keys.ts";
 import type { Change, Deletion, Head, Pending, Survivor } from "./inventory.ts";
-import { hasContact, withdraws } from "./agent/contact.ts";
-import { fresh, identity, removed, sources, unchanged, type Memory } from "./agent/guide.ts";
+import { withdraws } from "./agent/contact.ts";
+import { identity, removed, answerRows, unchanged, type Memory } from "./agent/guide.ts";
+import { answerList } from "./agent/answers.ts";
 import type { Notice } from "./mail.ts";
 
 export type RecordState = {
@@ -29,17 +30,12 @@ export type RecordState = {
   answers: number[];
   human: boolean;
   agent?: Memory;
-  // The visitor's turn that the last summary, or the notice of a missing one, covers.
-  covered?: number;
   summaryEvent?: number;
   openedEvent?: number;
 };
 export type Traffic = { times: number[]; key: string; hash: string };
 export type Job = { id: string; history: string; generation: number; turn: number };
-// A summary to write. Its tries and their hour survive a restart.
-export type Due = { at: number; since: number; tries: number };
 export type Posted = Notice & { stamp: string };
-export type Availability = "ready" | "trouble" | "limit";
 export type Result = DoneFrame | RefusedFrame;
 export const denied = (call: string, why: RefusedFrame["why"]): RefusedFrame => ({
   kind: "refused",
@@ -54,7 +50,6 @@ export const done = (call: string, n?: number): DoneFrame => ({
 const within = (times: number[], now: number, span: number) => times.filter((t) => t > now - span);
 const live = (id: string) => `live/${id}`;
 const record = (id: string) => `chat/${id}`;
-export const dueKey = (id: string) => `due/${id}`;
 const detail = (id: string) => `detail/${id}/`;
 const events = (n: number) => `event/${serial(n)}`;
 const position = (chat: Conversation) => `list/${serial(chat.n)}`;
@@ -111,22 +106,8 @@ export class Store {
   post(notice: Notice) {
     if (!this.mailing) return;
     const about = "chat" in notice ? notice.chat : notice.kind === "began" ? this.operation : "site";
-    const kind = notice.kind === "back" ? "offline" : notice.kind === "missing" ? "summary" : notice.kind;
+    const kind = notice.kind === "back" ? "offline" : notice.kind;
     this.kv.put<Posted>(`outbox/${kind}/${about}`, { ...notice, stamp: this.operation });
-  }
-  private summaryDue(state: RecordState) {
-    if (state.turn > (state.covered ?? 0))
-      this.kv.put<Due>(dueKey(state.chat.id), { at: this.now, since: this.now, tries: 0 });
-  }
-  // No summary will come for this turn. The chat stays, and the owner hears it.
-  missing(job: Job) {
-    const s = this.state(job.id);
-    if (!s?.key || s.turn !== job.turn) return false;
-    this.kv.delete(dueKey(job.id));
-    this.kv.delete(`turn/${job.id}`);
-    this.kv.put(record(job.id), { ...s, covered: s.turn });
-    this.post({ kind: "missing", chat: job.id });
-    return true;
   }
   revoke(phone: string, proof?: string) {
     const device = this.kv.get<{ name: string }>(`phone/${phone}`);
@@ -162,7 +143,7 @@ export class Store {
     this.kv.put("head", head);
     this.kv.delete("pending");
   }
-  site(availability: Availability, sender?: Traffic): SiteChatFrame {
+  site(sender?: Traffic): SiteChatFrame {
     const starts = this.starts();
     const times = sender?.times ?? [];
     const limited =
@@ -170,26 +151,18 @@ export class Store {
       [...this.kv.list<number>({ prefix: "live/" })].filter(([, at]) => at > this.now).length >= 20 ||
       times.length >= 10 ||
       within(times, this.now, 60 * minute).length >= 3;
-    const cause =
-      availability !== "ready"
-        ? availability
-        : limited
-          ? "limit"
-          : this.kv.get<boolean>("open") !== true
-            ? "turned-off"
-            : undefined;
+    const cause = limited ? "limit" : this.kv.get<boolean>("open") !== true ? "turned-off" : undefined;
     return cause ? { kind: "site-chat", open: false, cause } : { kind: "site-chat", open: true };
   }
   starts() {
     return within(this.kv.get<number[]>("starts") ?? [], this.now, day);
   }
-  accepts(state: RecordState | undefined, sender: Traffic | undefined, availability: Availability) {
+  accepts(state: RecordState | undefined, sender: Traffic | undefined) {
     if (state?.chat.answered_by === "answerer" && active(state, this.now)) return true;
     // Keep the history bounded even if messages outpace replies.
     if (state?.chat.answered_by === "ai-agent" && state.local >= 200) return false;
-    if (availability !== "ready" || (state && within(state.answers, this.now, day).length >= 40))
-      return false;
-    return active(state, this.now) || (!!sender && this.site(availability, sender).open);
+    if (state && within(state.answers, this.now, day).length >= 40) return false;
+    return active(state, this.now) || (!!sender && this.site(sender).open);
   }
   private append(state: RecordState, event: Event["event"], data: Partial<Event> = {}, at = this.now) {
     const c = state.chat,
@@ -243,16 +216,7 @@ export class Store {
     if (by === "visitor" && !courtesy) {
       state.turn = n;
       // A message to a person must not become an answer to a pending question on Leave.
-      if (c.answered_by === "answerer") {
-        const agent = (state.agent ??= fresh());
-        // The pending identity question is still on screen when a person joins.
-        const privateAnswer =
-          (agent.step === 18 || agent.step === 19) && agent.lastJoined?.generation !== c.generation;
-        agent.lastJoined = { id, generation: c.generation };
-        if (!privateAnswer && !withdrawn && !hasContact(text))
-          agent.joined = [...(agent.joined ?? []), id].slice(-12);
-      }
-      this.kv.delete(dueKey(c.id));
+      if (c.answered_by === "answerer" && state.agent) state.agent.lastJoined = id;
     }
     if (by === "answerer") state.human = true;
     this.kv.put(`${root}id/${id}`, n);
@@ -273,7 +237,7 @@ export class Store {
     }
     return n;
   }
-  say(key: string, sender: Traffic | undefined, frame: SayFrame, availability: Availability): Result {
+  say(key: string, sender: Traffic | undefined, frame: SayFrame): Result {
     let s = this.byKey(key);
     const duplicate = s && this.kv.get<number>(`${detail(s.chat.id)}id/${frame.id}`);
     if (duplicate) {
@@ -286,7 +250,7 @@ export class Store {
       this.end(s.chat.id);
       s = this.byKey(key);
     }
-    if (!this.accepts(s, sender, availability)) return denied(frame.id, "at-limit");
+    if (!this.accepts(s, sender)) return denied(frame.id, "at-limit");
     const recent = within(s?.recent ?? [], this.now, minute);
     if (recent.length >= 12) return denied(frame.id, "too-many");
     // A courtesy after confirmation is not another start or a new summary turn.
@@ -324,6 +288,9 @@ export class Store {
       this.post({ kind: "began", at: this.now });
     }
     if (!closing) {
+      // On resumption, a queued list may already be out of date. The next
+      // close queues the current answers instead, even after a failed send.
+      if (s.chat.status === "ended") this.kv.delete(`outbox/summary/${s.chat.id}`);
       s.chat.status = "live";
       delete s.chat.ended_at;
     }
@@ -341,8 +308,14 @@ export class Store {
     s.chat.status = "ended";
     s.chat.ended_at = this.now;
     this.kv.delete(live(id));
-    this.summaryDue(s);
     this.append(s, "ended");
+    // End and record the same answers in one transaction. A later edit cannot
+    // race a separate writer, and a crash cannot orphan the owner notice.
+    if (s.agent)
+      this.summary(
+        { id, history: this.head.history, generation: s.chat.generation, turn: s.turn },
+        answerList(this.lines(id), s.agent, this.now, s.chat.summary),
+      );
   }
   idle() {
     for (const [key, until] of [...this.kv.list<number>({ prefix: "live/" })])
@@ -384,7 +357,7 @@ export class Store {
     )
       return false;
     const visitors = this.lines(job.id).filter((m) => m.by === "visitor");
-    const ids = new Set(sources(visitors, s.agent).map((m) => m.id));
+    const ids = new Set(answerRows(visitors, s.agent).map((m) => m.message_id));
     const destination = identity(visitors, s.agent);
     const summary = { ...value, facts: value.facts.filter((f) => ids.has(f.message_id)).slice(0, 12) };
     for (const field of ["email", "phone"] as const) {
@@ -395,9 +368,6 @@ export class Store {
     delete summary.replied_at;
     if (s.chat.summary?.replied_at !== undefined) summary.replied_at = s.chat.summary.replied_at;
     s.chat.summary = summary;
-    s.covered = s.turn;
-    this.kv.delete(dueKey(job.id));
-    if (s.chat.status === "ended") this.kv.delete(`turn/${job.id}`);
     this.append(s, "summary", { summary });
     this.post({ kind: "summary", chat: job.id });
     return true;
@@ -496,8 +466,6 @@ export class Store {
       root = detail(c.id);
     if (s.key) this.kv.delete(`key/${s.key}`);
     this.kv.delete(live(c.id));
-    this.kv.delete(`turn/${c.id}`);
-    this.kv.delete(dueKey(c.id));
     if (!keep) this.kv.delete(`outbox/summary/${c.id}`);
     this.kv.delete(position(c));
     let startAfter: string | undefined;
@@ -524,7 +492,6 @@ export class Store {
     if (keep) {
       delete s.key;
       delete s.agent;
-      delete s.covered;
       Object.assign(s, { local: 0, turn: 0, recent: [], answers: [] });
       Object.assign(c, {
         status: "ended",

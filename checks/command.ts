@@ -103,7 +103,6 @@ async function approval() {
     restore: { time: 1 },
     invented: {},
   };
-  await request("/fund");
   assert.deepEqual(await request("/api/health"), { open: false }, "site on is required before first opening");
   await says("site on", /^The chat is open for new visitors\.$/m);
   for (const [call, details] of Object.entries(guarded))
@@ -190,15 +189,8 @@ async function waiting() {
 }
 
 async function manage() {
-  await says(
-    "site off",
-    /closed for new visitors: the Carthas guide cannot answer now\. Your switch is off\.$/m,
-  );
-  await says(
-    "site on",
-    /closed for new visitors: the Carthas guide cannot answer now\. Your switch is on\.$/m,
-  );
-  await request("/enable");
+  await says("site off", /closed for new visitors: you turned it off\. Chats already running go on\./);
+  await says("site on", /^The chat is open for new visitors\.$/m);
   await says("chats", /^There are no chats\.$/m);
   const phone = (await (await pairNamed("Office"))(0))!;
   await phone.next("events");

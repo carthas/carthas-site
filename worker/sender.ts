@@ -1,5 +1,4 @@
 import { bytes, day, encode, fingerprint, type KV } from "./keys.ts";
-import { localDay } from "./budget.ts";
 
 export function prefix(address: string) {
   if (!address.includes(":")) return address;
@@ -45,28 +44,23 @@ export async function identify(ticket: Ticket, secret: string, now: number) {
   );
   const tag = (purpose: string) => fingerprint(`${purpose}/${digest}`);
   const period = Math.floor(now / day);
-  const local = await tag(localDay(now));
   const halfDay = Math.floor((2 * now) / day);
   return {
-    identifiedAt: now,
     sender: await tag(String(period)),
     previous: await tag(String(period - 1)),
-    localSender: localDay(now - day) === localDay(now) ? await fingerprint(local) : local,
     pairing: [await tag(`pair/${halfDay}`), await tag(`pair/${halfDay - 1}`)],
   };
 }
 
-// Salt each row independently. No sender key survives from one accepted start or
-// unusable answer to another, and each row expires exactly one day after its own.
+// Independently salted start records expire one day after each accepted start.
 export async function traffic(
   kv: KV,
   now: number,
   tags: { sender: string; previous: string },
   operation: string,
-  what: "start" | "unusable" = "start",
 ) {
   const times: number[] = [];
-  const rows = [...kv.list<{ value: { at: number; hash: string }; until: number }>({ prefix: `${what}/` })];
+  const rows = [...kv.list<{ value: { at: number; hash: string }; until: number }>({ prefix: "start/" })];
   const hash = (key: string, at: number) =>
     fingerprint(`${key}/${Math.floor(at / day) === Math.floor(now / day) ? tags.sender : tags.previous}`);
   await Promise.all(
@@ -74,6 +68,6 @@ export async function traffic(
       if (until > now && (await hash(key, value.at)) === value.hash) times.push(value.at);
     }),
   );
-  const key = `${what}/${operation}`;
+  const key = `start/${operation}`;
   return { times, key, hash: await hash(key, now) };
 }

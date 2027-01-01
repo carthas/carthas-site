@@ -208,7 +208,7 @@ async function act(w: World, op: string): Promise<World> {
     case "begin": {
       store.operation = id;
       const sender = { key: `start/${id}`, times: [], hash: id };
-      assert.equal(store.say(`visitor-${id}`, sender, { ...visitor, id }, "ready").kind, "done");
+      assert.equal(store.say(`visitor-${id}`, sender, { ...visitor, id }).kind, "done");
       commit(store, new Inventory(next.outside));
       const s = new Store(next.kv, 0, `end ${id}`),
         { turn, chat } = s.state(id)!;

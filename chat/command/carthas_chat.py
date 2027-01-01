@@ -38,7 +38,7 @@ carthas-chat copies                 say when home storage last fetched its copy
 carthas-chat copies allow <key>     let the key of home storage in"""
 CAUSES = {
     "turned-off": "you turned it off",
-    "limit": "a limit on chats or spending is reached",
+    "limit": "a limit on chats is reached",
     "trouble": "the Carthas guide cannot answer now",
 }
 WRITERS = {"visitor": "Visitor", "ai-agent": "Carthas guide", "answerer": "You"}
@@ -308,7 +308,7 @@ def describe(chat):
         if name in summary:
             print(indented(f"{name.capitalize()}: {line(summary[name])}"))
     for fact in summary["facts"]:
-        print(indented(f"{fact['label'].capitalize()}: {line(fact['value'])}"))
+        print(indented(f"  {line(fact['value'])}"))
     if summary["unknown"]:
         print(f"Still open: {', '.join(summary['unknown'])}")
     print(f"Written: {moment(summary['written_at'])}")

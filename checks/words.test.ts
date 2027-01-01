@@ -40,15 +40,12 @@ test("AC-app-01: every example and shared label, including repeated and missing 
   assert.throws(() => words("case-study.ownership"), /Unknown/);
 });
 
-test("Privacy launch checks: distinguish both companies’ message retention from billing records", () => {
-  const notice = words("privacy.statement.agent");
-  assert.match(notice, /current answers to OpenCode/);
-  assert.match(notice, /leave out the name and reply questions/);
-  assert.match(notice, /include your recent messages to them/);
-  assert.match(notice, /anywhere in the world/);
-  assert.match(notice, /OpenCode says it does not store your messages/);
-  assert.match(notice, /the company keeps no messages and does not use them to train the model\./);
-  assert.match(notice, /OpenCode may keep records of use and billing\./);
+test("UC-15: Privacy and deletion describe the emailed answer list that survives chat deletion", () => {
+  assert.match(words("privacy.statement.chat"), /answers by topic/);
+  assert.match(words("privacy.statement.chat"), /email/);
+  assert.match(words("privacy.statement.summary"), /answer list/);
+  for (const key of ["contact.clear-chat.stays", "contact.clear-question"] as const)
+    assert.match(words(key), /answer list/);
 });
 
 test("AC-app-01: zero and many take the other form, only one takes the singular", () => {

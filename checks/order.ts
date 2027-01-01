@@ -22,7 +22,7 @@ async function replyRecovery() {
         const send = async (text: string, stop = false) => {
           const s = new Store(kv, ++n * minute, n === 1 ? "chat" : `say-${n}`);
           const counts = { key: `start/${n}`, hash: "sender", times: [] };
-          assert.equal(s.say("guest", counts, { ...visitor, id: `v${n}`, text }, "ready").kind, "done");
+          assert.equal(s.say("guest", counts, { ...visitor, id: `v${n}`, text }).kind, "done");
           const settle = async (store: Store) => {
             if (!stop || interrupt === "committed") return commit(store, inv);
             if (interrupt === "after-outside" && store.pending) inv.apply(store.pending);
@@ -40,7 +40,7 @@ async function replyRecovery() {
         for (const text of ["Other", "Forms", "skip", "skip", "Sam", summary.email!]) await send(text);
         const job = await send("yes");
         const s = new Store(kv, n * minute, "summary");
-        assert.ok(s.summary(job, summary));
+        assert.equal(s.state("chat")!.chat.summary?.email, summary.email);
         assert.ok(s.state("chat")!.chat.summary?.reply_by);
         const old = kv.copy();
         if (!["skip", "new@example.org"].includes(replacement)) await send(replacement, true);
@@ -73,7 +73,7 @@ async function replyRecovery() {
         assert.equal(identity(restored.lines("chat"), agent).email, undefined);
         assert.equal(chat.messages_kept, erase ? "deleted" : "at-service");
         const mail = compose({ kind: "summary", chat: chat.id }, chat)!;
-        assert.ok(mail.text.includes(summary.need) && !mail.text.includes(summary.email!));
+        assert.ok(mail.text.includes("Need: Forms") && !mail.text.includes(summary.email!));
         if (!erase && replacement.includes("@")) {
           inv.rotate({ history: "restore-again", time: 0, at: n * minute });
           await restart(recent, outside, n * minute);
@@ -179,7 +179,7 @@ async function step(w: World, op: string) {
           s.operation = "chat";
         }
         if (!duplicate(op)) expected.push("message");
-        s.say("visitor", { times: [], key: "start/chat", hash: "sender" }, { ...visitor, id: op }, "ready");
+        s.say("visitor", { times: [], key: "start/chat", hash: "sender" }, { ...visitor, id: op });
       }
       break;
     }

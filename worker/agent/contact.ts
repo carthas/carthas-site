@@ -24,7 +24,7 @@ export function contact(value: string): { email?: string; phone?: string } | und
 
 // A slash can be part of a number or separate two numbers too long to pass
 // together. Keep the reply question's date, hours and price-range exclusions.
-export function hasPhone(text: string) {
+function hasPhone(text: string) {
   const normalized = text.normalize("NFKC").replace(/\p{Dash}/gu, "-");
   for (const [run] of normalized.matchAll(/\+?\(?\d[\d .()\/-]*\d/g)) {
     if (contact(run)?.phone) return true;
@@ -37,22 +37,22 @@ export function hasContact(text: string) {
   return text.includes("@") || hasPhone(text);
 }
 
-// Match requests about the visitor, not reports like “customers don't call back”.
+// A report about someone else's work ("Drivers forget the address") must
+// not cancel the visitor's reply. Only an explicit request starts a sentence.
 export function withdraws(text: string) {
   const value = text.trim().toLowerCase().replace(/[’']/g, "").replace(/\s+/g, " ");
-  return (
-    /^(?:please[ ,]+)?(?:no reply(?: needed)?|withdraw|(?:dont|do not|never) (?:reply|call|text|email|mail|phone|contact))(?: please)?[.!]?$/u.test(
-      value,
-    ) ||
-    /(?:^|[.!?,;:] |\bplease[ ,]+)(?:dont|do not|stop|never) (?:(?:reply(?:ing)? to|(?:call|text|email|mail|phone|contact)(?:ing)?|phoning) (?:me|us)|send(?:ing)? me (?:an? )?(?:email|message|reply))\b/.test(
-      value,
-    ) ||
-    /\bi (?:dont|do not) want (?:a |any )?(?:reply|response|contact)\b/.test(value) ||
-    /\b(?:delete|forget|remove|withdraw|(?:dont|do not) use) (?:my|the|that|this) (?:e-?mail|address|phone|number|contact|details)\b/.test(
-      value,
-    ) ||
-    /\b(?:that|this|the) (?:e-?mail|address|phone|number) (?:is not|isnt) mine\b|\b(?:that|this|it)(?:s not| is not| isnt) my (?:email|address|number)\b/.test(
-      value,
-    )
-  );
+  return value.split(/[.!?]+\s*/).some((sentence) => {
+    const request = sentence.replace(/^please[ ,]+/, "");
+    return (
+      /^no reply(?: needed)?(?:[ ,]+(?:please|thanks))?$/.test(request) ||
+      /^(?:dont|do not|stop|never) (?:reply(?:ing)? to|(?:call|text|email|mail|phone|contact)(?:ing)?|phoning|send(?:ing)?) (?:me|us)\b/.test(
+        request,
+      ) ||
+      /^i (?:dont|do not) want (?:a |any )?(?:reply|response|contact)\b/.test(request) ||
+      /^(?:delete|forget|remove|withdraw|(?:dont|do not) use) my (?:e-?mail|address|phone|number|contact|details)\b/.test(
+        request,
+      ) ||
+      /^(?:that|this|the) (?:e-?mail|address|phone|number) (?:is not|isnt) mine$/.test(request)
+    );
+  });
 }

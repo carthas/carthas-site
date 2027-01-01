@@ -12,8 +12,6 @@ import type { Frame } from "../chat/generated/message_format.ts";
 import { decode } from "../chat/generated/message_format.ts";
 import { site } from "../worker/pairing.ts";
 import { random, encode, fingerprint, bytes } from "../worker/keys.ts";
-import { catalog } from "../worker/agent/provider.ts";
-import { catalogBody } from "./provider.ts";
 import { hello } from "./store-fixture.ts";
 
 // Use the WebSocket client already pinned by Wrangler: Node's global client
@@ -37,8 +35,7 @@ const script = buildSync({
   external: ["cloudflare:workers"],
 }).outputFiles[0].text;
 const binding = (className: string) => ({ className, useSQLite: true });
-export type Provider = (request: Request) => Promise<Response>;
-const options = (provider: Provider, bindings: Record<string, string>) => ({
+const options = (bindings: Record<string, string>, outbound: () => Promise<Response>) => ({
   host: "127.0.0.1",
   port: 0,
   logRequests: false,
@@ -49,9 +46,8 @@ const options = (provider: Provider, bindings: Record<string, string>) => ({
       script,
       modules: true,
       compatibilityDate: JSON.parse(readFileSync("worker/chat.jsonc", "utf8")).compatibility_date,
-      bindings: { SENDER_SECRET: random(), AGENT_KEY: random(), ...bindings },
-      // Nothing here can reach a real provider: every outgoing request ends in this function.
-      outboundService: provider,
+      bindings: { SENDER_SECRET: random(), ...bindings },
+      outboundService: outbound,
       durableObjects: {
         CHAT: binding("TestChat"),
         OUTSIDE: binding("TestOutside"),
@@ -244,16 +240,20 @@ export async function between(seen: (call: Call, status: number) => "answer" | "
   };
 }
 
-export async function run(
-  scenarios: (() => Promise<void>)[],
-  bindings: Record<string, string> = {},
-  provider: Provider = async (req) =>
-    req.url === catalog ? Response.json(catalogBody()) : new Response(null, { status: 503 }),
-) {
+export async function run(scenarios: (() => Promise<void>)[], bindings: Record<string, string> = {}) {
   for (const scenario of scenarios) {
-    mf = new Miniflare(convertV4MiniflareOptions(options(provider, bindings)));
+    let requests = 0;
+    mf = new Miniflare(
+      convertV4MiniflareOptions(
+        options(bindings, async () => {
+          requests++;
+          return new Response(null, { status: 503 });
+        }),
+      ),
+    );
     try {
       await scenario();
+      assert.equal(requests, 0, "Chat must not make any external requests");
     } finally {
       for (const client of clients) client.terminate();
       clients.clear();

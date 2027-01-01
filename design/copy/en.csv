@@ -21,7 +21,7 @@ work.screen.description,store,"Software that Carthas has built, and software tha
 case-study.screen.title,title,{title} - Carthas,,60,{title},Keep reading when the signal drops - Carthas,"The project's own title, so it holds at most 50 characters"
 case-study.screen.description,store,{description},,160,{description},"How we built a reading app that works without signal: downloads arrive whole, updates never lose the old copy, and mistakes can be undone.",Search results and link previews; 70 to 160 characters
 project-preview.screen.title,title,{title} - Carthas,,60,{title},Answer a website visitor from your phone - Carthas,"The project's own title, so it holds at most 50 characters"
-project-preview.screen.description,store,{description},,160,{description},"An app in planning: get a notice when a chat begins on carthas.com, read a summary of what the visitor needs, and join from a phone.",Search results and link previews; 70 to 160 characters
+project-preview.screen.description,store,{description},,160,{description},"An app in planning: get a notice when a chat begins on carthas.com, read the visitor’s answers by topic, and join from a phone.",Search results and link previews; 70 to 160 characters
 services.screen.title,title,Services - Carthas,,60,,Services - Carthas,"Browser tab and search results: the page's name, then Carthas"
 services.screen.description,store,"Enter each fact once, and stop chasing answers. What Carthas builds for a team, how a project runs, and when it is not a fit.",,160,,"Enter each fact once, and stop chasing answers. What Carthas builds for a team, how a project runs, and when it is not a fit.",Search results and link previews; 70 to 160 characters
 about.screen.title,title,About - Carthas,,60,,About - Carthas,"Browser tab and search results: the page's name, then Carthas"
@@ -124,8 +124,8 @@ about.linkedin,label,LinkedIn,,12,,LinkedIn,Same tab. Address in copy/profile.to
 about.get-started,button,Get started,,16,,Get started,Leads to Contact
 contact.title,title,Get started,,28,,Get started,
 contact.lead,body,Tell us what slows your team down.,,60,,Tell us what slows your team down.,
-contact.agent-note,body,The questions are fixed. AI writes a private summary for us. We keep this chat until you or we delete it. Type “no reply” to stop replies.,,160,,The questions are fixed. AI writes a private summary for us. We keep this chat until you or we delete it. Type “no reply” to stop replies.,"Seen before the message box, also while connecting, and read as its description"
-contact.agent-note.later,body,The questions are fixed. AI writes a private summary. A person can join. We keep the chat until you or we delete it. Type “no reply” to stop replies.,,160,,The questions are fixed. AI writes a private summary. A person can join. We keep the chat until you or we delete it. Type “no reply” to stop replies.,"Later, not at launch: replaces contact.agent-note once a person can join from the Carthas app"
+contact.agent-note,body,The questions are fixed. We get your answers by email. We keep the chat until you or we delete it. Type “no reply” to stop replies.,,160,,The questions are fixed. We get your answers by email. We keep the chat until you or we delete it. Type “no reply” to stop replies.,
+contact.agent-note.later,body,The questions are fixed. A person can join. We get your answers by email. We keep the chat until you or we delete it. Type “no reply” to stop replies.,,160,,The questions are fixed. A person can join. We get your answers by email. We keep the chat until you or we delete it. Type “no reply” to stop replies.,
 contact.messages,screen-reader,Messages,,none: spoken only,,Messages,Names the frame that holds the messages
 contact.messages.you,screen-reader,You,,none: spoken only,,You,"Who wrote it, before each of the visitor's own messages. On screen their place and color say it"
 contact.messages.agent,label,Carthas guide,,20,,Carthas guide,"Who wrote it, before each answer; also seen"
@@ -151,8 +151,8 @@ contact.messages.q17,body,What else would you like to pass along?,,160,,What els
 contact.messages.q18,body,"What name should we use, if any?",,160,,"What name should we use, if any?",Fixed intake. Question numbers follow the approved list.
 contact.messages.q19,body,"If you want a reply, what email address or phone number should we use?",,160,,"If you want a reply, what email address or phone number should we use?",Fixed intake. Question numbers follow the approved list.
 contact.messages.q20,body,Is this right?,,160,,Is this right?,Fixed intake. Question numbers follow the approved list.
-contact.messages.change,body,"Type “yes” to confirm, or “change” and the answer number to edit it.",,160,,"Type “yes” to confirm, or “change” and the answer number to edit it.",Fixed intake. No model response goes to the visitor.
-contact.messages.recap,body,Your answers:,,160,,Your answers:,Fixed intake. No model response goes to the visitor.
+contact.messages.change,body,"Type “yes” to confirm, or “change” and the answer number to edit it.",,160,,"Type “yes” to confirm, or “change” and the answer number to edit it.",Fixed intake.
+contact.messages.recap,body,Your answers:,,160,,Your answers:,Fixed intake.
 contact.messages.topic1,label,Topic,,24,,Topic,Short recap heading for question 1.
 contact.messages.topic2,label,Goal,,24,,Goal,Short recap heading for question 2.
 contact.messages.topic3,label,Today,,24,,Today,Short recap heading for question 3.
@@ -173,16 +173,16 @@ contact.messages.topic17,label,More,,24,,More,Short recap heading for question 1
 contact.messages.topic18,label,Name,,24,,Name,Short recap heading for question 18.
 contact.messages.topic19,label,Reply,,24,,Reply,Short recap heading for question 19.
 contact.messages.withdrawn,body,We will not use your reply details.,,60,,We will not use your reply details.,Confirm a withdrawal even while a person is here.
-contact.messages.skipped,body,Skipped,,160,,Skipped,Fixed intake. No model response goes to the visitor.
-contact.messages.shortened,body,Long answers end in an ellipsis. You can read them in full above.,,160,,Long answers end in an ellipsis. You can read them in full above.,Fixed intake. No model response goes to the visitor.
-contact.messages.ask-person,body,We’ve noted your request for a person.,,160,,We’ve noted your request for a person.,Fixed intake. No model response goes to the visitor.
-contact.messages.reply-only,body,"Write just one email address or phone number, or type “skip”.",,160,,"Write just one email address or phone number, or type “skip”.",Fixed intake. No model response goes to the visitor.
-contact.messages.name-only,body,Please use a short name or type “skip”.,,160,,Please use a short name or type “skip”.,Fixed intake. No model response goes to the visitor.
-contact.messages.price,body,"Only a person at Carthas can give a price, date or promise.",,160,,"Only a person at Carthas can give a price, date or promise.",Fixed intake. No model response goes to the visitor.
-contact.messages.hiring,body,You can read about the person behind Carthas on About and see examples on Work.,,160,,You can read about the person behind Carthas on About and see examples on Work.,Fixed intake. No model response goes to the visitor.
-contact.messages.confirmed,body,"We use only the reply details you confirmed. To edit them, type “change” and the number next to “Reply”.",,140,,"We use only the reply details you confirmed. To edit them, type “change” and the number next to “Reply”.",A new message after confirmation does not change the reply destination.
-contact.messages.thanks,body,Thank you. We’ll read a summary of this and reply within two business days.,,140,,Thank you. We’ll read a summary of this and reply within two business days.,Fixed words after the visitor confirms the recap and has given an email address or a phone number
-contact.messages.thanks-no-address,body,Thank you. We’ll read a summary of this.,,140,,Thank you. We’ll read a summary of this.,"Fixed words after the visitor confirms the recap without a way to reach them. It promises no reply, because none could arrive"
+contact.messages.skipped,body,Skipped,,160,,Skipped,Fixed intake.
+contact.messages.shortened,body,Long answers end in an ellipsis. You can read them in full above.,,160,,Long answers end in an ellipsis. You can read them in full above.,Fixed intake.
+contact.messages.ask-person,body,We’ve noted your request for a person.,,160,,We’ve noted your request for a person.,Fixed intake.
+contact.messages.reply-only,body,"Write just one email address or phone number, or type “skip”.",,160,,"Write just one email address or phone number, or type “skip”.",Fixed intake.
+contact.messages.name-only,body,Please use a short name or type “skip”.,,160,,Please use a short name or type “skip”.,Fixed intake.
+contact.messages.price,body,"Only a person at Carthas can give a price, date or promise.",,160,,"Only a person at Carthas can give a price, date or promise.",Fixed intake.
+contact.messages.hiring,body,You can read about the person behind Carthas on About and see examples on Work.,,160,,You can read about the person behind Carthas on About and see examples on Work.,Fixed intake.
+contact.messages.confirmed,body,"Your answers are confirmed. To change one, type “change” and its number.",,140,,"Your answers are confirmed. To change one, type “change” and its number.",
+contact.messages.thanks,body,Thank you. We’ll read your answers and reply within two business days.,,140,,Thank you. We’ll read your answers and reply within two business days.,
+contact.messages.thanks-no-address,body,Thank you. We’ll read your answers.,,140,,Thank you. We’ll read your answers.,
 contact.joined.joined,body,{person} has joined.,,90,{person},Alex Example has joined.,"Later, not at launch: a line between the messages, also spoken"
 contact.joined.left,body,{person} has left.,,90,{person},Alex Example has left.,"Later, not at launch: a line between the messages, also spoken"
 contact.joined.tab-title,title,{person} has joined - Carthas,,60,{person},Alex Example has joined - Carthas,"Later, not at launch: the tab's title until the visitor looks at the page"
@@ -195,8 +195,8 @@ contact.chat-length.over,error,{count} character too many.,one,40,{count},1 char
 contact.chat-length.over,error,{count} characters too many.,other,40,{count},"12,000 characters too many.","Seen under the box past 4,000 characters. The words stay in the box, and Send waits"
 contact.chat-send,button,Send,,12,,Send,Puts the message in the chat
 contact.clear-chat,button,Delete this chat,,24,,Delete this chat,Seen once the visitor has sent a message. The question takes its place
-contact.clear-chat.stays,label,This deletes your messages. A summary we already have stays.,,80,,This deletes your messages. A summary we already have stays.,"Seen beside Delete this chat, and read as that button's description. It gives way to the question, which says the same"
-contact.clear-question,confirm,Delete this chat? We’ll keep any summary we already have.,,80,,Delete this chat? We’ll keep any summary we already have.,In the place of the button and its line. Read out with the group when the focus lands on Keep
+contact.clear-chat.stays,label,This deletes your messages. We keep any answer list we already have.,,80,,This deletes your messages. We keep any answer list we already have.,"Seen beside Delete this chat, and read as that button's description. It gives way to the question, which says the same"
+contact.clear-question,confirm,Delete this chat? We’ll keep any answer list we already have.,,80,,Delete this chat? We’ll keep any answer list we already have.,In the place of the button and its line. Read out with the group when the focus lands on Keep
 contact.clear-confirm,button,Delete,,12,,Delete,
 contact.clear-keep,button,Keep,,12,,Keep,Has the focus when the question opens. Escape does the same
 contact.app-link,label,The Carthas app,,28,,The Carthas app,Left out until that app has a case study
@@ -237,15 +237,14 @@ privacy.statement.counting,body,"Outside the EU, the UK and Switzerland, a Cloud
 privacy.statement.signals,body,Global Privacy Control and Do Not Track signals from your browser do not change what is measured.,,700,,Global Privacy Control and Do Not Track signals from your browser do not change what is measured.,
 privacy.statement.host,body,"Cloudflare, which hosts the site, also counts requests and may log network errors.",,700,,"Cloudflare, which hosts the site, also counts requests and may log network errors.",
 privacy.statement.form-heading,title,When you use the form,,40,,When you use the form,A second-level heading
-privacy.statement.form,body,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. We do not send form messages to an AI service. If you tell us how to reach you, we use it only to reply.",,700,,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. We do not send form messages to an AI service. If you tell us how to reach you, we use it only to reply.",
+privacy.statement.form,body,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. If you tell us how to reach you, we use it only to reply.",,700,,"Cloudflare passes messages from this form to our inbox. The form keeps no copy. If you tell us how to reach you, we use it only to reply.",
 privacy.statement.chat-heading,title,When you use the chat,,40,,When you use the chat,"A second-level heading. This part and all below it go live with the chat, not before"
-privacy.statement.chat,body,"The site asks fixed questions in English. You can correct your answers before you confirm them. AI writes a private summary for us when you confirm, close the page or stop writing for ten minutes. We get a notice when a chat starts and the summary by email, never a copy of all the messages.",,700,,"The site asks fixed questions in English. You can correct your answers before you confirm them. AI writes a private summary for us when you confirm, close the page or stop writing for ten minutes. We get a notice when a chat starts and the summary by email, never a copy of all the messages.",
-privacy.statement.agent,body,"We send your current answers to OpenCode, a service of Anomaly Innovations. We leave out the name and reply questions. If a person joins, we include your recent messages to them. OpenCode passes these messages to a company that runs the AI model, DeepSeek V4.1 Flash. That company may process your messages anywhere in the world. OpenCode says it does not store your messages. It also says the company keeps no messages and does not use them to train the model. OpenCode may keep records of use and billing.",,700,,"We send your current answers to OpenCode, a service of Anomaly Innovations. We leave out the name and reply questions. If a person joins, we include your recent messages to them. OpenCode passes these messages to a company that runs the AI model, DeepSeek V4.1 Flash. That company may process your messages anywhere in the world. OpenCode says it does not store your messages. It also says the company keeps no messages and does not use them to train the model. OpenCode may keep records of use and billing.","The Go retention agreement was confirmed only through January 31, 2027. Confirm renewal before publishing. Check the privacy terms at opening and on every change. Global processing is allowed. The company’s name comes from OpenCode’s terms."
+privacy.statement.chat,body,"The site asks fixed questions in English. You can skip a question or correct an answer before you confirm. We get an email when the chat starts. When you confirm, close the page or stop writing for ten minutes, we get your current answers by topic, in your own words, by email. That includes any personal details you put in an answer.",,700,,"The site asks fixed questions in English. You can skip a question or correct an answer before you confirm. We get an email when the chat starts. When you confirm, close the page or stop writing for ten minutes, we get your current answers by topic, in your own words, by email. That includes any personal details you put in an answer.",
 privacy.statement.keeping,body,Cloudflare runs and stores the chat. We also copy it to our own computer each night. We keep the chat until you or we delete it.,,700,,Cloudflare runs and stores the chat. We also copy it to our own computer each night. We keep the chat until you or we delete it.,
 privacy.statement.deleting,body,"When you delete the chat, your messages leave the live chat before an empty one opens. We remove them from our own copy the next time it connects, normally overnight. Cloudflare can recover data from the past 30 days. So we keep the numbers and times of deleted chats for 60 days, and a recovery cannot bring your messages back.",,700,,"When you delete the chat, your messages leave the live chat before an empty one opens. We remove them from our own copy the next time it connects, normally overnight. Cloudflare can recover data from the past 30 days. So we keep the numbers and times of deleted chats for 60 days, and a recovery cannot bring your messages back.",
-privacy.statement.summary,body,"A summary we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",,700,,"A summary we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",
+privacy.statement.summary,body,"An answer list we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",,700,,"An answer list we already have, including one in our inbox, stays. Write to us if you want us to delete it too.",
 privacy.statement.browser,body,"Your browser keeps a key that opens your chat again. Without it, you start a new chat. To limit abuse, we keep a scrambled version of your internet address for one day.",,700,,"Your browser keeps a key that opens your chat again. Without it, you start a new chat. To limit abuse, we keep a scrambled version of your internet address for one day.",
-privacy.statement.careful,body,Only the reply question sets the email address or phone number we use to reach you. Please do not write passwords or payment details in the chat.,,700,,Only the reply question sets the email address or phone number we use to reach you. Please do not write passwords or payment details in the chat.,
+privacy.statement.careful,body,Only the reply question sets the email address or phone number we use to reach you. Type “no reply” to stop replies. This does not erase earlier messages or email. Please do not write passwords or payment details in the chat.,,700,,Only the reply question sets the email address or phone number we use to reach you. Type “no reply” to stop replies. This does not erase earlier messages or email. Please do not write passwords or payment details in the chat.,
 privacy.statement.phone-app,body,"The person behind Carthas also keeps chats and summaries on their phone. The phone removes deleted messages when it next connects. Apple or Google delivers the notices to the phone. The first words of a chat in a notice are encrypted, so only that phone can read them. The delivery service sees when a notice goes out and its fixed text.",,700,,"The person behind Carthas also keeps chats and summaries on their phone. The phone removes deleted messages when it next connects. Apple or Google delivers the notices to the phone. The first words of a chat in a notice are encrypted, so only that phone can read them. The delivery service sees when a notice goes out and its fixed text.","Later, not at launch: when the Carthas app works. Then the words on mails in privacy.statement.chat change too"
 not-found.title,title,This page does not exist,,40,,This page does not exist,
 not-found.home-link,label,Home,,12,,Home,
@@ -263,32 +262,15 @@ app-privacy.title,title,{app} privacy policy,,50,{app},LessWrong Reader privacy 
 app-support.title,title,{app} support,,50,{app},LessWrong Reader support,
 mail.chat-began.subject,notification,A chat began,,60,,A chat began,"Once for each chat, at the first message. Never a word of the visitor"
 mail.chat-began.body,notification,A chat began on {time}.,,100,{time},"A chat began on Wednesday, September 30, 11:05 AM.","Time format: Tuesday, December 29, 2:05 PM, Pacific time"
-mail.summary.subject,notification,Chat summary: {chat},,60,{chat},Chat summary: c-4821,Never a visitor's words in the subject
-mail.summary.who,notification,"{name}, {kind}",,160,{name} {kind},"Dana Example, business owner",The kind comes from the four rows below
-mail.summary.who-none,notification,"No name given, {kind}",,100,{kind},"No name given, business owner",In place of the line above
-mail.summary.kind.owner,notification,business owner,,20,,business owner,
-mail.summary.kind.hiring,notification,hiring,,20,,hiring,
-mail.summary.kind.app-user,notification,app user,,20,,app user,
-mail.summary.kind.other,notification,other,,20,,other,
-mail.summary.need,notification,Needs: {need},,220,{need},Needs: Stop typing every order twice.,
-mail.summary.fact,notification,{label}: {fact},,320,{label} {fact},"Today: Paper order forms, typed in at night.","One line for each known fact, in the order of the summary"
-mail.summary.label.today,notification,Today,,12,,Today,
-mail.summary.label.people,notification,People,,12,,People,
-mail.summary.label.devices,notification,Devices,,12,,Devices,
-mail.summary.label.timeline,notification,Timeline,,12,,Timeline,
-mail.summary.label.budget,notification,Budget,,12,,Budget,
-mail.summary.label.question,notification,Question,,12,,Question,
-mail.summary.label.role,notification,Role,,12,,Role,
-mail.summary.label.app,notification,App,,12,,App,
-mail.summary.label.problem,notification,Problem,,12,,Problem,
-mail.summary.label.contact,notification,Contact,,12,,Contact,Only among what is still unknown
-mail.summary.label.other,notification,Other,,12,,Other,
-mail.summary.unknown,notification,Still unknown: {list}.,,200,{list},"Still unknown: budget, timeline.",Left out when nothing is open
-mail.summary.reach,notification,Reach them: {address},,320,{address},"Reach them: dana@example.com, 555-0100",Only an address or number that the visitor wrote
-mail.summary.reach-none,notification,They left no email address or phone number.,,100,,They left no email address or phone number.,In place of the line above
+mail.summary.subject,notification,Chat answers: {chat},,60,{chat},Chat answers: c-4821,Never a visitor's words in the subject
+mail.summary.who,notification,Name: {name},,160,{name},Name: Dana Example,From the name question only
+mail.summary.who-none,notification,No name given.,,100,,No name given.,
+mail.summary.empty,notification,No answers yet.,,60,,No answers yet.,When every topic was skipped
+mail.summary.fact,notification,{label}: {fact},,12020,{label} {fact},"Today: Paper order forms, typed in at night.",One line per topic. Allow for indented line breaks.
+mail.summary.reach,notification,Reach them: {address},,320,{address},"Reach them: dana@example.com, 555-0100",Only the answer to the reply question
+mail.summary.reach-none,notification,No reply requested.,,100,,No reply requested.,
 mail.summary.reply-by,notification,Reply by: {day},,60,{day},"Reply by: Wednesday, September 30","The end of the second business day, Pacific time. Left out when there is no way to reply"
 mail.summary.read,notification,To read the chat: carthas-chat chats show {chat},,100,{chat},To read the chat: carthas-chat chats show c-4821,
-mail.summary.missing,notification,Chat {chat} ended without a summary. Read it with carthas-chat chats show {chat}.,,160,{chat},Chat c-4821 ended without a summary. Read it with carthas-chat chats show c-4821.,In place of all lines above
 mail.form.subject,notification,A message from Contact,,60,,A message from Contact,A reply goes to the visitor
 mail.form.body,notification,"From: {name} <{email}>
 
@@ -296,10 +278,7 @@ mail.form.body,notification,"From: {name} <{email}>
 
 We type every order three times.",
 mail.offline.subject,notification,The chat is offline,,60,,The chat is offline,"Once for each automatic change, never for each failed request"
-mail.offline.count,notification,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,,160,,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,Only the owner learns a cause; the page never names one
-mail.offline.spending,notification,The chat reached its spending limit. It opens again on {day}. The form still works.,,160,{day},"The chat reached its spending limit. It opens again on Wednesday, September 30. The form still works.",As above
-mail.offline.trouble,notification,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,,160,,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,As above. No promise of when it returns
-mail.offline.stopped,notification,The chat stopped its AI work. It stays offline until someone checks the AI account. The form still works.,,160,,The chat stopped its AI work. It stays offline until someone checks the AI account. The form still works.,"When the AI service refuses the account, a receipt or a price does not match, or no reset date is known. No promise of when it returns"
+mail.offline.count,notification,The chat reached its daily limit for new chats. The form still works.,,160,,The chat reached its daily limit for new chats. The form still works.,
 mail.back.subject,notification,The chat is open again,,60,,The chat is open again,
 mail.back.body,notification,Visitors can start a chat again.,,100,,Visitors can start a chat again.,
 mail.no-copy.subject,notification,No chat copy for 20 days,,60,,No chat copy for 20 days,

@@ -1,6 +1,6 @@
-import type { Message, Summary } from "../../chat/generated/message_format.ts";
+import type { Fact, Message, Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
-import { contact, hasContact, hasPhone, withdraws } from "./contact.ts";
+import { contact, hasContact, withdraws } from "./contact.ts";
 
 export type Line = Pick<Message, "by" | "id" | "text" | "n">;
 type Kind = Summary["kind"];
@@ -21,8 +21,7 @@ export type Memory = {
   person?: boolean;
   resume?: Step;
   confirmed?: boolean;
-  joined?: string[];
-  lastJoined?: { id: string; generation: number };
+  lastJoined?: string;
 };
 export type Answer = { text: string; state: Memory };
 export const opening = words("contact.messages.greeting");
@@ -36,15 +35,14 @@ function path(text: string): Kind {
   if (/^help with work\b/i.test(text)) return "owner";
   if (/\b(?:hiring|recruit(?:er|ing)?|job offer|open position|role|contract work)\b/i.test(text))
     return "hiring";
-  if (/\bbar[ -]?code readers?\b/i.test(text)) return "owner";
   if (
-    /\b(?:carthas app|reader|(?:installed|downloaded) (?:the )?app|app (?:crash\w*|fails?|won[’']t|doesn[’']t))\b/i.test(
+    /\b(?:carthas app|lesswrong reader|(?:installed|downloaded) (?:the )?app|app (?:crash\w*|fails?|won[’']t|doesn[’']t))\b/i.test(
       text,
     )
   )
     return "app-user";
   if (
-    /\b(?:work|team|workflow|business|orders?|software|paperwork|warehouse|plumbers?|custom app)\b/i.test(
+    /\b(?:work|team|workflow|business|orders?|software|paperwork|warehouse|plumbers?|custom app|readers?)\b/i.test(
       text,
     )
   )
@@ -60,20 +58,36 @@ function selection(lines: Line[], state?: Memory) {
   }));
 }
 
-// A model sees the answer in its original question context, not the recap, an old
-// answer, a control word, an owner message or the optional identity fields.
-export function sources(lines: Line[], state?: Memory) {
-  const current = new Map(
-    selection(lines, state)
-      .filter((a) => a.number < 18 && a.line)
-      .map((a) => [a.line!.id, a.number]),
-  );
-  return lines.flatMap((line) => {
-    if (line.by !== "visitor") return [];
-    const step = current.get(line.id);
-    if (state && !step && !state.joined?.includes(line.id)) return [];
-    if (hasPhone(line.text)) return [];
-    return [{ ...line, question: step ? question(step) : undefined }];
+// The phone protocol has a short, fixed set of labels. Keep the exact question
+// topic alongside the visitor's words even when two questions share a label.
+const labels: Partial<Record<Step, Fact["label"]>> = {
+  3: "today",
+  4: "problem",
+  5: "people",
+  6: "devices",
+  7: "timeline",
+  8: "budget",
+  9: "role",
+  10: "question",
+  11: "timeline",
+  12: "app",
+  13: "devices",
+  14: "problem",
+};
+
+export function answerRows(lines: Line[], state?: Memory): Fact[] {
+  return selection(lines, state).flatMap(({ number, line }) => {
+    if (number >= 18 || !line) return [];
+    const topic = words(`contact.messages.topic${number}`);
+    // Indent continuation lines so a visitor cannot add an apparent reply field.
+    const fact = line.text.trim().replace(/\r\n|[\r\n\u2028\u2029]/gu, "\n  ");
+    return [
+      {
+        label: labels[number] ?? "other",
+        value: words("mail.summary.fact", { label: topic, fact }),
+        message_id: line.id,
+      },
+    ];
   });
 }
 
@@ -114,9 +128,7 @@ const closing = (state: Memory) =>
 export function unchanged(state: Memory | undefined, text: string) {
   const message = text.trim();
   if (!state?.confirmed || person.test(message) || change.test(message) || withdraws(message)) return;
-  return /^(?:yes|thanks|thank you)[.!]?$/i.test(message)
-    ? closing(state)
-    : words("contact.messages.confirmed");
+  return words("contact.messages.confirmed");
 }
 
 // Confirmation takes a whole message: an email or “yes, but …” cannot also be agreement.
@@ -131,7 +143,7 @@ export function answer(lines: Line[], prior?: Memory): Answer {
     const next = state.step === 20 ? recap(lines, state) : question(state.step);
     return { state, text: note ? `${note}\n${next}` : next };
   };
-  if (state.lastJoined?.id === latest.id) return prompt();
+  if (!text || state.lastJoined === latest.id) return prompt();
   const same = unchanged(state, text);
   if (same) return { state, text: same };
   delete state.confirmed;

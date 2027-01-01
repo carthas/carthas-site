@@ -6,12 +6,11 @@ import {
   type HelloPhoneFrame,
   type Event,
   type VisitorEvent,
-  type Summary,
 } from "../chat/generated/message_format.ts";
 import { readCopy, type CopyRequest } from "./copy.ts";
-import type { MailBindings } from "./owner.ts";
+import { ownerMail, type MailBindings, type OwnerMail } from "./owner.ts";
 import { computer } from "./computer.ts";
-import { alarmTime, current, day, expire, expiring, fingerprint, minute, random } from "./keys.ts";
+import { alarmTime, current, day, expire, fingerprint, minute, random } from "./keys.ts";
 import { consistent, type Deletion } from "./inventory.ts";
 import { identify, issueTicket, traffic, type Ticket } from "./sender.ts";
 import { Outside } from "./outside.ts";
@@ -26,23 +25,9 @@ import {
   type PairRequest,
 } from "./pairing.ts";
 import { leave, recover } from "./recovery.ts";
-import {
-  active,
-  denied,
-  done,
-  dueKey,
-  eligible,
-  Store,
-  type Availability,
-  type Due,
-  type Job,
-  type Posted,
-  type RecordState,
-} from "./rules.ts";
-import { answer } from "./agent/guide.ts";
-import { probe, probeBudget, summarize } from "./agent/intake.ts";
-import { approved } from "./agent/provider.ts";
-import { compose, type Closed, type OwnerMail } from "./mail.ts";
+import { active, denied, done, eligible, Store, type Posted, type RecordState } from "./rules.ts";
+import { answer, answerRows } from "./agent/guide.ts";
+import { compose } from "./mail.ts";
 import { page, type SearchState } from "./search.ts";
 export { Outside };
 
@@ -52,23 +37,7 @@ export interface Env extends MailBindings {
   SENDER_SECRET?: string;
   // The public half from the owner's Mac. Not a secret, and not kept in the repository.
   OWNER_KEY?: string;
-  AGENT_KEY?: string;
-  OWNER_MAIL?: OwnerMail;
 }
-// Three failed summary requests close the chat until a synthetic summary works.
-// Unusable results count once for each sender, under unusable/, so that one
-// visitor cannot close it for everyone. Here are those of a silent service.
-type Health = { failures: number; down?: { probe: number } };
-type Tags = NonNullable<Awaited<ReturnType<typeof identify>>>;
-const payer = (chat: string, tags?: Tags) => {
-  if (!tags) return;
-  const { sender, localSender, identifiedAt } = tags;
-  return { chat, subject: { sender, localSender, identifiedAt } };
-};
-const probeEvery = 5 * minute;
-const summaryHour = 60 * minute;
-const summaryTries = 3;
-const summaryLimit = 20_000;
 
 type Guest = { kind: "guest"; ticket: Ticket; until: number };
 type Visitor = { kind: "visitor"; ticket?: Ticket; key: string; replay?: number };
@@ -86,7 +55,7 @@ function close(ws: WebSocket) {
   if (ws.readyState === WebSocket.OPEN) ws.close(1000);
 }
 
-function diagnose(operation: "store" | "search" | "agent" | "mail") {
+function diagnose(operation: "store" | "search" | "mail") {
   console.error(JSON.stringify({ operation, id: random(), at: Date.now() }));
 }
 
@@ -157,20 +126,14 @@ export class Chat extends DurableObject<Env> {
   }
   private store() {
     const store = new Store(this.kv, Date.now(), random());
-    store.mailing = !!this.env.OWNER_MAIL;
+    store.mailing = !!this.inbox;
     return store;
   }
-  // Only the scheduled private summary must outlast this instance.
-  protected readonly summing = new Set<string>();
-  protected readonly busy = new Set<"probe" | "mail">();
-  private get health() {
-    return this.kv.get<Health>("health") ?? { failures: 0 };
-  }
-  private available(funds: Availability): Availability {
-    return !this.env.AGENT_KEY || this.health.down ? "trouble" : funds;
-  }
+  private sending = false;
+  private readonly inbox?: OwnerMail;
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
+    this.inbox = ownerMail(env);
     ctx.blockConcurrencyWhile(async () => {
       const previous = this.kv.get<{ history: string }>("head");
       const recovered = await recover(ctx.storage, this.outside, Date.now());
@@ -195,17 +158,11 @@ export class Chat extends DurableObject<Env> {
   protected async schedule() {
     const now = Date.now();
     let alarm = expire(this.kv, now) ?? Infinity;
-    // Work on its way needs an alarm too, because only an alarm wakes a
-    // restarted object. Past its time it rings once a minute: each ring
-    // writes storage and asks the ledger, and the free plan limits requests.
-    const wake = (at: number, started: boolean) =>
-      (alarm = Math.min(alarm, started && at <= now ? now + minute : at));
-    for (const [key, { at }] of this.kv.list<Due>({ prefix: "due/" }))
-      wake(at, this.summing.has(key.slice(4)));
-    const { down } = this.health;
-    if (down && this.env.AGENT_KEY) wake(down.probe, this.busy.has("probe"));
-    if (this.env.OWNER_MAIL) {
-      if (this.unsent) wake(this.kv.get<number>("mail-retry") ?? now, this.busy.has("mail"));
+    if (this.inbox) {
+      if (this.unsent) {
+        const due = this.kv.get<number>("mail-retry") ?? now;
+        alarm = Math.min(alarm, this.sending && due <= now ? now + minute : due);
+      }
       alarm = Math.min(alarm, this.kv.get<number>("admission-check") ?? Infinity);
     }
     for (const [, at] of this.kv.list<number>({ prefix: "live/" })) alarm = Math.min(alarm, at);
@@ -221,7 +178,7 @@ export class Chat extends DurableObject<Env> {
     const scheduled = await this.ctx.storage.getAlarm();
     if (alarm < Infinity && (scheduled === null || scheduled > alarm)) await this.ctx.storage.setAlarm(alarm);
   }
-  private async transact<T>(store: Store, change: () => T): Promise<T> {
+  protected async transact<T>(store: Store, change: () => T): Promise<T> {
     const result = this.ctx.storage.transactionSync(change);
     const pending = store.pending;
     if (pending) {
@@ -272,203 +229,46 @@ export class Chat extends DurableObject<Env> {
       if (a.kind === "visitor" && to(a.key)) send(ws, frame);
     }
   }
-  private locked<T>(change: (store: Store) => Promise<T>) {
-    return this.ctx.blockConcurrencyWhile(() => change(this.store()));
-  }
-  private background(operation: "agent" | "mail", work: Promise<unknown>) {
-    this.ctx.waitUntil(work.catch(() => diagnose(operation)));
-  }
-
-  // Called inside the chat barrier. A fixed turn has no provider wait, so two quick
-  // messages cannot both answer the same question. Only summary work runs outside.
+  // Serialize fixed turns so two quick messages cannot answer the same question.
   protected async begin(id: string) {
     const store = this.store();
     const state = store.state(id);
     const job = state && eligible(state, store.head.history, store.now);
-    if (!this.env.AGENT_KEY || !state || !job) return;
-    const who = payer(id, await this.tags(id));
-    if (!who || this.health.down || !(await this.outside.provide({ chat: id, ...who.subject }))) {
-      this.tell(offline(), (key) => key === state.key);
-      return;
-    }
+    if (!state || !job) return;
     const message = random();
     const turn = answer(store.lines(id), state.agent);
     this.tell({ kind: "writing", id: message }, (key) => key === state.key);
     await this.transact(store, () => store.answer(job, message, turn.text, turn.state));
   }
-  private async tags(id: string) {
-    const ticket = current<Ticket>(this.kv, `turn/${id}`, Date.now());
-    return ticket && (await identify(ticket, this.env.SENDER_SECRET!, Date.now()));
-  }
-  private catalogCurrent() {
-    const at = this.kv.get<number>("catalog");
-    return at !== undefined && Date.now() - at < day;
-  }
-  private async confirmCatalog() {
-    if (this.catalogCurrent()) return true;
-    const same = await approved(2000);
-    if (same) this.kv.put("catalog", Date.now());
-    else if (same === false) await this.outside.stop("discrepancy");
-    else await this.locked(() => this.pause());
-    return same === true;
-  }
-  private healthy() {
-    if (this.health.down) return;
-    this.reopen();
-  }
-  private reopen() {
-    this.kv.delete("health");
-    for (const [key] of [...this.kv.list({ prefix: "unusable/" })]) this.kv.delete(key);
-  }
-  private async failed(tags?: Tags) {
-    const { failures, down } = this.health;
-    if (down) return;
-    const now = Date.now();
-    if (tags) {
-      const { times, key, hash } = await traffic(this.kv, now, tags, random(), "unusable");
-      if (!times.length) expiring(this.kv, key, { at: now, hash }, now + day);
-    }
-    const silent = failures + Number(!tags);
-    if (silent + [...this.kv.list({ prefix: "unusable/" })].length < 3)
-      this.kv.put<Health>("health", { failures: silent });
-    else await this.pause();
-  }
-  private async pause() {
-    if (this.health.down) return;
-    this.kv.put<Health>("health", { failures: 3, down: { probe: Date.now() + probeEvery } });
-    const store = this.store();
-    this.tell(offline(), (key) => store.byKey(key)?.chat.answered_by !== "answerer");
-    await this.publishStatus();
-    await this.schedule();
-  }
-  private async recoverHealth() {
-    try {
-      if (!(await this.confirmCatalog())) return;
-      const id = probeBudget(Date.now());
-      const outcome = await probe(this.outside, this.env.AGENT_KEY!, id, () => this.catalogCurrent());
-      if (outcome.kind !== "done") return;
-      await this.outside.endProbe(id);
-      await this.locked(async () => {
-        this.reopen();
-        await this.publishStatus();
-      });
-    } finally {
-      this.busy.delete("probe");
-      await this.locked(() => this.schedule());
-    }
-  }
-  private async summary(id: string) {
-    try {
-      const approved = await this.confirmCatalog();
-      const tags = await this.tags(id);
-      const who = payer(id, tags);
-      const store = this.store();
-      const state = store.state(id);
-      const due = this.kv.get<Due>(dueKey(id));
-      if (!state?.key || !due) return;
-      const job = {
-        id,
-        history: store.head.history,
-        generation: state.chat.generation,
-        turn: state.turn,
-      };
-      const current = () => {
-        const now = this.store();
-        const s = now.state(id);
-        return (
-          !!s?.key &&
-          s.turn === job.turn &&
-          s.chat.generation === job.generation &&
-          now.head.history === job.history
-        );
-      };
-      // A restart during the last try leaves its row here with no try left.
-      const over = due.tries >= summaryTries || store.now - due.since >= summaryHour;
-      const postponed = !!this.health.down && !over;
-      const tries = postponed || over ? due.tries : due.tries + 1;
-      // Written before the request, so a restart cannot win another try.
-      this.kv.put<Due>(dueKey(id), { ...due, tries, at: store.now + (tries < 2 ? minute : 10 * minute) });
-      if (postponed) return;
-      const outcome =
-        approved && who && this.env.AGENT_KEY && !over
-          ? await summarize(
-              this.outside,
-              this.env.AGENT_KEY,
-              who,
-              store.lines(id),
-              state.agent,
-              state.chat.summary,
-              summaryLimit,
-              () => !this.health.down && this.catalogCurrent() && current(),
-            )
-          : ({ kind: "unfunded" } as const);
-      if (outcome.kind === "check") await this.locked(() => this.pause());
-      if (outcome.kind === "done") await this.locked(async () => this.healthy());
-      if (outcome.kind === "failed")
-        await this.locked(() => this.failed(outcome.delivered ? tags : undefined));
-      if (
-        outcome.kind === "stale" ||
-        (((outcome.kind === "failed" && outcome.retry !== false) || outcome.kind === "check") &&
-          tries < summaryTries)
-      )
-        return;
-      await this.locked(async (after) => {
-        if (outcome.kind === "done") {
-          await this.transact(after, () => after.summary(job, outcome.value));
-          return;
-        }
-        if (await this.transact(after, () => after.missing(job))) await this.outside.release(id);
-      });
-    } finally {
-      this.summing.delete(id);
-      await this.locked(() => this.schedule());
-    }
-  }
   private async deliver() {
     try {
       // A restart during sending tries again at this time.
-      this.kv.put("mail-retry", Date.now() + probeEvery);
+      this.kv.put("mail-retry", Date.now() + 5 * minute);
       for (const [key, row] of [...this.kv.list<Posted>({ prefix: "outbox/" })]) {
-        const mail = compose(
-          row,
-          "chat" in row ? this.kv.get<RecordState>(`chat/${row.chat}`)?.chat : undefined,
-        );
-        if (mail) await this.env.OWNER_MAIL!.send(mail);
+        if (this.kv.get<Posted>(key)?.stamp !== row.stamp) continue;
+        const store = this.store();
+        const state = "chat" in row ? store.state(row.chat) : undefined;
+        const full = state?.agent ? answerRows(store.lines(state.chat.id), state.agent) : [];
+        const mail = compose(row, state?.chat, full);
+        if (mail) await this.inbox!.send(mail);
         // A newer row that took this place during sending stays for the next round.
         if (this.kv.get<Posted>(key)?.stamp === row.stamp) this.kv.delete(key);
       }
       this.kv.delete("mail-retry");
     } finally {
-      this.busy.delete("mail");
-      await this.locked(async () => {
-        // A row posted while a mail was on its way is due at once.
-        await this.schedule();
-      });
+      this.sending = false;
+      await this.ctx.blockConcurrencyWhile(() => this.schedule());
     }
   }
-  // Start whatever is due. Each kind of work guards itself against a second start.
   private work() {
-    const now = Date.now();
-    for (const [key, row] of this.kv.list<Due>({ prefix: "due/" })) {
-      const id = key.slice(4);
-      if (row.at > now || this.summing.has(id)) continue;
-      this.summing.add(id);
-      this.background("agent", this.summary(id));
-    }
-    const { down } = this.health;
-    if (down && down.probe <= now && this.env.AGENT_KEY && !this.busy.has("probe")) {
-      this.busy.add("probe");
-      this.kv.put<Health>("health", { failures: 3, down: { probe: now + probeEvery } });
-      this.background("agent", this.recoverHealth());
-    }
     if (
-      this.env.OWNER_MAIL &&
-      !this.busy.has("mail") &&
-      (this.kv.get<number>("mail-retry") ?? 0) <= now &&
+      this.inbox &&
+      !this.sending &&
+      (this.kv.get<number>("mail-retry") ?? 0) <= Date.now() &&
       this.unsent
     ) {
-      this.busy.add("mail");
-      this.background("mail", this.deliver());
+      this.sending = true;
+      this.ctx.waitUntil(this.deliver().catch(() => diagnose("mail")));
     }
   }
   async alarm() {
@@ -529,17 +329,16 @@ export class Chat extends DurableObject<Env> {
     });
   }
   private async siteStatus() {
-    return this.store().site(this.available(await this.outside.status(true)));
+    return this.store().site();
   }
   private async publishStatus(newPeer?: WebSocket) {
     const peers = this.sockets.filter((ws) => {
       const a = attachment(ws);
       return ws.readyState === WebSocket.OPEN && a.kind === "paired" && this.kv.get(`phone/${a.phone}`);
     });
-    if (!peers.length && !this.env.OWNER_MAIL) return;
-    const { availability, edge, reopens } = await this.outside.admission();
+    if (!peers.length && !this.inbox) return;
     const store = this.store();
-    const status = store.site(this.available(availability));
+    const status = store.site();
     const encoded = JSON.stringify(status);
     if (this.kv.get("site-status") !== encoded) {
       this.kv.put("site-status", encoded);
@@ -547,46 +346,23 @@ export class Chat extends DurableObject<Env> {
     } else if (newPeer) send(newPeer, status);
     const starts = store.starts();
     const full = starts.length >= 60;
-    this.report(
-      store,
-      // A stop waits for the owner, also when it came during an outage.
-      availability === "trouble" || !this.env.AGENT_KEY
-        ? "stopped"
-        : this.health.down
-          ? "trouble"
-          : availability === "limit"
-            ? reopens === undefined
-              ? "stopped"
-              : "spending"
-            : full
-              ? "count"
-              : undefined,
-      reopens,
-    );
-    const next = Math.min(edge, full ? starts[0] + day : Infinity);
+    const next = full ? starts[0] + day : Infinity;
     if (next !== this.kv.get("admission-check")) this.kv.put("admission-check", next);
-  }
-  // One mail for each change. The caller sets the alarm that sends it. A chat that never opened has nothing to report.
-  private report(store: Store, cause: Closed | undefined, until?: number) {
-    const before = this.kv.get<Closed | "open">("reported");
-    const now = cause ?? "open";
-    if (!store.mailing || now === before || (!before && cause)) return;
-    this.kv.put("reported", now);
-    if (!before) return;
-    store.post(cause ? { kind: "offline", cause, until } : { kind: "back" });
+    // A chat that never opened has no prior availability to announce.
+    const before = this.kv.get<boolean>("reported-full");
+    if (!store.mailing || before === full || (before === undefined && full)) return;
+    this.kv.put("reported-full", full);
+    if (before === undefined) return;
+    if (full) store.post({ kind: "offline" });
+    else if (status.open) store.post({ kind: "back" });
+    else this.kv.delete("outbox/offline/site");
   }
   private async admission(store: Store, state: RecordState | undefined, ticket?: Ticket) {
     const tags = ticket && (await identify(ticket, this.env.SENDER_SECRET!, store.now));
     if (!tags) return;
     const start = !active(state, store.now);
-    const availability = await this.outside.status(start, {
-      chat: state?.chat.id,
-      identifiedAt: tags.identifiedAt,
-      sender: tags.sender,
-      localSender: tags.localSender,
-    });
     const counts = start ? await traffic(this.kv, store.now, tags, store.operation) : undefined;
-    return { counts, availability: this.available(availability) };
+    return { counts };
   }
   private async lookup(store: Store, key: string) {
     const answer = await this.outside.lookup(key).catch(() => {
@@ -636,7 +412,7 @@ export class Chat extends DurableObject<Env> {
       return;
     }
     const check = await this.admission(store, state, a.ticket);
-    if (!check || !store.accepts(state, check.counts, check.availability)) return send(ws, offline());
+    if (!check || !store.accepts(state, check.counts)) return send(ws, offline());
     const history = await fingerprint(`${store.head.history}/${key}`),
       last = state?.local ?? 0;
     send(ws, {
@@ -708,12 +484,7 @@ export class Chat extends DurableObject<Env> {
         if (f.kind !== "say") return close(ws);
         const check = await this.admission(store, state, a.ticket);
         if (!check) return send(ws, offline());
-        const result = await this.transact(store, () => {
-          const answer = store.say(a.key, check.counts, f, check.availability);
-          if (store.visible.length && a.ticket && store.byKey(a.key)?.chat.status === "live")
-            expiring(this.kv, `turn/${store.byKey(a.key)!.chat.id}`, a.ticket, a.ticket.expires);
-          return answer;
-        });
+        const result = await this.transact(store, () => store.say(a.key, check.counts, f));
         if (result.kind === "refused") return send(ws, result.why === "too-many" ? result : offline());
         if (!store.visible.length && a.replay === undefined) {
           const [echo] = store.replay(result.n! - 1, store.byKey(a.key)!.chat.id);
@@ -764,12 +535,7 @@ export class Chat extends DurableObject<Env> {
           if (f.kind === "leave" && store.emitted.length) {
             const state = store.state(f.conversation)!;
             if (!eligible(state, store.head.history, store.now)) return;
-            const check = await this.admission(
-              store,
-              state,
-              current<Ticket>(this.kv, `turn/${f.conversation}`, store.now),
-            );
-            if (!check || !store.accepts(state, check.counts, check.availability)) {
+            if (!store.accepts(state, undefined)) {
               for (const peer of this.sockets) {
                 const tab = attachment(peer);
                 if (tab.kind === "visitor" && tab.key === state.key) send(peer, offline());
@@ -847,19 +613,6 @@ export class Chat extends DurableObject<Env> {
   }
   // Private binding operations. computer.ts admits the owner before it invokes
   // any of them. Test controls have no route.
-  async admissionChanged() {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      await this.publishStatus();
-      this.work();
-      await this.schedule();
-    });
-  }
-  async commitSummary(job: Job, summary: Summary) {
-    return this.locked((s) => this.transact(s, () => s.summary(job, summary)));
-  }
-  async commitAnswer(job: Job, id: string, text: string) {
-    return this.locked((s) => this.transact(s, () => s.answer(job, id, text)));
-  }
   async issueLink() {
     return this.ctx.blockConcurrencyWhile(async () => {
       const link = await issue(this.kv, Date.now());

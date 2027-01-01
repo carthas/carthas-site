@@ -13,9 +13,6 @@
     "store.test.ts",
     "harness.ts",
     "agent-live.ts",
-    "agent-order.ts",
-    "agent.test.ts",
-    "agent-paid.ts",
-    "agent-paid.test.ts"
+    "agent.test.ts"
   ]
 }

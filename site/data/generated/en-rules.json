@@ -210,16 +210,11 @@
     "mail.chat-began.body": 100,
     "mail.summary.subject": 60,
     "mail.summary.who": 160,
-    "mail.summary.who-none": 100,
-    "mail.summary.need": 220,
-    "mail.summary.fact": 320,
-    "mail.summary.unknown": 200,
+    "mail.summary.fact": 12020,
     "mail.summary.reach": 320,
     "mail.summary.reply-by": 60,
     "mail.summary.read": 100,
-    "mail.summary.missing": 160,
     "mail.form.body": 4400,
-    "mail.offline.spending": 160,
     "mail.no-copy.body": 120
   }
 }

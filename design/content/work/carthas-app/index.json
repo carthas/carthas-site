@@ -4,12 +4,12 @@
   "order": 3,
   "status": "in-planning",
   "title": "Answer a website visitor from your phone",
-  "description": "An app in planning: get a notice when a chat begins on carthas.com, read a summary of what the visitor needs, and join from a phone.",
+  "description": "An app in planning: get a notice when a chat begins on carthas.com, read the visitor’s answers by topic, and join from a phone.",
   "problem": "A visitor is writing now, and we read about it later.",
-  "problem_text": "Someone starts a chat on carthas.com, and the site asks fixed questions. We read an AI summary later, by email. Nobody here can join while the visitor is still writing.",
+  "problem_text": "Someone starts a chat on carthas.com, and the site asks fixed questions. We get the answers by email. Nobody here can join while the visitor is still writing.",
   "planned": [
     "Get a notice on the phone when a chat begins.",
-    "Read a short summary of what the visitor needs.",
+    "Read the visitor’s answers by topic.",
     "Join the chat, so the visitor talks with a person."
   ],
   "planned_close": "This is our own project, for our own website. It does not work yet."
