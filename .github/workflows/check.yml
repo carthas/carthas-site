@@ -11,7 +11,8 @@ jobs:
     name: Site gate
     if: github.event.repository.visibility == 'public' && !github.event.repository.fork
     runs-on: macos-26
-    timeout-minutes: 20
+    # Far above the suite's run time: a slow runner must not cancel a healthy change or release.
+    timeout-minutes: 45
     env:
       WRANGLER_SEND_METRICS: 'false'
     steps:
