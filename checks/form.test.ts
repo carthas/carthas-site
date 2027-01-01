@@ -62,7 +62,7 @@ class Clock {
   }
 }
 
-type Outcome = "accepts" | "refuses" | "accepts late" | "refuses late";
+type Outcome = "accepts" | "refuses" | "accepts late" | "refuses late" | "accepts at the last moment";
 /** The form's service in one running copy, and what its mail service does with the next mail. */
 function service(clock: Clock) {
   const post = new Post(() => clock.now);
@@ -75,8 +75,9 @@ function service(clock: Clock) {
           inbox.push(letter);
           resolve();
         };
-        // Later than the form waits, and before the runtime would end the work.
+        // Later than the form waits. The runtime ends the work 30 seconds after the answer at 5 seconds.
         if (outcome.endsWith("late")) clock.after(6 * second, settle);
+        else if (outcome.endsWith("moment")) clock.after(35 * second, settle);
         else settle();
       }),
   });
@@ -104,7 +105,7 @@ function service(clock: Clock) {
 
 test("AC-UC-05-h-01: one id with the same words reaches the inbox at most once, in every order", async () => {
   const clock = new Clock();
-  const outcomes = ["accepts", "refuses", "accepts late", "refuses late"] as const;
+  const outcomes = ["accepts", "refuses", "accepts late", "refuses late", "accepts at the last moment"] as const;
   const steps = [...outcomes, second, 7 * second, 31 * second];
   let orders: (typeof steps)[] = [[]];
   let tried = 0;
@@ -126,11 +127,23 @@ test("AC-UC-05-h-01: one id with the same words reaches the inbox at most once, 
       );
       if (told.includes(204)) assert.equal(inbox.length, 1, `no mail: ${order.join(" > ")}`);
       // A page that hears nothing good has to have a reason: nothing arrived, or it arrived too late.
-      else assert.ok(!inbox.length || order.includes("accepts late"), order.join(" > "));
+      else assert.ok(!inbox.length || order.some((step) => /late|moment/.test(`${step}`)), order.join(" > "));
       tried++;
     }
   }
-  assert.equal(tried, 7 + 7 ** 2 + 7 ** 3 + 7 ** 4);
+  assert.equal(tried, 8 + 8 ** 2 + 8 ** 3 + 8 ** 4);
+});
+
+test("AC-UC-05-d-02: a slow mail service gets the failure page with every word within 5.5 seconds", async () => {
+  const clock = new Clock();
+  const { inbox, send } = service(clock);
+  const answer = await clock.start(() => send(good, "refuses late"));
+  await clock.pass(5.5 * second);
+  assert.equal(answer.value?.status, 503);
+  const page = await answer.value.text();
+  for (const word of [words("contact-failed.reason.sending"), ...Object.values(good)])
+    assert.ok(page.includes(word), word);
+  assert.equal(inbox.length, 0);
 });
 
 test("AC-app-132: one more than each limit is refused, until the first of them leaves its window", async () => {
@@ -203,6 +216,33 @@ test("AC-app-132: 5 forms from one sender in an hour and 50 in a day, and only a
   }
   console.log(JSON.stringify(seen));
   assert.ok(Math.min(...Object.values(seen)) > 100, "each limit has to be met often");
+});
+
+test("UC-05.a and b: the longest allowed fields pass, one character more does not, and mail gets an ASCII address", async () => {
+  const clock = new Clock();
+  const cases: [change: Partial<Typed>, problem?: string, reply?: string][] = [
+    [{ name: "n".repeat(120) }],
+    [{ name: "n".repeat(121) }, "name"],
+    [{ email: `${"e".repeat(242)}@example.com` }, undefined, `${"e".repeat(242)}@example.com`],
+    [{ email: `${"e".repeat(243)}@example.com` }, "email"],
+    [{ email: "sam@bücher.example" }, undefined, "sam@xn--bcher-kva.example"],
+    [{ email: "sam@bücher.example/x" }, "email"],
+    [{ message: "m".repeat(4000) }],
+    [{ message: "m".repeat(4001) }, "message-long"],
+  ];
+  for (const [change, problem, reply = good.email] of cases) {
+    const typed = { ...good, ...change };
+    const why = JSON.stringify(change).slice(0, 60);
+    assert.deepEqual(problems(typed), problem ? [problem] : [], why);
+    const { inbox, send } = service(clock);
+    const { value } = await clock.start(() => send(typed, "accepts"));
+    assert.equal(value!.status, problem ? 422 : 303, why);
+    assert.deepEqual(
+      inbox.map((mail) => mail.reply),
+      problem ? [] : [reply],
+      why,
+    );
+  }
 });
 
 test("UC-05.a and b: the page and the service say the same about every field, and the mail has the words", async () => {

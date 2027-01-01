@@ -7,8 +7,9 @@ const second = minute / 60;
 /** After this long the mail service has not accepted a mail, whatever it does later. */
 export const patience = 5 * second;
 const pause = second / 4;
-// The runtime ends leftover work of an answered request after 30 seconds, without a word to this one.
-const abandoned = 30 * second;
+// The runtime ends leftover work 30 seconds after the answer, without a word to this one. Until then the mail
+// can still go, so its record has to outlast it: the answer's own wait, those 30 seconds and one to spare.
+const abandoned = patience + 31 * second;
 
 const rest = (time: number) => new Promise<void>((resolve) => setTimeout(resolve, time));
 
