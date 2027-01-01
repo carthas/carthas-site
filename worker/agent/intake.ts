@@ -3,7 +3,15 @@ import type { Attempt, Subject } from "../budget.ts";
 import type { Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
 import { draft, mayLeave, parse, reachable, replyBy, sourced, type Mark } from "./gate.ts";
-import { answerRequest, askContact, recapDue, summaryTurns, type Line, type Marks } from "./prompt.ts";
+import {
+  afterRecap,
+  answerRequest,
+  askContact,
+  recapDue,
+  summaryTurns,
+  type Line,
+  type Marks,
+} from "./prompt.ts";
 import { ask, fixed, inputBound, type Billed, type Refusal, type Reply } from "./provider.ts";
 
 // The visitor's page waits 20 seconds from Send. One second is left for the
@@ -112,10 +120,12 @@ export async function answer(
   current: () => boolean,
 ): Promise<Outcome<Answer>> {
   const since = lines.filter((item) => item.by === "ai-agent" && item.n > (memory.confirmed ?? 0));
-  let due = since.length === recapAt - 1 || (since.length >= recapAt && since.at(-1)?.n !== memory.recap);
+  let note =
+    since.length < recapAt - 1 ? undefined : since.at(-1)?.n === memory.recap ? afterRecap : recapDue;
   let delivered = false;
   for (const most of [firstTry, patience]) {
-    const notes = due ? (reachable(lines) ? [recapDue] : [recapDue, askContact]) : [];
+    const notes = note ? [note] : [];
+    if (note === recapDue && !reachable(lines)) notes.push(askContact);
     const bound = await inputBound(lines, notes, "answer", memory.billed);
     if (bound === undefined) return { kind: "unfunded" };
     const messages = answerRequest(lines, notes, memory.marks);
@@ -134,7 +144,7 @@ export async function answer(
     if (reply.kind === "text") {
       const value = decide(reply.text, lines, memory);
       if (value === "missing-recap") {
-        due = true;
+        note = recapDue;
         continue;
       }
       const billed = { print: fixed.print, through: lines.at(-1)!.n, tokens: reply.input };

@@ -91,6 +91,7 @@ const mailLike = /(?<![^\s<>()[\],;:"'])[^\s<>()[\],;:"']+@[^\s<>()[\],;:"']+/gu
 const hidden =
   /\b(?:hxxps?|mailto:|tel:)|[[(](?:at|dot|\.)[\])]|\bdot (?:com|org|net|io)\b|\bdot \w+ slash\b/;
 const phoneLike = /\+?\(?\d[\d\s().-]{5,}\d/g;
+const phoneDigits = (phone: string) => phone.replace(/\D/g, "");
 
 const target = (link: string) =>
   link
@@ -126,7 +127,7 @@ function phones(text: string) {
     .replace(pair, (all, from: string, to: string) => (range(from, to) ? ";" : all));
   return [...rest.matchAll(phoneLike)]
     .filter(({ 0: found, index }) => {
-      const digits = found.replace(/\D/g, "").length;
+      const digits = phoneDigits(found).length;
       if (digits < 7 || digits > 15 || /^\d{1,3}(?:[ .]\d{3})+$/.test(found)) return false;
       // Digits in one piece are as often an amount, a date or an order number.
       if (!/^\d+$/.test(found) || digits > 9 || callWord.test(rest.slice(0, index))) return true;
@@ -147,11 +148,10 @@ export function mayLeave(text: string, recap: Line[] = []) {
   // The broad detector also catches URLs with user information. Only a
   // plain mailbox copied from this chat is eligible for the recap exception.
   const allowed = new Set(addresses);
-  const spoken = new Set(mails(text));
   for (const line of visitor)
     for (const mail of mails(line.text))
-      if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u.test(mail) && spoken.has(mail)) allowed.add(flat(mail));
-  const numbers = new Set(visitor.flatMap((line) => phones(line.text)));
+      if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/u.test(mail)) allowed.add(mail.toLowerCase());
+  const numbers = new Set(visitor.flatMap((line) => phones(line.text).map(phoneDigits)));
   return !(
     Array.from(text).length > longest ||
     prices.some((rule) => rule.test(seen)) ||
@@ -159,7 +159,7 @@ export function mayLeave(text: string, recap: Line[] = []) {
     hidden.test(seen) ||
     (seen.match(mailLike) ?? []).some((found) => !allowed.has(found.replace(/[.,;:!?]+$/, ""))) ||
     (withoutMail.match(linkLike) ?? []).some((found) => !siteLinks.has(target(found))) ||
-    phones(seen).some((phone) => !numbers.has(phone)) ||
+    phones(seen).some((phone) => !numbers.has(phoneDigits(phone))) ||
     // The private summary, or anything else in its shape.
     /^\s*[[{]|```|"(?:facts|need|unknown)"\s*:|<\/?think>/.test(seen) ||
     /(?:^|[.\n]\s*)(?:kind|need|facts|unknown)\s*:/.test(seen) ||
@@ -352,7 +352,12 @@ export function sourced(text: string, lines: Line[]) {
   const said = flat(source);
   const grounded = grounding(source);
   const given = new Set(lengths(said, /\ban? (?=(?:day|week|month|year)\b)/g));
-  return sentences(flat(text).replace(linkLike, " ").replace(mailLike, " ")).every((part) => {
+  // mayLeave checked each phone as a whole. Its punctuation must not turn
+  // one number into several invented counts. Dates and ranges still count.
+  const seen = flat(text);
+  const checked = new Set(phones(seen));
+  const prose = seen.replace(phoneLike, (value) => (checked.has(value) ? " " : value));
+  return sentences(prose.replace(linkLike, " ").replace(mailLike, " ")).every((part) => {
     const asks = question.test(part);
     return (
       grounded(asks ? part.replace(spans, " ") : part) &&
@@ -372,7 +377,7 @@ const phrase = (text: string) =>
     .replace(/[^\p{L}\d]+/gu, " ")
     .trim()} `;
 
-const inconclusive = /^(?:depends|dunno|not sure|i don t know|maybe|yes|no)$/;
+const inconclusive = /^(?:depends|dunno|not sure|i don t know|maybe)$/;
 function citation(phrases: string[], cited: number, value: string) {
   const original = phrases[cited];
   if (!original) return;

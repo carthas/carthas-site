@@ -328,6 +328,26 @@ test("AC-UC-15-main-02/e: a confirmed recap gets a reply line only with a way to
   assert.equal(early.outcome.kind, "failed");
 });
 
+test("AC-UC-15.3/4: answer twelve accepts agreement with recap eleven or updates a correction", async () => {
+  const id = "workflow-property-inspections";
+  const lines = chat(id, 11);
+  const correction = chat(id).at(-2)!;
+  const revised = chat(id).at(-1)!.text;
+  const known = { recap: 22, marks: { 22: "RECAP" } } as const;
+  for (const agrees of [true, false]) {
+    const last = agrees ? { ...correction, text: "Yes, that's right." } : correction;
+    const result = await once([says(agrees ? "CONFIRMED" : `RECAP\n${revised}`)], [...lines, last], known);
+    assert.equal(result.sent.length, 1);
+    const note = JSON.parse(result.sent[0]).messages.at(-1).content;
+    assert.match(note, /CONFIRMED if/i);
+    assert.match(note, /updated RECAP/i);
+    assert.doesNotMatch(note, /Do not write CONFIRMED/);
+    assert.equal(shown(result), agrees ? words("contact.messages.thanks") : revised);
+    assert.ok(result.outcome.kind === "done");
+    assert.equal(result.outcome.value.over, agrees);
+  }
+});
+
 test("AC-UC-15-e: a request for a person is recorded without a promise", async () => {
   const asked = await once([says("PERSON\nI noted that. How can the person behind Carthas reach you?")]);
   assert.ok(asked.outcome.kind === "done");
@@ -928,24 +948,51 @@ test("AC-app-136: premature confirmation spends the one retry on a recap with th
 });
 
 test("AC-app-110/136: only recaps can repeat private contact, and only from this visitor", async () => {
-  for (const contact of [
-    "devon@example.com",
-    "702-555-0142",
-    "https://evil.example/",
-    "https://visitor@example.com",
-  ]) {
+  for (const [given, contact, same] of [
+    ["devon@example.com", "devon@example.com", true],
+    ["Devon@Example.com", "devon@example.com", true],
+    ["Devon@Example.com", "devon@example.org", false],
+    ["702-555-0142", "702-555-0142", true],
+    ["7025550142", "702-555-0142", true],
+    ["(702) 555-0142", "702-555-0142", true],
+    ["702-555-0142", "7025550142", true],
+    ["(702) 555-0142", "702-555-0143", false],
+    ["https://evil.example/", "https://evil.example/", false],
+    ["https://visitor@example.com", "https://visitor@example.com", false],
+  ] as const) {
     for (const by of ["visitor", "answerer", "ai-agent"] as const) {
       for (const mark of ["ASK", "PERSON", "RECAP"]) {
-        const lines: Line[] = [{ by, n: 1, id: "m1", text: `Contact: ${contact}.` }];
+        const lines: Line[] = [{ by, n: 1, id: "m1", text: `Contact: ${given}.` }];
         const text = `You gave ${contact}. Is that right?`;
-        const allowed = by === "visitor" && mark === "RECAP" && !contact.startsWith("https:");
+        const allowed = by === "visitor" && mark === "RECAP" && same;
         assert.equal(
           shown(await once([says(`${mark}\n${text}`)], lines)),
           allowed ? text : heldBack,
-          `${by} ${mark} ${contact}`,
+          `${by} ${mark} ${given} to ${contact}`,
         );
       }
     }
+  }
+});
+
+test("AC-UC-15-i-01: a yes or no answers a question; uncertainty leaves its topic open", () => {
+  for (const [answer, value] of [
+    ["Yes", "They all carry Android phones."],
+    ["No", "Not everyone carries an Android phone."],
+    ["Depends", undefined],
+    ["Not sure", undefined],
+  ] as const) {
+    const lines: Line[] = [
+      { by: "ai-agent", id: "a1", n: 1, text: "Do they all carry Android phones?" },
+      { by: "visitor", id: "m1", n: 2, text: answer },
+    ];
+    const facts = [{ label: "devices", value: value ?? "They all carry Android phones.", message: 1 }];
+    const result = draft(
+      JSON.stringify({ kind: "owner", need: "Not stated yet.", facts, unknown: [] }),
+      lines,
+    )!;
+    assert.deepEqual(result.facts, value ? [{ label: "devices", value, message_id: "m1" }] : [], answer);
+    assert.deepEqual(result.unknown, value ? [] : ["devices"], answer);
   }
 });
 
