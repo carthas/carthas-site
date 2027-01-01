@@ -44,7 +44,15 @@ systemctl --user list-timers carthas-copy.timer
 
 The timer runs nightly at 3:30 AM Pacific, catches up on boot and retries failed jobs hourly. Check the next run, then the following completion on both machines. The outside object sends one warning after 20 days without a completion, including a missing first copy. A completed fetch starts a fresh interval. A replacement key keeps an earlier pending deadline; if the warning already went out, the new key starts another 20 days. An interrupted acknowledgement can leave the recorded time behind the files. Retry the job; never edit its cursor to mark success.
 
-Read files only with the service idle after a successful run. `chats/` holds one JSON file per chat, with `id`, `messages` and/or `summary`. The job locks the root, finishes any sealed batch in `.ready`, discards unsealed `.draft` files, verifies inventory continuity using `source`, then processes the next batch. If the files no longer match the ids saved in the cursor, the job checks all known ids against the outside list and downloads from the beginning. If a surviving chat is no longer available after a restore, losing its only home file prevents confirmation. Do not move individual files, keep a previous version or restore a deleted chat from a spare copy. Repeated refusal requires checking pairing, storage, and the outside inventory; **do not** clear the source or treat an unavailable service as an empty store.
+Read files only with the service idle after a successful run. `chats/` holds one JSON file per chat, with `id`, `messages` and/or `summary`. The job locks the root, finishes any sealed batch in `.ready`, discards unsealed `.draft` files, verifies inventory continuity using `source`, then processes the next batch. If the files no longer match the ids saved in the cursor, the job checks all known ids against the outside list and downloads from the beginning. Do not move individual files, keep a previous version or restore a deleted chat from a spare copy. Repeated refusal requires checking pairing, storage, and the outside inventory; **do not** clear the source or treat an unavailable service as an empty store.
+
+### A missing file after a restore
+
+If the service can no longer supply a surviving chat and its home file is lost, the job refuses to finish. **No new chats are saved until the loss is resolved.** Verified deletions still take effect.
+
+1. Stop the job as below. Compare `ids` in `cursor` with the `<id>.json` filenames in `chats/`. Do not edit the cursor or clear `source`. If storage can recover the missing current file, recover it in place with its private permissions. Do not use an older copy.
+2. If recovery is impossible and the owner accepts the permanent loss, use `carthas-chat chats delete <id>` on the Mac for that exact missing id. Confirm only if the command identifies a chat dropped by a restore and the owner approves deleting it and its summary. This also prevents a later restore from bringing it back.
+3. Run and check one fetch as above before re-enabling the timer. The job now has either the file or an explicit deletion.
 
 ## Stop or remove
 

@@ -24,6 +24,7 @@ async function command<T>(call: string, args = {}) {
   return request<T>("/api/computer", { call, pass, ...args });
 }
 const visitors = new Map<string, Awaited<ReturnType<typeof tab>>>();
+const summarize = (id: string) => request<boolean>("/summary", { id, value: summary });
 async function operate({
   action,
   id,
@@ -43,6 +44,9 @@ async function operate({
       return true;
     case "status":
       return (await command<{ last?: { at: number; count: number } }>("copies")).last ?? null;
+    case "summarize":
+      return summarize(id);
+    case "unsummarized":
     case "chat": {
       const page = await tab(random());
       await page.next("welcome");
@@ -51,7 +55,7 @@ async function operate({
       const { conversations } = await command<{ conversations: { id: string }[] }>("chats");
       const newest = conversations[0].id;
       visitors.set(newest, page);
-      assert.equal(await request("/summary", { id: newest, value: summary }), true);
+      if (action === "chat") assert.equal(await summarize(newest), true);
       return newest;
     }
     case "visitor": {

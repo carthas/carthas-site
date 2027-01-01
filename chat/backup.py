@@ -226,7 +226,8 @@ class Mirror:
             ids.append(identifier(path.stem))
         return sorted(ids)
 
-    def apply(self, decisions):
+    def apply(self, decisions, previous):
+        removed = set()
         for chat, scope in decisions.items():
             path = self.chats / f"{chat}.json"
             if scope == "keep" or not path.exists():
@@ -236,10 +237,14 @@ class Mirror:
                 write(self.draft / path.name, {"id": chat, "summary": summary})
             else:
                 write(self.draft / f"{chat}.remove", None)
-        # A verified erasure is final even if downloading new words later fails.
-        # Leave the old cursor: repeating an erasure is harmless.
+                removed.add(chat)
+        # Keep the old download position on interruption, but retire the ids
+        # erased here so the next run does not mistake the erasure for disk loss.
         if any(self.draft.iterdir()):
-            self.commit()
+            if previous is not None:
+                previous = {**previous, "ids": sorted(set(previous["ids"]) - removed)}
+            self.commit(previous)
+        return removed
 
     def import_page(self, rows, decisions):
         changed = {}
@@ -381,13 +386,14 @@ class Download:
         previous = load(mirror.cursor) if mirror.cursor.exists() else None
         decisions, after = self.changes(previous, ids)
         self.read("copy-check")
-        mirror.apply(decisions)
+        removed = mirror.apply(decisions, previous)
         for rows in self.pages("copy-events", after, until=self.head["last"]):
             mirror.import_page(rows, decisions)
         # A deletion can land after the last page, even without a new event.
         self.read("copy-check")
         files = set(mirror.ids()) | {path.stem for path in mirror.draft.glob("*.json")}
-        missing = set(ids).union(decisions) - files
+        known = set(ids).union(previous["ids"] if previous is not None else ())
+        missing = known - removed - files
         require(all(decisions.get(chat) == "remove-all" for chat in missing))
         mirror.commit({**self.head, "ids": sorted(files)})
         require(set(mirror.ids()) == files)

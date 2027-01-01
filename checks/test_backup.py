@@ -265,6 +265,39 @@ def test_lost_survivor(home):
     print("Missing file unavailable after restore: no completion or cursor change.")
 
 
+@pytest.mark.parametrize("fault", ["none", "interrupted", "lost"])
+def test_AC_app_116_restored_before_summary(home, fault):
+    """Visitor deletion removes the words even if a restore dropped the only finished summary."""
+    chat = home.act("unsummarized")
+    assert home.fetch() == 1 and "summary" not in home.held()[chat]
+    cursor, last = home.cursor(), home.act("status")
+    assert home.act("snapshot") and home.act("summarize", id=chat)
+    assert home.act("visitor", id=chat) and home.act("restore")
+    assert home.act("dropped", id=chat)
+    new = home.act("chat")
+    if fault == "interrupted":
+
+        def stop_before_import(call, page):
+            if call == "copy-events":
+                raise InterruptedError
+
+        home.observe = stop_before_import
+        with pytest.raises(InterruptedError):
+            home.fetch()
+        home.observe = None
+        assert not home.held() and home.cursor() == {**cursor, "ids": []}
+        assert home.act("status") == last
+    elif fault == "lost":
+        (home.root / "chats" / f"{chat}.json").unlink()
+        with pytest.raises(backup.Incomplete):
+            home.fetch()
+        assert not home.held() and home.cursor() == cursor and home.act("status") == last
+        assert home.act("owner", id=chat)
+    assert home.fetch() == 1 and set(home.held()) == {new}
+    assert home.cursor()["ids"] == [new] and home.act("status")["count"] == 1
+    print(f"Restore before summary ({fault}): erased words absent, next chat saved.")
+
+
 def test_AC_app_104_dropped(home):
     """The outside-only owner deletion from chat-service.md can have no corresponding event."""
     assert home.act("snapshot")
