@@ -1,10 +1,43 @@
 ---
+import profile from "../data/generated/profile.json" with { type: "json" };
+import EmailLink from "../components/EmailLink.astro";
 import PageHeading from "../components/PageHeading.astro";
+import PrimaryLink from "../components/PrimaryLink.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import Steps from "../components/Steps.astro";
+import TextBlock from "../components/TextBlock.astro";
 import Page from "../layouts/Page.astro";
 import { words } from "../words.ts";
+
+const services = ["services.service-first", "services.service-second"] as const;
+const lines = ["services.without-signal", "services.whole-stack"] as const;
+const fit = ["services.fits", "services.does-not-fit", "services.pricing"] as const;
 ---
 <Page screen="services">
   <div class="page-top">
     <PageHeading screen="services">{words("services.title")}</PageHeading>
   </div>
+  <div class="services">
+    {services.map(id => <section class="reading-text">
+      <SectionHeading id={`${id}-heading`} variant="statement">{words(`${id}-heading`)}</SectionHeading>
+      <div data-element={id} class="reading-text">
+        <p>{words(`${id}.problem`)}</p>
+        <p class="text-quiet">{words(`${id}.fix`)}</p>
+        <p class="text-quiet">{words(`${id}.build`)}</p>
+      </div>
+    </section>)}
+    <div class="reading-text">{lines.map(id => <TextBlock id={id} variant="body">{words(id)}</TextBlock>)}</div>
+  </div>
+  <section class="part wide-part">
+    <SectionHeading id="services.how-heading" variant="statement">{words("services.how-heading")}</SectionHeading>
+    <Steps />
+  </section>
+  <section class="part reading-text">
+    <SectionHeading id="services.fit-heading" variant="statement">{words("services.fit-heading")}</SectionHeading>
+    {fit.map(id => <TextBlock id={id} variant="body">{words(id)}</TextBlock>)}
+  </section>
+  <section class="part center close">
+    <PrimaryLink id="services.get-started" />
+    <EmailLink id="services.closing-email" variant="bar" email={profile.email} />
+  </section>
 </Page>

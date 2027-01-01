@@ -1,10 +1,11 @@
 ---
-import PageHeading from "../components/PageHeading.astro";
+import profile from "../data/generated/profile.json" with { type: "json" };
+import About from "../layouts/About.astro";
 import Page from "../layouts/Page.astro";
-import { words } from "../words.ts";
+import { projects } from "../projects.ts";
+
+const studies = projects.filter(entry => entry.screen === "case-study").map(entry => entry.project);
 ---
 <Page screen="about">
-  <div class="page-top">
-    <PageHeading screen="about">{words("about.title")}</PageHeading>
-  </div>
+  <About profile={profile} studies={studies} />
 </Page>

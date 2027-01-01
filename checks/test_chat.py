@@ -17,6 +17,7 @@ from checks.local import ORIGIN, serve
 from checks.runtime import isolated
 from checks.test_contact_parts import tab
 from checks.test_form import DECK, element
+from checks.test_information import check_privacy
 from checks.toolchain import ASTRO
 
 URL = ORIGIN + "/contact/"
@@ -32,14 +33,21 @@ def words(key, **fields):
 
 
 @pytest.fixture(scope="session")
-def launched(tmp_path_factory):
+def launch_build(tmp_path_factory):
     root = tmp_path_factory.mktemp("chat")
     subprocess.run(
         [*ASTRO, "build", "--outDir", root], env={**os.environ, "CARTHAS_CHAT": "enabled"}, check=True
     )
     build.require_inventory(root)
-    html = (root / "contact/index.html").read_bytes()
-    header = (root / "_headers").read_text().split("/contact/\n")[1].split("Policy: ")[1].splitlines()[0]
+    return root
+
+
+@pytest.fixture(scope="session")
+def launched(launch_build):
+    html = (launch_build / "contact/index.html").read_bytes()
+    header = (
+        (launch_build / "_headers").read_text().split("/contact/\n")[1].split("Policy: ")[1].splitlines()[0]
+    )
     return html, header
 
 
@@ -49,6 +57,15 @@ def test_AC_app_36_launch(launched):
     expected = policy.approved_head("contact")
     expected["script"].insert(1, subprocess.check_output(["node", "site/form-script.ts", "chat"]).decode())
     policy.validate(html, header, expected)
+
+
+def test_AC_UC_09_main_01_with_chat(engine, launch_build):
+    """AC-UC-09-main-01 and AC-app-11: the build that opens the chat adds its part, and no AI, to Privacy."""
+    page = engine.new_page(java_script_enabled=False)
+    page.route("**/*", lambda route: route.fulfill(path=launch_build / "privacy/index.html"))
+    page.goto(ORIGIN + "/privacy/")
+    check_privacy(page, ("visits", "form", "chat"))
+    page.close()
 
 
 def welcome(last=0, history="first", waiting=False):

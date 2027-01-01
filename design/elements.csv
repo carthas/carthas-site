@@ -226,7 +226,7 @@ privacy.menu-about,control,menu-link.bar,5,fixed label About,all
 privacy.menu-contact,control,menu-link.bar,6,fixed label Contact,all
 privacy.theme-switch,control,round-button.theme,7,"picture only: a moon in the dark theme, a sun in the light one; spoken label from the copy deck. Hidden when scripts are off, because it cannot work then",all
 privacy.title,heading,page-heading.title,8,fixed text: page title,all
-privacy.statement,text,section-heading.reading text-block.body text-link.sentence,9,"Three sections, each with its own second-level heading, then the contact address and policy date.",all
+privacy.statement,text,section-heading.reading text-block.body text-link.sentence,9,"A section for the visit and one for the form, and a third for the chat once it is open. Each has its own second-level heading. The contact address and policy date follow.",all
 privacy.email-address,control,text-link.sentence,10,"site.email, as a mail link",all
 privacy.effective-date,text,text-block.note,11,site.privacy_date,all
 privacy.copyright,text,page-footer.page text-block.small,12,fixed text: © Carthas,all

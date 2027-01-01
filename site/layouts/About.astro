@@ -1,0 +1,50 @@
+---
+import Drawing from "../components/Drawing.astro";
+import EmailLink from "../components/EmailLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import PictureBox from "../components/PictureBox.astro";
+import PrimaryLink from "../components/PrimaryLink.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import TextBlock from "../components/TextBlock.astro";
+import TextLink from "../components/TextLink.astro";
+import { words } from "../words.ts";
+
+interface Props {
+  profile: { email: string; github_url?: string; linkedin_url?: string };
+  studies: readonly { slug: string; name: string }[];
+  /** The address of a public portrait. Without one, the frame holds the silk mark. */
+  portrait?: string;
+}
+const { profile, studies, portrait } = Astro.props;
+const story = ["about.story.who", "about.story.why", "about.story.where"] as const;
+// Platforms stays last: the case studies show that line, and not every language or system above it.
+const skills = ["about.skills.languages", "about.skills.systems", "about.skills.platforms"] as const;
+const links = [["about.github", profile.github_url], ["about.linkedin", profile.linkedin_url]] as const;
+---
+<div class="page-top">
+  <PageHeading screen="about">{words("about.title")}</PageHeading>
+</div>
+<div class="profile">
+  {portrait
+    ? <PictureBox id="about.photo" words={words("about.photo.portrait", { person: words("about.name") })} picture={{ day: portrait }} />
+    : <PictureBox id="about.photo" words={words("about.photo")}><Drawing name="silk" /></PictureBox>}
+  <div class="reading-text">
+    <TextBlock id="about.name" variant="name">{words("about.name")}</TextBlock>
+    <div data-element="about.story" class="story">{story.map(key => <p>{words(key)}</p>)}</div>
+  </div>
+</div>
+<section class="reading-text skills">
+  <SectionHeading id="about.skills-heading" variant="statement">{words("about.skills-heading")}</SectionHeading>
+  <ul data-element="about.skills" class="reading-text" role="list">{skills.map(key => <li>{words(key)}</li>)}</ul>
+  {studies.map(({ slug, name }) => <p class="text-quiet proof">
+    {words("about.case-study-links.lead")}{" "}
+    <TextLink id="about.case-study-links" variant="sentence" href={`/work/${slug}/`}>{words("about.case-study-links", { project: name })}</TextLink>
+  </p>)}
+  {links.some(([, url]) => url) && <div class="profile-links">
+    {links.map(([id, url]) => url && <TextLink id={id} variant="action" href={url}>{words(id)}</TextLink>)}
+  </div>}
+</section>
+<section class="part center close">
+  <PrimaryLink id="about.get-started" />
+  <EmailLink id="about.closing-email" variant="bar" email={profile.email} />
+</section>

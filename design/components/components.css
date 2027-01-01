@@ -70,6 +70,7 @@ p { text-wrap: pretty; }
 .text-note { color: var(--color-text-secondary); font: var(--type-note); }
 .reading-text { display: grid; gap: var(--space-6); max-width: var(--size-column-text); margin-inline: auto; }
 .reading-text .section-heading:not(:first-child) { margin-top: var(--space-9); }
+.reading-text > .text-note { margin-top: var(--space-6); }
 .text-small { color: var(--color-text-secondary); font: var(--type-small); }
 .status-label.page-status { color: var(--color-accent-rest); }
 
@@ -86,6 +87,8 @@ p { text-wrap: pretty; }
 /* text-link, large-link: words that lead somewhere */
 .text-link { text-decoration-line: underline; }
 .text-link.sentence { padding-block: calc((var(--size-target) - 1em) / 2); }
+/* A link that stands alone or ends a one-line paragraph takes the room of its whole target, so the target covers neither line beside it. */
+:is(.contact-page, .retry, .proof, .reading-text > p) .text-link.sentence { display: inline-flex; align-items: center; max-width: 100%; min-height: var(--size-target); padding-block: 0; overflow-wrap: anywhere; }
 .text-link.action, .text-link.bar { display: inline-flex; align-items: center; min-width: var(--size-target); min-height: var(--size-target); }
 .text-link.action { color: var(--color-accent-rest); font: var(--type-link); }
 .text-link.bar { max-width: 100%; overflow-wrap: anywhere; color: var(--color-text-secondary); text-decoration-line: none; }
@@ -187,6 +190,16 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .wide-part { display: grid; grid-template-columns: minmax(0, 1fr); }
 .wide-part, .close { gap: var(--space-7); }
 .wide-part > .section-heading, .wide-part > .text-note { text-align: center; }
+.services { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-11); }
+.services h2 { scroll-margin-block-start: var(--space-8); }
+.services + .wide-part { gap: var(--space-9); }
+.profile { display: grid; grid-template-columns: minmax(0, var(--size-photo)) minmax(0, 1fr); gap: var(--space-11); align-items: start; max-width: var(--size-column-decisions); margin-inline: auto; }
+.profile .picture-box { justify-self: center; }
+.profile .text-name { font: var(--type-statement); letter-spacing: var(--type-statement-spacing); }
+.story { display: grid; gap: var(--space-7); }
+.skills { margin-block-start: var(--space-11); }
+.proof { margin-block-start: var(--space-3); }
+.profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); }
 .numbers + .text-note { margin-top: var(--space-4); }
 .diagram + .pair-list, .pictures + .pair-list { margin-top: var(--space-8); }
 .diagram + .pictures { margin-block: var(--space-8); }
@@ -236,6 +249,8 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 }
 
 @media (max-width: {breakpoint.drawing}) {
+  .profile { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
+  .profile .text-name { text-align: center; }
   .diagram .wide { display: none; }
   .diagram .tall { display: block; max-width: var(--size-diagram-tall); margin-inline: auto; }
 }
@@ -301,8 +316,6 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .retry { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-7); width: 100%; max-width: var(--size-column-text); margin-inline: auto; }
 .retry .primary-button { justify-self: start; }
 .retry .notice-line { font: var(--type-notice); }
-/* A link alone on its line takes the room of its whole target, so the target covers neither line beside it. */
-:is(.contact-page, .retry) .text-link.sentence { display: inline-flex; align-items: center; max-width: 100%; min-height: var(--size-target); padding-block: 0; overflow-wrap: anywhere; }
 @keyframes dot { 50% { opacity: .35; } }
 @media (max-width: {breakpoint.phone}) { .delete-question > span { flex-basis: 100%; } }
 @media (forced-colors: active) {

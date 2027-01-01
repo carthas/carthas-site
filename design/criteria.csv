@@ -60,7 +60,7 @@ AC-UC-08-b-01,UC-08.b,At UC-08.1 on app-privacy,The visitor cancels,"Closing the
 AC-UC-08-c-01,UC-08.c,At UC-08.1 on app-privacy,The visitor goes back,Returns to the store or the app.,device,app-privacy.full,,before-release
 AC-UC-08-d-01,UC-08.d,At UC-08.1 on app-privacy,there is no connection when the next page is opened,"The browser shows its own page; Back returns to the page before, and trying again opens the next one.",screen,app-privacy.full,,every-change
 AC-UC-08-e-01,UC-08.e,At UC-08.1 on app-privacy,the app’s address does not exist,Shows Page not found.,screen,app-privacy.full,,every-change
-AC-UC-09-main-01,UC-09.main,Any page footer,Open Privacy,"Three section headings separate visits, form and chat; the current effective date and mail link are present.",screen,privacy.full,,every-change
+AC-UC-09-main-01,UC-09.main,Any page footer,Open Privacy,"Section headings separate visits and form, and chat once it is open; the current effective date and mail link are present.",screen,privacy.full,,every-change
 AC-UC-09-a-01,UC-09.a,At UC-09.2 on privacy,The visitor has a question,"Follows the address, which opens the mail program.",screen,privacy.full,,every-change
 AC-UC-09-b-01,UC-09.b,At UC-09.2 on privacy,The visitor cancels,Closes the tab; nothing was typed.,screen,privacy.full,,every-change
 AC-UC-09-c-01,UC-09.c,At UC-09.2 on privacy,The visitor goes back,Returns to the page they came from.,screen,privacy.full,,every-change

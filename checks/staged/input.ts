@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { ComponentProps } from "astro/types";
 import type ContactPanel from "../../site/components/ContactPanel.astro";
+import type About from "../../site/layouts/About.astro";
 import type { Field } from "../../site/contact.ts";
 import type { Preview, Study } from "../../site/projects.ts";
 
@@ -10,7 +11,10 @@ export type Case = {
   projects?: (Study | Preview)[];
   project?: Study | Preview;
   next?: { name: string; slug: string };
+  profile?: ComponentProps<typeof About>["profile"];
+  studies?: Study[];
   portrait?: string;
+  chat?: boolean;
   questions?: { heading: string; reason: string }[];
 };
 
