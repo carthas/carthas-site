@@ -696,6 +696,7 @@ test("UC-15: a request for work is not an open role or help with an installed ap
     ["I want to hire you to fix our order process", "owner"],
     ["We need an app for our team", "owner"],
     ["Custom app for our warehouse", "owner"],
+    ["Our barcode reader is broken", "owner"],
     ["I'm a recruiter", "hiring"],
     ["We're hiring", "hiring"],
     ["The app crashes on launch", "app-user"],
@@ -723,6 +724,8 @@ for (const [withdraw, lines] of [
       "Do not send me email",
       "I don't want a reply",
       "No reply please",
+      "don't contact us",
+      "No reply needed",
       "do not phone me",
       "Please do not text me",
       "Please remove my contact details",
@@ -735,6 +738,7 @@ for (const [withdraw, lines] of [
     false,
     [
       "Customers don't call back, so we lose jobs.",
+      "Customers never call me back",
       "Drivers don't contact the office.",
       "The phone number on the ticket is not mine to change",
       "We do not email invoices yet.",
@@ -754,6 +758,7 @@ for (const [withdraw, lines] of [
       const shown = c.send(text);
       assert.equal(identity(c.lines, c.state).email, withdraw ? undefined : "sam@example.org", text);
       if (withdraw) assert.match(shown, /will not use your reply details/);
+      else assert.equal(sources(c.lines, c.state).at(-1)?.text, text);
     }
   });
 
@@ -801,6 +806,22 @@ function quoted(text: string, translation?: string, need = "Not stated yet.") {
     source,
   );
 }
+test("AC-app-111: a long dash or a second phone after a slash cannot expose numbers to the summary writer", () => {
+  for (const text of [
+    "702–555–0142",
+    "702—555—0142",
+    "702-555-0142/702-555-0143",
+    "7025550142 / 7025550143",
+  ]) {
+    const c = conversation();
+    c.send("Other");
+    c.send(`Call ${text}`);
+    c.send("Dispatch");
+    const request = summaryTurns(sources(c.lines, c.state))[1].content;
+    assert.match(request, /Dispatch/);
+    assert.doesNotMatch(request, /014[23]/, text);
+  }
+});
 test("AC-app-111: ordinary phone numbers cannot become a need or a fact, dates and amounts can", () => {
   for (const text of [
     "Call me on 702-555-0142 about forms",
@@ -881,4 +902,17 @@ test("UC-15: confirming once closes the guide until a change or request", () => 
   }
   assert.equal(c.send("change 6"), words("contact.messages.q19"));
   assert.equal(c.state.confirmed, undefined);
+});
+
+test("UC-15: an address sent after yes cannot set or imply a new reply destination", () => {
+  for (const reply of ["sam@example.org", "skip"]) {
+    const c = conversation();
+    for (const text of ["Other", "skip", "skip", "skip", "skip", reply, "yes"]) c.send(text);
+    const notice = c.send("my email is new@example.org");
+    assert.match(notice, /only the reply details you confirmed/i);
+    assert.match(notice, /“change” and the number next to “Reply”/);
+    assert.equal(identity(c.lines, c.state).email, reply === "skip" ? undefined : reply);
+    assert.ok(c.state.confirmed);
+    assert.equal(c.send("change 6"), words("contact.messages.q19"));
+  }
 });

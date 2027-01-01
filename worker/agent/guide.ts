@@ -1,6 +1,6 @@
 import type { Message, Summary } from "../../chat/generated/message_format.ts";
 import { words } from "../../site/words.ts";
-import { contact, hasContact, withdraws } from "./contact.ts";
+import { contact, hasContact, hasPhone, withdraws } from "./contact.ts";
 
 export type Line = Pick<Message, "by" | "id" | "text" | "n">;
 type Kind = Summary["kind"];
@@ -36,6 +36,7 @@ function path(text: string): Kind {
   if (/^help with work\b/i.test(text)) return "owner";
   if (/\b(?:hiring|recruit(?:er|ing)?|job offer|open position|role|contract work)\b/i.test(text))
     return "hiring";
+  if (/\bbar[ -]?code readers?\b/i.test(text)) return "owner";
   if (
     /\b(?:carthas app|reader|(?:installed|downloaded) (?:the )?app|app (?:crash\w*|fails?|won[’']t|doesn[’']t))\b/i.test(
       text,
@@ -71,6 +72,7 @@ export function sources(lines: Line[], state?: Memory) {
     if (line.by !== "visitor") return [];
     const step = current.get(line.id);
     if (state && !step && !state.joined?.includes(line.id)) return [];
+    if (hasPhone(line.text)) return [];
     return [{ ...line, question: step ? question(step) : undefined }];
   });
 }
@@ -110,9 +112,11 @@ const change = /^change\s+(\d{1,2})$/i;
 const closing = (state: Memory) =>
   words(state.answers[19] ? "contact.messages.thanks" : "contact.messages.thanks-no-address");
 export function unchanged(state: Memory | undefined, text: string) {
-  return state?.confirmed && !person.test(text.trim()) && !change.test(text.trim()) && !withdraws(text)
+  const message = text.trim();
+  if (!state?.confirmed || person.test(message) || change.test(message) || withdraws(message)) return;
+  return /^(?:yes|thanks|thank you)[.!]?$/i.test(message)
     ? closing(state)
-    : undefined;
+    : words("contact.messages.confirmed");
 }
 
 // Confirmation takes a whole message: an email or “yes, but …” cannot also be agreement.

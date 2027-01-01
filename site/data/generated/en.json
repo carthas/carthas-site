@@ -180,6 +180,7 @@
   "contact.messages.name-only": "Please use a short name or type “skip”.",
   "contact.messages.price": "Only a person at Carthas can give a price, date or promise.",
   "contact.messages.hiring": "You can read about the person behind Carthas on About and see examples on Work.",
+  "contact.messages.confirmed": "We use only the reply details you confirmed. To edit them, type “change” and the number next to “Reply”.",
   "contact.messages.thanks": "Thank you. We’ll read a summary of this and reply within two business days.",
   "contact.messages.thanks-no-address": "Thank you. We’ll read a summary of this.",
   "contact.joined.joined": "{person} has joined.",

@@ -151,14 +151,21 @@ async function joinedPrivacy() {
     phone.send({ kind: "join", conversation, call: random(), history: phone.history, generation: 0 });
     await settledFrame(phone, "done");
     assert.equal((await read(page)).event, "joined");
-    for (const text of [answer, "or 702-555-0142", "try sam@example.org", "Paper forms"]) {
+    for (const text of [
+      answer,
+      "or 702-555-0142",
+      "try sam@example.org",
+      "Call 702—555—0143",
+      "702-555-0144 / 702-555-0145",
+      "Paper forms",
+    ]) {
       page.send({ kind: "say", id: random(), text });
       assert.equal((await read(page)).message?.text, text);
     }
     await finish(page, asked.length + 1);
     const sent = asked.at(-1)!.messages[1].content;
     assert.match(sent, /Paper forms/);
-    assert.doesNotMatch(sent, /Sam Carter|sam@example|555-0142/);
+    assert.doesNotMatch(sent, /Sam Carter|sam@example|014[2-5]/);
   }
   console.log("AC-app-111: joined identity and contact messages stay in chat, outside the summary request");
 }
