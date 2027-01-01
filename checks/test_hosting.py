@@ -314,12 +314,14 @@ def test_AC_app_84_public_address(bundle, server, published, tmp_path):
             with pytest.raises(RuntimeError, match=fault):
                 release.check_page(host, revision, wait=0)
 
-    # A rollback swaps releases that can share their front page. Visitors must get the restored one.
+    # An older release may have another page and policy, or the same ones. Only its revision counts.
     older = "0" * 40
     root = shutil.copytree(bundle, tmp_path / "older")
     manifest = json.loads((root / "manifest.json").read_bytes())
     (root / "manifest.json").write_text(json.dumps({**manifest, "revision": older}))
     package.configure(root, False)
+    for name, old, new in faults.values():
+        (root / name).write_bytes((root / name).read_bytes().replace(old, new))
     with edge.local_worker(root) as (port, _):
         published[host] = port
         release.check_page(host, older, wait=0)
