@@ -1,0 +1,25 @@
+---
+import { fields, room, type Problem, type Typed } from "../contact.ts";
+import profile from "../data/generated/profile.json" with { type: "json" };
+import { link } from "../link.ts";
+import EmailLink from "./EmailLink.astro";
+import NoticeLine from "./NoticeLine.astro";
+import SendButton from "./SendButton.astro";
+import TextField from "./TextField.astro";
+import UnseenField from "./UnseenField.astro";
+
+interface Props {
+  reason: Problem | "sending";
+  values: Typed;
+}
+const { reason, values } = Astro.props;
+---
+<form class="retry" method="post" action={link("/api/contact")} enctype="multipart/form-data">
+  {reason === "message-long" ? <NoticeLine id="contact-failed.reason" reason={reason} over={-room(values.message)} />
+    : <NoticeLine id="contact-failed.reason" reason={reason} />}
+  {fields.map(field =>
+    <TextField id={`contact-failed.${field}`} value={values[field]} problem={reason.split("-")[0] === field} />)}
+  <UnseenField screen="contact-failed" />
+  <SendButton id="contact-failed.send-again" />
+  <p><EmailLink id="contact-failed.email-address" variant="sentence" email={profile.email} /></p>
+</form>

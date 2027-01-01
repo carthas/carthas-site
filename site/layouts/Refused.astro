@@ -1,0 +1,16 @@
+---
+import type { ComponentProps } from "astro/types";
+import PageHeading from "../components/PageHeading.astro";
+import RefusedForm from "../components/RefusedForm.astro";
+import { words } from "../words.ts";
+import Page from "./Page.astro";
+
+type Props = ComponentProps<typeof RefusedForm>;
+const { reason, values } = Astro.props;
+---
+<Page screen="contact-failed" noindex>
+  <div class="page-top">
+    <PageHeading screen="contact-failed">{words("contact-failed.title")}</PageHeading>
+  </div>
+  <RefusedForm reason={reason} values={values} />
+</Page>

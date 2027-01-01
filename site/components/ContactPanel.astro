@@ -44,7 +44,8 @@ const about = [...(offline ? ["contact.offline"] : []), "contact.prompts"];
     </div>
     {chat.messages.some(entry => entry.by === "visitor") && <DeleteQuestion asks={chat.asks} />}
   </section>}
-  <form class="form" method="post" action={link("/api/contact")} inert={look !== "form"}>
+  {/* Percent encoding would triple a message in many scripts, past what the service reads. */}
+  <form class="form" method="post" action={link("/api/contact")} enctype="multipart/form-data" inert={look !== "form"}>
     {offline && <NoticeLine id="contact.offline" />}
     <TextBlock id="contact.prompts" variant="note" describes>{words("contact.prompts")}</TextBlock>
     {fields.map(field => <TextField

@@ -1,0 +1,11 @@
+---
+// The lines that the form's script may add, drawn by their own components and kept out of the page until then.
+import FieldProblem from "./FieldProblem.astro";
+import NoticeLine from "./NoticeLine.astro";
+---
+<template data-line="name"><FieldProblem field="name" /></template>
+<template data-line="email"><FieldProblem field="email" /></template>
+<template data-line="message-empty"><FieldProblem field="message" /></template>
+<template data-line="message-long" data-count="one"><FieldProblem field="message" over={1} /></template>
+<template data-line="message-long" data-count="other"><FieldProblem field="message" over={2} /></template>
+<template data-line="sending"><NoticeLine id="contact.send-problem" /></template>

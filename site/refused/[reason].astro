@@ -1,0 +1,11 @@
+---
+// Message not sent has no address. The build takes these pages out of the public files for the service to fill in.
+import { blanks, reasons } from "../refused.ts";
+import Refused from "../layouts/Refused.astro";
+
+export function getStaticPaths() {
+  return reasons.map(reason => ({ params: { reason }, props: { reason } }));
+}
+const { reason } = Astro.props;
+---
+<Refused reason={reason} values={blanks(reason)} />

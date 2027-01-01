@@ -1,11 +1,6 @@
 ---
 // In isolation the refused POST body occupies the root, not a public GET address.
-import PageHeading from "../../../site/components/PageHeading.astro";
-import Page from "../../../site/layouts/Page.astro";
-import { words } from "../../../site/words.ts";
+import Refused from "../../../site/layouts/Refused.astro";
+import { input } from "../input.ts";
 ---
-<Page screen="contact-failed" noindex>
-  <div class="page-top">
-    <PageHeading screen="contact-failed">{words("contact-failed.title")}</PageHeading>
-  </div>
-</Page>
+<Refused reason="email" values={input.refusals.email!} />

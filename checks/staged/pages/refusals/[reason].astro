@@ -1,9 +1,5 @@
 ---
-import NoticeLine from "../../../../site/components/NoticeLine.astro";
-import SendButton from "../../../../site/components/SendButton.astro";
-import TextField from "../../../../site/components/TextField.astro";
-import UnseenField from "../../../../site/components/UnseenField.astro";
-import { fields, room } from "../../../../site/contact.ts";
+import RefusedForm from "../../../../site/components/RefusedForm.astro";
 import { input } from "../../input.ts";
 
 export const partial = true;
@@ -13,11 +9,4 @@ export function getStaticPaths() {
 }
 const { reason, values } = Astro.props;
 ---
-<form class="form">
-  {reason === "message-long" ? <NoticeLine id="contact-failed.reason" reason={reason} over={-room(values.message)} />
-    : <NoticeLine id="contact-failed.reason" reason={reason} />}
-  {fields.map(field =>
-    <TextField id={`contact-failed.${field}`} value={values[field]} problem={reason.split("-")[0] === field} />)}
-  <UnseenField screen="contact-failed" />
-  <SendButton id="contact-failed.send-again" />
-</form>
+<RefusedForm reason={reason} values={values} />

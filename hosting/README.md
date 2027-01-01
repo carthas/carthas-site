@@ -10,13 +10,13 @@ The local gate is safe without an account. It installs the pinned Wrangler under
 
 ## What a public address may do
 
-Previews and the site's workers.dev address are open to anyone who has the link. Until the real contact form ships, they serve files only: no request starts the Worker's program. The one exception is the short-lived `baseline` preview, which measures CPU and is then deleted.
+Previews and the site's workers.dev address are open to anyone who has the link. Until the form opens on carthas.com, they serve files only: no request starts the Worker's program. The one exception is the short-lived `baseline` preview, which measures CPU and is then deleted.
 
 - `run_worker_first = ["/api/*", "!/*"]` enforces this. Cloudflare matches the excluded path first, so every request goes to the file server, which answers a form post with 405. The packaging step sets the same rule on every preview, whatever `wrangler.toml` says later. Do not remove `main` instead: Wrangler then adds a program of its own to every preview.
 - Files are free and unlimited on Workers Free. Programs share a daily request allowance across the account.
 - `site/headers.ts` sends `X-Robots-Tag: noindex` on every workers.dev address. Keep `robots.txt` open there, or crawlers never see it. No visit counter runs on these addresses.
 - Never add production secrets, data, mail or counters to Preview settings. `[previews]` stays empty and the upload ignores the base settings.
-- After every upload, deployment and recovery the job reads the public address. It requires status 200, noindex, the sealed content policy, the exact front page and 405 for a form post. The packaging step adds an `X-Release` header with the commit to every answer, so a rollback is complete only when visitors get the restored release. A restored release is checked by that header, without comparing its page and policy, and the inactive version against [its own page](inactive/index.html). A failure means stop: roll back a deployment, delete a preview.
+- After every upload, deployment and recovery the job reads the public address. It requires 405 for a form post. It also requires status 200, noindex and the sealed bytes and content policy on the front page and on each page with a policy of its own, such as Contact. The packaging step adds an `X-Release` header with the commit to every answer, so a rollback is complete only when visitors get the restored release. A restored release is checked by that header, without comparing its page and policy, and the inactive version against [its own page](inactive/index.html). A failure means stop: roll back a deployment, delete a preview.
 
 ## Hosted checks, only after explicit authorization
 
@@ -34,6 +34,16 @@ Cloudflare keeps 100 previews per Worker and removes the least recently deployed
 
 ## Later stages
 
-The separate zone, cutover, measurement and analytics stages own DNS, HSTS, mail, performance and the edge counter. There is no domain binding in this package. At the domain switch set `workers_dev = false` and, for production only, `run_worker_first = ["/api/*"]`. In the same change, move the address check in `hosting/release.py` from the workers.dev address to carthas.com. It must stop requiring noindex there and expect the form's own answer instead of 405. Otherwise every later deployment or rollback goes live and is then reported as failed. Every production version also has a public address of its own while Preview addresses are on, and it runs with the production secrets. The real form must therefore refuse every host except carthas.com.
+The separate zone, cutover, measurement and analytics stages own DNS, HSTS, mail, performance and the edge counter. There is no domain binding in this package. At the domain switch set `workers_dev = false` and, for production only, `run_worker_first = ["/api/*"]`. In the same change, move the address check in `hosting/release.py` from the workers.dev address to carthas.com. It must stop requiring noindex there and expect 403 instead of 405, the form's answer to a post from another site. Otherwise every later deployment or rollback goes live and is then reported as failed. Every production version also has a public address of its own while Preview addresses are on, and it runs with the production secrets. So the form refuses every host except carthas.com with 403.
 
-When adding the form, extend the default `fetch` in `worker/index.ts`, keep static navigation on assets, use no-store and no cookies on every API path, and keep `worker/baseline.ts` separate. Extend the executable manifest and exact per-route policy together when adding motion or chat; neither is authorized by the current global policy.
+In the default `fetch` of `worker/index.ts`, keep static navigation on assets, use no-store and no cookies on every API path, and keep `worker/baseline.ts` separate. Extend the executable manifest and exact per-route policy together when adding motion or chat; neither is authorized by the current policies.
+
+## Mail from the form
+
+The form opens with the domain switch above, and a post to any address before that gets 405 from the file server. The package binds Cloudflare's `send_email` as `MAIL`. The Worker sends nothing until it also has the secret `OWNER_ADDRESS`, so without it every form answers that sending is offline. Previews get neither. Cloudflare delivers only to a confirmed destination address of the account, and refuses any other.
+
+1. Confirm the owner's address under **Email Routing → Destination addresses** in the account. The owner follows the link that arrives there.
+2. Store that address as the Worker secret `OWNER_ADDRESS`, never in this repository, a log or a Preview. A secret makes a new Worker version, and the release job replaces only a version tagged with its commit. So after the first deployment run `wrangler versions secret put OWNER_ADDRESS --tag main-COMMIT` with the active version's tag, then deploy that version at 100%. Later releases keep the secret. A rollback to a version from before it stops the mail.
+3. Send one message through the live form. Check that it arrives, and that a reply goes to the address in the form.
+
+To stop the mail, delete the secret. The form then keeps every visitor's words and offers the email address.
