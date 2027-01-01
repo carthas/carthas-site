@@ -30,7 +30,7 @@ def test_AC_app_26_slots(browser, slots):
             page.goto(path.resolve().as_uri())
             assert page.locator("main").get_attribute("data-screen") == name, path
             assert page.locator("html").get_attribute("lang") == "en-US"
-            assert "/" + build.font_file() in page.locator("style").text_content()
+            assert "/" + build.font_file() in page.locator("style").first.text_content()
             if name in {"contact-sent", "contact-failed", "not-found"}:
                 assert page.locator("meta[name=robots]").get_attribute("content") == "noindex"
     finally:

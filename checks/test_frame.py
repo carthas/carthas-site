@@ -11,6 +11,55 @@ from checks.layout import ENGINES, walk
 from checks.local import ORIGIN, address, serve
 
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
+# Suffixes after the heading, in reading order. Repeat an id for each instance, including each link.
+CONTENT = {
+    "work": (
+        "intro",
+        "project-case-study",
+        "project-problem",
+        "project-number",
+        "project-preview",
+        "project-problem",
+        "project-status",
+        "project-preview",
+        "project-problem",
+        "project-status",
+    ),
+    "case-study": (
+        "name",
+        "ownership",
+        "availability",
+        "numbers",
+        "numbers-measured",
+        "problem-heading",
+        "problem",
+        "limits-heading",
+        "limits",
+        "built-heading",
+        "diagram",
+        "decisions",
+        "result-heading",
+        "result",
+        "meaning-heading",
+        "meaning",
+        "stack-heading",
+        "stack",
+        "closing-question",
+        "get-started",
+        "closing-email",
+    ),
+    "project-preview": (
+        "name",
+        "status",
+        "problem-heading",
+        "problem",
+        "planned-heading",
+        "planned",
+        "planned",
+        "closing-question",
+        "get-started",
+    ),
+}
 PARTS = ("skip-link", "brand", "menu-", "theme-switch", "title", "headline", "copyright", "footer-")
 ELEMENTS = {row["element"]: row for row in inputs.table("elements.csv")}
 SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
@@ -21,6 +70,8 @@ def frame(screen):
     rows = [row for name, row in ELEMENTS.items() if name.split(".")[0] == screen]
     rows.sort(key=lambda row: int(row["order"]))
     names = [row["element"] for row in rows if row["element"].split(".")[1].startswith(PARTS)]
+    footer = names.index(f"{screen}.copyright")
+    names[footer:footer] = [f"{screen}.{suffix}" for suffix in CONTENT.get(screen, ())]
     return [name for name in names if not name.endswith(".footer-apps")]
 
 
@@ -58,13 +109,17 @@ def test_AC_app_46_48_62_words_and_order(page, slots):
             expect(page.get_by_role(role)).to_have_count(1)
         items = page.locator("[data-element]")
         assert items.evaluate_all("all => all.map(e => e.dataset.element)") == frame(screen), path
-        for name in frame(screen):
-            row, item = SPOKEN[name], page.locator(f'[data-element="{name}"]')
-            if row["role"] == "text":
+        for name, item in zip(frame(screen), items.all(), strict=True):
+            row = SPOKEN[name]
+            if row["role"] not in ("heading", "link", "button"):
                 continue
             expect(item).to_have_role(row["role"])
-            if row["label_key"] != "common.email-link":
-                expect(item).to_have_accessible_name(DECK[row["label_key"]].format(**names))
+            if row["role"] == "heading":
+                expect(item).to_have_js_property("tagName", "H" + row["heading_level"])
+            # Page checks resolve labels specific to a repeated item rather than to the whole page.
+            label = DECK[row["label_key"]]
+            if label not in ("{email}", "{project}"):
+                expect(item).to_have_accessible_name(label.format(**names))
         expect(page.get_by_role("heading", level=1)).to_have_count(1)
 
 
@@ -74,11 +129,11 @@ def test_AC_app_57_62_63_keyboard(page, slots):
     option = "Alt+" if page.context.browser.browser_type.name == "webkit" else ""
     for path, screen in slots.items():
         page.goto(address(path))
-        stops = [name for name in frame(screen) if ELEMENTS[name]["kind"] == "control"]
+        elements = zip(frame(screen), page.locator("[data-element]").all(), strict=True)
+        stops = [(name, item) for name, item in elements if ELEMENTS[name]["kind"] == "control"]
         for key, order in ((option + "Tab", stops), (option + "Shift+Tab", stops[-2::-1])):
-            for name in order:
+            for _, item in order:
                 page.keyboard.press(key)
-                item = page.locator(f'[data-element="{name}"]')
                 expect(item).to_be_focused()
                 expect(item).to_have_css("outline-style", "solid")
                 expect(item).to_have_css("outline-width", "2px")
@@ -88,8 +143,11 @@ def test_AC_app_57_62_63_keyboard(page, slots):
         page.keyboard.press("Enter")
         expect(page.get_by_role("heading", level=1)).to_be_focused()
         page.keyboard.press(option + "Tab")
-        after = next(name for name in stops if ".footer-" in name)
-        expect(page.locator(f'[data-element="{after}"]')).to_be_focused()
+        title = next(name for name in frame(screen) if ELEMENTS[name]["kind"] == "heading")
+        after = next(
+            item for name, item in stops if int(ELEMENTS[name]["order"]) > int(ELEMENTS[title]["order"])
+        )
+        expect(after).to_be_focused()
 
 
 def test_AC_app_26_28_history(page, slots):
@@ -141,15 +199,13 @@ def test_AC_app_51_forced_colors(slots, engine):
         page = context.new_page()
         for path, screen in slots.items():
             page.goto(address(path))
-            colors = page.evaluate(
-                """() => {
+            colors = page.evaluate("""() => {
                   const probe = document.body.appendChild(document.createElement("i"));
                   return ["LinkText", "ButtonText", "Canvas"].map(name => {
                     probe.style.color = name;
                     return getComputedStyle(probe).color;
                   });
-                }"""
-            )
+                }""")
             link, button, ground = colors
             assert ground not in (link, button)
             shapes = page.locator(f'[data-element="{screen}.brand"] svg [fill]')

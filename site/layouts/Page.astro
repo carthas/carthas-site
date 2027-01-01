@@ -41,7 +41,7 @@ const alt = words("common.share-picture");
     <meta name="twitter:image" content={link(picture)}>
     <meta name="twitter:image:alt" content={alt}>
     {screen === "home" && <script is:inline type="application/ld+json" set:html={organization} />}
-    <style is:inline set:html={styles} />
+    {styles(screen).map(css => <style is:inline set:html={css} />)}
   </head>
   <body>
     <SkipLink screen={screen} />

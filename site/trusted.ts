@@ -1,4 +1,6 @@
 // The only sources that reach a page without escaping. Page.astro and Drawing.astro alone may use them.
+import type { Screen } from "./elements.ts";
+import work from "./assets/generated/work.css?raw";
 import sheet from "./assets/generated/site.css?raw";
 import colors from "./assets/generated/theme-color.html?raw";
 import mark from "./assets/generated/logo/mark.svg?raw";
@@ -14,10 +16,23 @@ import { font, icons } from "./files.ts";
 import { link, siteOrigin } from "./link.ts";
 import { themeScript } from "./theme.ts";
 
-export const styles = sheet
-  .replace(/^\/\*[^]*?\*\/\s*/, "").trim()
-  .replace("/fonts/space-grotesk-latin-wght.woff2", font);
-if (/<\/style/i.test(styles) || !styles.includes(font)) throw new Error("Invalid generated sheet");
+function stylesheet(source: string) {
+  if (/<\/style/i.test(source)) throw new Error("Invalid generated sheet");
+  return source.replace(/^\/\*[^]*?\*\/\s*/, "").trim();
+}
+
+const common = stylesheet(sheet).replace("/fonts/space-grotesk-latin-wght.woff2", font);
+if (!common.includes(font)) throw new Error("Missing font");
+const extra: Partial<Record<Screen, string>> = {
+  work,
+  "case-study": work,
+  "project-preview": work,
+};
+
+export function styles(screen: Screen) {
+  const page = extra[screen];
+  return page ? [common, stylesheet(page)] : [common];
+}
 
 export const theme = themeScript();
 
