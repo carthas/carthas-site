@@ -1,8 +1,33 @@
 ---
+import Drawing from "../components/Drawing.astro";
 import PageHeading from "../components/PageHeading.astro";
+import PrimaryLink from "../components/PrimaryLink.astro";
+import SectionHeading from "../components/SectionHeading.astro";
+import StatementLink from "../components/StatementLink.astro";
+import TextBlock from "../components/TextBlock.astro";
+import TextLink from "../components/TextLink.astro";
 import Page from "../layouts/Page.astro";
 import { words } from "../words.ts";
 ---
 <Page screen="home">
-  <PageHeading screen="home">{words("home.headline")}</PageHeading>
+  <section class="center home-start">
+    <PageHeading screen="home">{words("home.headline")}</PageHeading>
+    <TextBlock id="home.intro" variant="intro">{words("home.intro")}</TextBlock>
+    <PrimaryLink id="home.get-started" />
+    <div class="hall-picture">
+      {/* The picture receives focus if the focused Pause control goes away, never during ordinary Tab navigation. */}
+      <div data-element="home.hall" role="img" aria-label={words("home.hall")} tabindex="-1">
+        <Drawing name="hall" class="still" />
+      </div>
+    </div>
+  </section>
+  <section class="part center home-services">
+    <h2><StatementLink which="first" /></h2>
+    <h2><StatementLink which="second" /></h2>
+    <TextLink id="home.see-our-work" variant="action" href="/work/">{words("home.see-our-work")}</TextLink>
+  </section>
+  <section class="part center home-close">
+    <SectionHeading id="home.closing-question" variant="statement">{words("home.closing-question")}</SectionHeading>
+    <PrimaryLink id="home.closing-get-started" />
+  </section>
 </Page>
