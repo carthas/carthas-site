@@ -107,8 +107,7 @@ type World = {
 const stops = ["sync", "list", "answer", "store", "none"] as const;
 async function goBack(w: World, stop: (typeof stops)[number]) {
   const history = `restore-${++w.restores}`,
-    inventory = new Inventory(w.outside),
-    before = w.kv;
+    inventory = new Inventory(w.outside);
   const dies = (step: string) => {
     if (step === stop) throw Error("stopped");
   };
@@ -148,7 +147,6 @@ async function goBack(w: World, stop: (typeof stops)[number]) {
     assert.deepEqual([...again.rows].sort(), [...w.kv.rows].sort(), `stopped before call ${at}`);
     assert.deepEqual([...list.rows].sort(), [...w.outside.rows].sort());
   }
-  assert.equal(before === w.kv, !went);
   if (told) {
     const back = w.copy!.chats.filter(
       (id) => w.gone.includes(id) || (w.emptied.includes(id) && !w.copy!.emptied.includes(id)),

@@ -8,7 +8,7 @@ import {
 } from "../.tools/wrangler/node_modules/miniflare/dist/src/index.js";
 import { buildSync } from "../.tools/wrangler/node_modules/esbuild/lib/main.js";
 import { createRequire } from "node:module";
-import type { IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage } from "node:http";
 import type { Frame } from "../chat/generated/message_format.ts";
 import { decode } from "../chat/generated/message_format.ts";
 import { site } from "../worker/pairing.ts";
@@ -201,6 +201,30 @@ export async function tab(key: string, after = 0, history?: string) {
   const session = await connect("chat");
   session.send({ ...hello, key, after, history });
   return session;
+}
+
+// Stands between the owner command and the service, and sees each call after the service has acted.
+type Call = { call: string; pass?: string };
+export async function between(seen: (call: Call, status: number) => "answer" | "drop" | "silence") {
+  const server = createServer(async (req, res) => {
+    let text = "";
+    for await (const chunk of req) text += chunk;
+    const answer = await fetch(new URL(req.url!, await mf.ready), { method: "POST", body: text });
+    assert.equal(answer.headers.get("cache-control"), "no-store");
+    const reply = await answer.text();
+    const then = seen(JSON.parse(text), answer.status);
+    if (then === "answer") res.writeHead(answer.status).end(reply);
+    else if (then === "drop") res.destroy();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  return {
+    address: `http://127.0.0.1:${port}`,
+    close() {
+      server.close();
+      server.closeAllConnections();
+    },
+  };
 }
 
 export async function run(scenarios: (() => Promise<void>)[], bindings: Record<string, string> = {}) {

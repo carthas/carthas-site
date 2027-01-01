@@ -24,7 +24,8 @@ function decode(text: string, size: number) {
   const raw = atob(text.replaceAll("-", "+").replaceAll("_", "/"));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
-export function publicKey(value: string) {
+// Async, so that text that is no key rejects like a wrong key does, instead of throwing at the call.
+export async function publicKey(value: string) {
   return crypto.subtle.importKey("raw", decode(value, 65), { name: "ECDSA", namedCurve: "P-256" }, false, [
     "verify",
   ]);

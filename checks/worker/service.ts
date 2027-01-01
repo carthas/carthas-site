@@ -59,9 +59,13 @@ export class TestChat extends Chat {
     await super.alarm();
   }
   snapshot() {
-    // A store younger than a minute has no moment to go back to.
-    this.ctx.storage.kv.put("started", Date.now() - day);
+    // Old enough that the 30 days are the limit, not the store's own start.
+    this.ctx.storage.kv.put("started", Date.now() - 40 * day);
     image = [...this.ctx.storage.kv.list()];
+  }
+  /** Moves the earliest moment past every copy. */
+  young() {
+    this.ctx.storage.kv.put("started", Date.now());
   }
   diagnostics() {
     return errors;
@@ -168,6 +172,9 @@ export default {
         break;
       case "/snapshot":
         await chat.snapshot();
+        break;
+      case "/young":
+        await chat.young();
         break;
       case "/stick":
         await chat.stick();

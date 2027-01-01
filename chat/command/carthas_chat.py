@@ -100,12 +100,12 @@ class Run:
                     return json.load(answer)
         except HTTPError as error:
             if error.code == 403:
-                why = (
-                    "This run took too long."
-                    if self.credentials
-                    else "The site does not know this Mac's key."
-                )
+                why = "The approval came too late, or the site does not know this Mac's key."
+                if self.credentials:
+                    why = "This run took too long."
                 raise Stop(f"{why} {NOTHING}") from None
+            if error.code == 400:
+                raise Stop(f"The chat service did not accept this. Check what you typed. {NOTHING}") from None
             if not self.credentials:
                 raise Stop(f"The chat service takes no commands now. {NOTHING}") from None
             raise Stop(NOT_CONFIRMED) from None
@@ -326,7 +326,7 @@ def site(run, on):
         note += f" Your switch is {'on' if on else 'off'}."
     if "opens_on" in state:
         note += f" It opens by itself on {day(state['opens_on'])}."
-    print(note if on else f"{note} Chats already running go on.")
+    print(f"{note} Chats already running go on." if state["cause"] == "turned-off" else note)
 
 
 def restored(result):
@@ -339,16 +339,28 @@ def restored(result):
     print(f"The chat store is back at {moment(result['time'])}. {kept} stayed deleted.")
 
 
+def soonest(earliest):
+    """The first whole minute the service still takes a minute from now, written as restore reads it."""
+    minutes = -(-earliest // 60_000) + 1
+    return datetime.fromtimestamp(minutes * 60).strftime("%Y-%m-%d %H:%M")
+
+
 def restore(run, at):
     loss = run.call("loss", time=at)
-    if "earliest" in loss:
-        raise Stop(f"The chat store can go back to {moment(loss['earliest'])} at most. {NOTHING}")
     last = loss.get("last") or {}
-    lost = [loss["chats"], loss["messages"], loss["phones"]]
-    # A lost answer leads here again. The store is already back and nothing came in since.
-    if last.get("time") == at and last.get("outcome", {}).get("went") and not any(lost):
+    # A lost answer leads here again. Say first that the store is already back.
+    done = last.get("time") == at and last.get("outcome", {}).get("went")
+    if done:
         restored(last)
-        return
+        print(f"It went back on {moment(last['at'])}.")
+    if "earliest" in loss:
+        if done:
+            return
+        raise Stop(f"The chat store can go back to {soonest(loss['earliest'])} at most. {NOTHING}")
+    if done:
+        if not any([loss["chats"], loss["messages"], loss["phones"]]):
+            return
+        print("More came in since. Going back again loses that too.")
     began, sent = (
         number(loss[key], one, loss["more"]) for key, one in (("chats", "chat"), ("messages", "message"))
     )

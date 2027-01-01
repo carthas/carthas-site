@@ -3,11 +3,10 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { encode, random } from "../worker/keys.ts";
-import { mf, pairPhone, request, run, tab } from "./harness.ts";
+import { between, mf, pairPhone, request, run, tab } from "./harness.ts";
 import { reply, summary, visitor } from "./store-fixture.ts";
 
 const folder = mkdtempSync(join(tmpdir(), "carthas-chat-"));
@@ -24,37 +23,21 @@ async function makeKey(file: string) {
 const owner = await makeKey(key);
 await makeKey(other);
 
-// Between the command and the service. It lets the service act on the lost call, then drops the
-// answer. A lost challenge gets silence instead, so that the command has to give up by itself.
+// The service acts on the lost call before its answer is dropped. A lost challenge gets
+// silence instead, so that the command has to give up by itself.
 let lost: string | undefined;
 const passes = new Set<string>();
 const calls: string[] = [];
-const line = createServer(async (req, res) => {
-  let text = "";
-  for await (const chunk of req) text += chunk;
-  const body = JSON.parse(text);
-  calls.push(body.call);
-  if (body.pass) passes.add(body.pass);
-  const answer = await fetch(new URL(req.url!, await mf.ready), { method: "POST", body: text });
-  assert.equal(answer.headers.get("cache-control"), "no-store");
-  const reply = await answer.text();
-  if (body.call !== lost) res.writeHead(answer.status).end(reply);
-  else if (lost !== "challenge") res.destroy();
+const line = await between(({ call, pass }) => {
+  calls.push(call);
+  if (pass) passes.add(pass);
+  return call !== lost ? "answer" : call === "challenge" ? "silence" : "drop";
 });
-await new Promise<void>((resolve) => line.listen(0, "127.0.0.1", resolve));
-const { port } = line.address() as { port: number };
 
 type Options = { input?: string; losing?: string; as?: string };
 async function owned(words: string[], { input = "", losing, as = key }: Options = {}) {
   lost = losing;
-  const args = [
-    "-m",
-    "checks.command",
-    `http://127.0.0.1:${port}`,
-    as,
-    losing === "challenge" ? "2" : "10",
-    ...words,
-  ];
+  const args = ["-m", "checks.command", line.address, as, losing === "challenge" ? "2" : "10", ...words];
   const child = spawn(process.env.PYTHON!, args, { env: { ...process.env, TZ: "America/Los_Angeles" } });
   let out = "";
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (out += chunk));
@@ -177,8 +160,32 @@ async function phones() {
   );
 }
 
+async function waiting() {
+  // chat-service.md, Joining and leaving: shutting out the last phone hands no joined chat to the AI agent.
+  await request("/enable");
+  const office = (await (await pairNamed("Office"))(0))!;
+  await office.next("events");
+  const guest = await chatting();
+  const { conversation } = (await office.next("events")).events[0];
+  office.send({ kind: "join", call: "take", conversation, generation: 0, history: office.history });
+  await guest.next("visitor-events");
+  await says("phones unpair Office", /Visitors in chats you joined can wait.+Shut out/s, yes);
+  guest.send({ ...visitor, id: "still-here" });
+  await guest.next("visitor-events");
+  const phone = (await (await pairNamed("Pocket phone"))(0))!;
+  const { events } = await phone.next("events");
+  assert.deepEqual(
+    events.map(({ event }) => event),
+    ["began", "message", "joined", "message"],
+  );
+  const shown = await says(`chats show ${conversation}`, /^Visitor, /m);
+  assert.equal(shown.match(/^Visitor, /gm)!.length, 2);
+  console.log("Joined chats: the last phone was shut out, the visitor kept the chat and a new phone got it");
+}
+
 async function manage() {
-  await says("site on", /closed for new visitors: the AI agent cannot answer now\. Your switch is on\./);
+  await says("site off", /closed for new visitors: the AI agent cannot answer now\. Your switch is off\.$/m);
+  await says("site on", /closed for new visitors: the AI agent cannot answer now\. Your switch is on\.$/m);
   await request("/enable");
   await says("chats", /^There are no chats\.$/m);
   const phone = (await (await pairNamed("Office"))(0))!;
@@ -201,6 +208,7 @@ async function manage() {
   assert.doesNotMatch(shown, /[\u0000-\u0009\u000b-\u001f\u202e]/);
   await stops("chats show -a-dash-first", /No chat has that id/);
 
+  await stops("site off", unconfirmed, { losing: "site" });
   await says("site off", /closed for new visitors: you turned it off\. Chats already running go on\./);
   assert.equal((await phone.next("events")).events[0].event, "began");
   await phone.next("events");
@@ -222,7 +230,11 @@ async function manage() {
   assert.equal((await phone.next("events")).events[0].conversation, rest);
 
   await says("copies", /has not fetched a copy yet\.\nIts key is not let in yet/);
-  await stops("copies allow nonsense", unconfirmed, yes);
+  await stops(
+    "copies allow nonsense",
+    /did not accept this\. Check what you typed\. Nothing was done\./,
+    yes,
+  );
   const home = await makeKey(join(folder, "home"));
   await stops(`copies allow ${home}`, unconfirmed, { ...yes, losing: "allow-copies" });
   await says(`copies allow ${home}`, /^This key was let in on/m);
@@ -283,7 +295,14 @@ async function restore() {
     /Everything after .+ is lost: 0 chats began and 1 message came in since\.\nThese phones must pair again: Late\./;
   await stops(`restore ${point}`, loss, { input: "no\n" });
   assert.deepEqual(await late.retry(), late.receipt, "asking changed nothing");
-  await stops(`restore ${new Date(Date.now() - 31 * 86_400_000).toISOString()}`, /can go back to/);
+  const day = 86_400_000,
+    old = new Date(Date.now() - 31 * day).toISOString();
+  const shown = (await stops(`restore ${old}`, /can go back to .+ at most/)).match(/to (.+) at most/)![1];
+  await stops(`restore ${shown}`, /^Everything after/m, { input: "no\n" });
+  // The command reads its times in the zone that owned() sets.
+  process.env.TZ = "America/Los_Angeles";
+  const spare = new Date(shown.replace(" ", "T")).getTime() - (Date.now() - 30 * day);
+  assert.ok(spare > 0 && spare <= 120_000, `not 30 days ago: ${shown}`);
 
   // The announcement reached the outside list, but the store came back as it was.
   await request("/stick");
@@ -312,20 +331,29 @@ async function restore() {
     { open: false },
     "the restore reopened a chat the owner closed",
   );
-  const back = await tab(stays.key);
-  assert.equal((await back.next("welcome")).last, 1);
+  const returned = await tab(stays.key);
+  assert.equal((await returned.next("welcome")).last, 1);
+  returned.send({ ...visitor, id: "since" });
+  await returned.next("visitor-events");
+  const warned = await stops(
+    `restore ${point}`,
+    /^The chat store is back at .+ 2 deleted chats stayed deleted\.\nIt went back on .+\.\nMore came in since\./,
+    { input: "no\n" },
+  );
+  assert.match(warned, /is lost: 0 chats began and 1 message came in since\./);
+  await request("/young");
+  await says(`restore ${point}`, /^The chat store is back at .+\nIt went back on .+\.\n$/);
   assert.equal((await tab(gone.key).then((page) => page.next("offline"))).forget, true);
   console.log(
     "AC-app-104: restore told the loss, survived a restart that restored nothing and a lost answer; deletions, revocation and the switch stayed",
   );
 }
 
-const scenarios = { approval, phones, manage, pages, restore };
+const scenarios = { approval, phones, waiting, manage, pages, restore };
 const chosen = process.argv[2] as keyof typeof scenarios;
 try {
   await run([scenarios[chosen]], { OWNER_KEY: owner });
 } finally {
   line.close();
-  line.closeAllConnections();
   rmSync(folder, { recursive: true });
 }

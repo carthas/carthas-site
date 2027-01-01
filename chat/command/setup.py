@@ -11,6 +11,7 @@ import sys
 from chat.command import carthas_chat
 
 SOURCE = Path(__file__).parent
+COMMAND = Path.home() / ".local/bin/carthas-chat"
 
 
 def build(helper):
@@ -40,7 +41,7 @@ def public_half(helper, key):
 
 def main():
     build(carthas_chat.HELPER)
-    install(Path.home() / ".local/bin/carthas-chat")
+    install(COMMAND)
     print("carthas-chat is installed. The Worker's OWNER_KEY setting is this public half:")
     print(public_half(carthas_chat.HELPER, carthas_chat.KEY))
 

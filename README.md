@@ -118,7 +118,7 @@ Setup builds the helper, installs a copy of the command at `~/.local/bin/carthas
 
 - Each run signs the compact JSON array `[challenge, site, "computer"]` after Touch ID or the login password, gets a pass for 10 minutes and keeps it in memory. Challenges and passes live in the `outside` object, so a restore cannot bring one back. A 403 means no pass; nothing was done.
 - Run `uv run --locked pytest -s checks/test_command.py` after the build. It runs the real command against the local Worker with a software key in place of the chip, drops answers after the service has acted, and reads the drawn code back. It makes no key on the Mac. `checks/owner.ts` tries every order of five sign-in actions, and of six store actions with a restore stopped at each step.
-- What the checks cannot show is the chip and its prompt. Try them on the owner's Mac against the local Worker before an opening.
+- What the checks cannot show is the chip and its prompt. Before an opening, run setup on the owner's Mac and then `uv run --locked python -m checks.on_this_mac`. It runs the installed command twice against the real service on the local Worker, with one test phone, and ends with every call the service answered. Approve the first prompt and cancel the second: only one `open` may appear. The installed command itself knows only the site's address.
 
 ## Inputs and boundaries
 

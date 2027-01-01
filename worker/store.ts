@@ -613,12 +613,13 @@ export class Chat extends DurableObject<Env> {
   async loss(time: number) {
     return this.ctx.blockConcurrencyWhile(async () => {
       const { earliest } = this;
-      if (time < earliest || time > Date.now()) return { earliest };
+      const last = await this.outside.restoration();
+      if (time < earliest || time > Date.now()) return { earliest, last };
       const phones = this.phones().filter((phone) => phone.pairedAt > time);
       return {
         ...this.store().since(time),
         phones: phones.map((phone) => phone.name),
-        last: await this.outside.restoration(),
+        last,
       };
     });
   }

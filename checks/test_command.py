@@ -1,5 +1,7 @@
 """The owner command: its scenarios on the local service, and its parts on this Mac without a key."""
 
+import os
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -12,6 +14,7 @@ from checks.runtime import isolated
 SCENARIOS = {
     "AC-app-129": ("command.ts", "approval"),
     "AC-app-125-126": ("command.ts", "phones"),
+    "last-phone-of-a-joined-chat": ("command.ts", "waiting"),
     "AC-app-104": ("command.ts", "restore"),
     "chats-site-copies": ("command.ts", "manage"),
     "long-chat": ("command.ts", "pages"),
@@ -57,3 +60,31 @@ def test_the_installed_command_refuses_a_mac_without_a_key(tmp_path):
         "This Mac is not set up for carthas-chat. Nothing was done.\n",
     )
     assert not (tmp_path / "Library/Application Support/carthas-chat").exists()
+
+
+def test_the_installed_command_runs_against_the_local_service(tmp_path):
+    """README.md, Owner command: the way to try the chip, here with the stand-in where setup puts the helper."""
+    folder = tmp_path / "Library/Application Support/carthas-chat"
+    folder.mkdir(parents=True)
+    helper, key = folder / "carthas-chat", folder / "key"
+    stand_in = Path("checks/authorize.ts").resolve()
+    helper.write_text(
+        f"#!/usr/bin/env python3\nimport os, sys\nos.execvp('node', ['node', {str(stand_in)!r}, *sys.argv[1:]])\n"
+    )
+    helper.chmod(0o755)
+    subprocess.run([helper, "create", key], check=True)
+    setup.install(tmp_path / ".local/bin/carthas-chat")
+    (folder / "key.refuse").touch()
+    done = subprocess.run(
+        [sys.executable, "-m", "checks.on_this_mac"],
+        env={**os.environ, "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert done.returncode == 0, done.stderr
+    cancelled = "$ carthas-chat phones\nNot approved. Nothing was done.\nExit 1\n"
+    approved = r"\$ carthas-chat phones\nTest phone: paired on .+, not connected yet\nExit 0\n"
+    calls = "The service answered:\nchallenge 200\nchallenge 200\nopen 200\nphones 200\n"
+    assert re.fullmatch(re.escape(cancelled) + approved + calls, done.stdout), done.stdout
+    assert len((folder / "key.asked").read_text().splitlines()) == 2
