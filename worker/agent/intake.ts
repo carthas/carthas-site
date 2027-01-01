@@ -1,0 +1,171 @@
+import type { Attempt, Subject } from "../budget.ts";
+import type { Summary } from "../../chat/generated/message_format.ts";
+import { words } from "../../site/words.ts";
+import { draft, mayLeave, parse, reachable, replyBy } from "./gate.ts";
+import { answerRequest, askContact, recapDue, summaryTurns, type Line } from "./prompt.ts";
+import { ask, fixed, inputBound, type Billed, type Kind, type Refusal, type Reply } from "./provider.ts";
+
+// The visitor's page waits 20 seconds from Send. One second is left for the
+// way there and back.
+export const patience = 19_000;
+export const firstTry = 10_000;
+const shortest = 1_000;
+const recapAt = 12;
+
+export interface Funds {
+  nextAttempt(): Promise<number>;
+  reserve(attempt: Attempt): Promise<boolean>;
+  settle(id: number, confirmed: number | null): Promise<boolean>;
+  stop(why: Refusal): Promise<void>;
+}
+export type Payer = { chat: string; subject: Subject };
+export type Answer = {
+  text: string;
+  recap: boolean;
+  confirmed: boolean;
+  // Confirmed, and there is a way to reply: nothing is left to ask.
+  over: boolean;
+  person: boolean;
+  billed?: Billed;
+};
+export type Memory = { recap?: number; confirmed?: number; billed?: Billed };
+export type Outcome<T> =
+  | { kind: "done"; value: T }
+  | { kind: "failed" }
+  | { kind: "stopped" }
+  | { kind: "unfunded" }
+  | { kind: "stale" };
+
+// Two chats can read the same next number. Only one of them gets it, so the
+// other asks again; a refusal while the number stands still is about money.
+async function reserve(funds: Funds, attempt: Omit<Attempt, "id">) {
+  for (;;) {
+    const id = await funds.nextAttempt();
+    if (await funds.reserve({ ...attempt, id })) return id;
+    if ((await funds.nextAttempt()) === id) return;
+  }
+}
+
+// One reservation, one request, at most one settlement.
+export async function attempt(
+  funds: Funds,
+  key: string,
+  { chat, subject }: Payer,
+  purpose: Attempt["kind"],
+  messages: ReturnType<typeof answerRequest>,
+  bound: number,
+  limit: () => number,
+): Promise<Reply | undefined> {
+  const kind: Kind = purpose === "summary" ? "summary" : "answer";
+  const id = await reserve(funds, { ...subject, chat, kind: purpose });
+  if (id === undefined) return;
+  const reply = await ask(key, kind, messages, bound, limit());
+  if (reply.cost !== undefined && !(await funds.settle(id, reply.cost)))
+    return { kind: "stop", why: "discrepancy" };
+  if (reply.kind === "stop") await funds.stop(reply.why);
+  return reply;
+}
+
+const ordinary = { recap: false, confirmed: false, over: false, person: false };
+export function decide(raw: string, lines: Line[], memory: Memory, due: boolean): Answer | undefined {
+  const reply = parse(raw);
+  if (!reply) return;
+  const { mark, text } = reply;
+  const plain = { ...ordinary, person: mark === "PERSON" };
+  if (mark === "DECLINE") return { ...plain, text: words("contact.messages.declined") };
+  if (mark === "CONFIRMED") {
+    const last = lines.filter((item) => item.by === "ai-agent").at(-1)?.n;
+    if (last === undefined || (last !== memory.recap && last !== memory.confirmed)) return;
+    const over = reachable(lines);
+    const thanks = over ? "contact.messages.thanks" : "contact.messages.thanks-no-address";
+    return { ...plain, confirmed: true, over, text: words(thanks) };
+  }
+  if (!mayLeave(text)) return { ...plain, text: words("contact.messages.held-back") };
+  return { ...plain, recap: mark === "RECAP" || due, text };
+}
+
+export async function answer(
+  funds: Funds,
+  key: string,
+  payer: () => Promise<Payer | undefined>,
+  lines: Line[],
+  memory: Memory,
+  deadline: number,
+  current: () => boolean,
+): Promise<Outcome<Answer>> {
+  const since = lines.filter((item) => item.by === "ai-agent" && item.n > (memory.confirmed ?? 0));
+  const due = since.length >= recapAt - 1;
+  const notes = [...(due ? [recapDue] : []), ...(reachable(lines) ? [] : [askContact])];
+  const bound = await inputBound(lines, notes, "answer", memory.billed);
+  if (bound === undefined) return { kind: "unfunded" };
+  const messages = answerRequest(lines, notes);
+  for (const most of [firstTry, patience]) {
+    const left = () => Math.min(most, deadline - Date.now());
+    if (left() < shortest) break;
+    if (!current()) return { kind: "stale" };
+    const who = await payer();
+    if (!who) return { kind: "unfunded" };
+    const reply = await attempt(funds, key, who, "answer", messages, bound, () => Math.max(1, left()));
+    if (!reply) return { kind: "unfunded" };
+    if (reply.kind === "stop") return { kind: "stopped" };
+    if (reply.kind === "declined")
+      return {
+        kind: "done",
+        value: { ...ordinary, text: words("contact.messages.declined") },
+      };
+    if (reply.kind === "text") {
+      const value = decide(reply.text, lines, memory, due);
+      const billed = { print: fixed.print, through: lines.at(-1)!.n, tokens: reply.input };
+      if (value) return { kind: "done", value: { ...value, billed } };
+    } else if (!reply.again) break;
+  }
+  return { kind: "failed" };
+}
+
+export async function summarize(
+  funds: Funds,
+  key: string,
+  payer: Payer,
+  lines: Line[],
+  memory: Memory,
+  prior: Summary | undefined,
+  limit: number,
+): Promise<Outcome<Summary>> {
+  const bound = await inputBound(lines, [], "summary", memory.billed);
+  if (bound === undefined) return { kind: "unfunded" };
+  const reply = await attempt(funds, key, payer, "summary", summaryTurns(lines), bound, () => limit);
+  if (!reply) return { kind: "unfunded" };
+  if (reply.kind === "stop") return { kind: "stopped" };
+  const written = reply.kind === "text" ? draft(reply.text, lines) : undefined;
+  if (!written) return { kind: "failed" };
+  const now = Date.now();
+  const value: Summary = { ...written, version: (prior?.version ?? 0) + 1, written_at: now };
+  // A later version keeps the day that the first one promised.
+  if (written.email || written.phone) value.reply_by = prior?.reply_by ?? replyBy(now);
+  return { kind: "done", value };
+}
+
+const synthetic: Line[] = [
+  { by: "visitor", id: "probe", n: 1, text: "Hello. We type every order twice. Can you help?" },
+];
+// One budget for the probes of each day. A provider that stays down uses up
+// that day's tries without a receipt; the next day must be able to try again.
+export const probeBudget = (now: number) => `probe/${new Date(now).toISOString().slice(0, 10)}`;
+// A made-up question under its own budget. It never carries a visitor's words.
+export async function probe(funds: Funds, key: string, chat: string): Promise<Outcome<true>> {
+  const bound = await inputBound(synthetic, [], "answer");
+  if (bound === undefined) return { kind: "unfunded" };
+  const subject = { sender: chat, localSender: chat, identifiedAt: Date.now() };
+  const reply = await attempt(
+    funds,
+    key,
+    { chat, subject },
+    "probe",
+    answerRequest(synthetic, []),
+    bound,
+    () => firstTry,
+  );
+  if (!reply) return { kind: "unfunded" };
+  if (reply.kind === "stop") return { kind: "stopped" };
+  return reply.kind === "text" && parse(reply.text) ? { kind: "done", value: true } : { kind: "failed" };
+}

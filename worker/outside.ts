@@ -1,6 +1,6 @@
 import type { Env } from "./store.ts";
 import { DurableObject } from "cloudflare:workers";
-import { type Attempt, Ledger, type Subject } from "./budget.ts";
+import { type Attempt, type Funding, Ledger, type Subject } from "./budget.ts";
 import { Inventory, type Head, type Pending, type Restoration } from "./inventory.ts";
 import { missedCopy, type CopyStatus } from "./copy.ts";
 import { ownerMail } from "./owner.ts";
@@ -138,7 +138,11 @@ export class Outside extends DurableObject<Env> {
   }
   admission() {
     const ledger = this.ledger;
-    return { availability: ledger.status(true), edge: ledger.nextBoundary() };
+    return {
+      availability: ledger.status(true),
+      edge: ledger.nextBoundary(),
+      reopens: ledger.reopens(),
+    };
   }
   status(start: boolean, subject?: Subject) {
     return this.ledger.status(start, subject);
@@ -146,21 +150,32 @@ export class Outside extends DurableObject<Env> {
   nextAttempt() {
     return this.ledger.next;
   }
-  async reserve(attempt: Attempt) {
+  private async change<T>(apply: (ledger: Ledger) => T) {
     const before = this.ledger.status(true);
-    const ok = this.ctx.storage.transactionSync(() => this.ledger.reserve(attempt));
-    if (ok) await this.alarm();
+    const result = this.ctx.storage.transactionSync(() => apply(this.ledger));
+    if (result !== false) await this.alarm();
     if (before !== this.ledger.status(true))
       this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
-    return ok;
+    return result;
   }
-  async settle(id: number, confirmed: number | null) {
-    const before = this.ledger.status(true);
-    const ok = this.ctx.storage.transactionSync(() => this.ledger.settle(id, confirmed));
-    if (ok) await this.alarm();
-    if (before !== this.ledger.status(true))
-      this.ctx.waitUntil(this.env.CHAT.getByName("chat").admissionChanged());
-    return ok;
+  reserve(attempt: Attempt) {
+    return this.change((ledger) => ledger.reserve(attempt));
+  }
+  settle(id: number, confirmed: number | null) {
+    return this.change((ledger) => ledger.settle(id, confirmed));
+  }
+  stop(why: string) {
+    return this.change((ledger) => ledger.stop(why));
+  }
+  release(chat: string) {
+    return this.change((ledger) => ledger.release(chat));
+  }
+  endProbe(chat: string) {
+    return this.change((ledger) => ledger.forget(chat));
+  }
+  // Private like the operations above: the owner command authenticates first.
+  approve(funding: Funding) {
+    return this.change((ledger) => ledger.approve(funding));
   }
   protected get alarmNow() {
     return Date.now();

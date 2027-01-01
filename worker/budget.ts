@@ -6,7 +6,8 @@ import type { Availability } from "./rules.ts";
 export const answerCost = 2_918_400,
   summaryCost = 3_686_400;
 const maxFunded = 1_600_000_000,
-  gross = 2_000_000_000;
+  gross = 2_000_000_000,
+  daily = 400_000_000;
 const pacific = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Los_Angeles",
   year: "numeric",
@@ -24,7 +25,7 @@ type PendingCost = { chat: string; amount: number; at: number; windows: string[]
 const amount = (n: number) => Number.isSafeInteger(n) && n >= 0;
 export const localDay = (now: number) => pacific.format(now);
 // Pacific midnight can be 23 or 25 hours away. Both offsets are whole hours.
-function pacificMidnight(now: number) {
+export function pacificMidnight(now: number) {
   const utc = Math.floor(now / day) * day;
   for (const offset of [7, 8, 31, 32]) {
     const edge = utc + (offset * day) / 24;
@@ -158,6 +159,39 @@ export class Ledger {
       return;
     return f;
   }
+  // Only fresh evidence from the owner's side ends a stop: never time, a probe
+  // or a new window.
+  stop(why: string) {
+    this.kv.put("stopped", why);
+  }
+  approve(f: Funding) {
+    if (
+      ![f.paid, f.credit, f.balance, f.verifiedUntil].every(amount) ||
+      f.paid > gross ||
+      f.credit > Math.min(f.paid, maxFunded) ||
+      f.balance > f.credit ||
+      f.verifiedUntil <= this.now ||
+      f.verifiedUntil > this.now + 31 * day
+    )
+      return false;
+    this.kv.put("funding", f);
+    this.kv.delete("stopped");
+    return true;
+  }
+  // When all windows that refuse a new chat have passed. Undefined: no known day.
+  reopens() {
+    const f = this.funding();
+    const cost = answerCost + summaryCost + this.total("held");
+    if (!f || cost > f.balance) return;
+    let until: number | undefined;
+    for (const key of windows(this.now)) {
+      const tenths = key.startsWith("month/") ? Math.min(f.credit, maxFunded) * 9 : daily * 10;
+      if ((this.periodTotal(key) + cost) * 10 <= tenths) continue;
+      if (cost * 10 > tenths) return;
+      until = Math.max(until ?? 0, periodEnd(key));
+    }
+    return until;
+  }
   private capacity(cost: number, start: boolean): Availability {
     const f = this.funding();
     if (!f) return "trouble";
@@ -168,7 +202,7 @@ export class Ledger {
       const used = this.periodTotal(key) + held;
       const month = key.startsWith("month/");
       if (
-        used + cost > (month ? cap : 400_000_000) ||
+        used + cost > (month ? cap : daily) ||
         (month && start && (used * 10 >= cap * 9 || (used + cost) * 10 > cap * 9))
       )
         return "limit";
@@ -249,7 +283,7 @@ export class Ledger {
     if (!hold || confirmed === null) return false;
     const f = this.kv.get<Funding>("funding");
     if (!f || !amount(confirmed) || confirmed > hold.amount || confirmed > f.balance) {
-      this.kv.put("stopped", true);
+      this.stop("discrepancy");
       return false;
     }
     const excess = hold.amount - confirmed;
@@ -269,13 +303,18 @@ export class Ledger {
     this.kv.delete(key);
     return true;
   }
-  forget(chat: string) {
+  // A chat that gets no summary must not keep the money for one.
+  release(chat: string) {
     if (this.kv.delete(`finish/${chat}`)) {
       this.adjust("held", -summaryCost);
+      this.adjust(`cost/${chat}`, -summaryCost);
       for (const account of this.kv.get<string[]>(`provision/${chat}`) ?? [])
         this.adjustAccount(account, -summaryCost);
     }
     this.kv.delete(`provision/${chat}`);
+  }
+  forget(chat: string) {
+    this.release(chat);
     this.kv.delete(`cost/${chat}`);
   }
 }

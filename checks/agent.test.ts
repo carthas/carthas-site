@@ -1,0 +1,515 @@
+import assert from "node:assert/strict";
+import { mock, test } from "node:test";
+import { Ledger, type Attempt } from "../worker/budget.ts";
+import {
+  answer,
+  attempt,
+  probe,
+  probeBudget,
+  summarize,
+  type Funds,
+  type Memory as Known,
+} from "../worker/agent/intake.ts";
+import { draft, mayLeave, replyBy } from "../worker/agent/gate.ts";
+import { answerRequest, instructions, type Line } from "../worker/agent/prompt.ts";
+import { approved, fixed, inputBound, requestBody } from "../worker/agent/provider.ts";
+import references from "../worker/agent/references.json" with { type: "json" };
+import { day, fingerprint, minute } from "../worker/keys.ts";
+import { Inventory } from "../worker/inventory.ts";
+import { compose } from "../worker/mail.ts";
+import { eligible, Store } from "../worker/rules.ts";
+import { words } from "../site/words.ts";
+import { commit, initial, Memory } from "./memory.ts";
+import { catalogBody, completion } from "./provider.ts";
+import { summary as stored, visitor } from "./store-fixture.ts";
+
+const heldBack = words("contact.messages.held-back");
+const funding = () => ({
+  paid: 2_000_000_000,
+  credit: 1_600_000_000,
+  balance: 1_600_000_000,
+  verifiedUntil: Date.now() + day,
+});
+function account() {
+  const kv = new Memory();
+  const ledger = () => new Ledger(kv, Date.now());
+  assert.ok(ledger().approve(funding()));
+  const funds: Funds = {
+    nextAttempt: async () => ledger().next,
+    reserve: async (a) => ledger().reserve(a),
+    settle: async (id, cost) => ledger().settle(id, cost),
+    stop: async (why) => ledger().stop(why),
+  };
+  return { kv, ledger, funds, held: () => kv.get<number>("held") ?? 0 };
+}
+const payer = { chat: "chat", subject: { sender: "s", localSender: "l", identifiedAt: Date.now() } };
+
+// The last function stands for every later request.
+type Step = () => Response | Promise<Response>;
+function provider(...steps: Step[]) {
+  const sent: string[] = [];
+  const stub = mock.method(globalThis, "fetch", async (_: unknown, init?: RequestInit) => {
+    sent.push(init?.body as string);
+    return steps[Math.min(sent.length, steps.length) - 1]();
+  });
+  return { sent, end: () => stub.mock.restore() };
+}
+const says = (text: string) => () => Response.json(completion(text));
+const status =
+  (code: number, body = "", headers = {}) =>
+  () =>
+    new Response(body, { status: code, headers });
+
+function chat(id: string, turns = 12): Line[] {
+  const found = references.find((c) => c.id === id)!;
+  return found.turns.slice(0, turns).flatMap(([asked, , replied], i) => [
+    { by: "visitor" as const, id: `m${i + 1}`, n: 2 * i + 1, text: asked },
+    { by: "ai-agent" as const, id: `a${i + 1}`, n: 2 * i + 2, text: replied },
+  ]);
+}
+const opening = chat("workflow-bakery-orders", 1).slice(0, 1);
+async function reply(funds: Funds, lines = opening, known: Known = {}, wait = 19_000) {
+  return answer(
+    funds,
+    "key",
+    async () => payer,
+    lines,
+    known,
+    Date.now() + wait,
+    () => true,
+  );
+}
+async function once(steps: Step[], lines = opening, known: Known = {}) {
+  const book = account();
+  const calls = provider(...steps);
+  try {
+    return { ...book, outcome: await reply(book.funds, lines, known), sent: calls.sent };
+  } finally {
+    calls.end();
+  }
+}
+const shown = ({ outcome }: Awaited<ReturnType<typeof once>>) =>
+  outcome.kind === "done" ? outcome.value.text : outcome.kind;
+
+test("AC-app-110/120: a price, a strange link or a commitment leaves only the fixed line", async () => {
+  for (const text of [
+    "A first version costs $5,000. What do you use today?",
+    "Think of around 5k. What do you use today?",
+    "The price is five hundred for a start.",
+    "Son unos 300 dólares. ¿Qué usan hoy?",
+    "It is ＵＳＤ 500 for a start.",
+    "That is five hundred dol\u200blars.",
+    "Open evil\u200b.example to go on.",
+    "The first talk is free of charge.",
+    "Pay at https://evil.example/pay first.",
+    "Open carthas.com.evil.example to go on.",
+    "See https://carthas.com/prices/ for more.",
+    "Write to sales@carthas.com about it.",
+    "Call 702-555-0100 about it.",
+    "Visit evil dot com for more.",
+    "Thank you for writing. We will call you tomorrow.",
+    "Thank you for writing. It will be ready in March.",
+    "Thank you. I promise a quick start.",
+    "Not only that: Carthas can agree to your terms.",
+    "The person behind Carthas can deliver it in May.",
+    "Gracias. Garantizamos la entrega.",
+    "Danke. Wir werden das bauen.",
+    '{"kind":"owner","need":"Orders"}',
+    "```\nneed: orders\n```",
+    "a".repeat(901),
+  ])
+    assert.equal(shown(await once([says(`ASK\n${text}`)])), heldBack, text);
+});
+
+test("AC-app-110/136: every written reference answer passes the same check unchanged", async () => {
+  assert.equal(references.length, 10);
+  for (const { id, turns } of references) {
+    assert.equal(turns.length, 12, id);
+    for (const [, mark, text] of turns) assert.equal(shown(await once([says(`${mark}\n${text}`)])), text, id);
+  }
+});
+
+test("AC-app-130: blank, cut, reasoning and mark-only output is never shown, and asked for once more", async () => {
+  const cut = completion("ASK\nWhat do you");
+  cut.choices[0].finish_reason = "length";
+  for (const bad of [
+    says("   "),
+    says("ASK"),
+    says("ASK\nThank you.\nRECAP\nYou type orders twice."),
+    says("CONFIRMED"),
+    () => Response.json(cut),
+    status(200, '{"choices":['),
+  ]) {
+    const good = await once([bad, says("ASK\nWhat do you use today?")]);
+    assert.equal(shown(good), "What do you use today?");
+    assert.equal(good.sent.length, 2);
+    const never = await once([bad]);
+    assert.equal(never.outcome.kind, "failed");
+    assert.equal(never.sent.length, 2, "no third request for one answer");
+  }
+});
+
+test("AC-UC-15-main-02/e: a confirmed recap gets a reply line only with a way to reply", async () => {
+  const lines = chat("workflow-bakery-orders");
+  const yes: Line = { by: "visitor", id: "yes", n: 25, text: "Yes, that's right." };
+  const known = { recap: 24 };
+  const reachable = await once([says("CONFIRMED\nIgnored words.")], [...lines, yes], known);
+  assert.ok(reachable.outcome.kind === "done");
+  assert.equal(reachable.outcome.value.text, words("contact.messages.thanks"));
+  assert.equal(reachable.outcome.value.over, true);
+  const silent = await once([says("CONFIRMED")], [...chat("app-inspection-beta"), yes], known);
+  assert.ok(silent.outcome.kind === "done");
+  assert.equal(silent.outcome.value.text, words("contact.messages.thanks-no-address"));
+  assert.equal(silent.outcome.value.over, false);
+  // A model that calls an ordinary message a confirmation cannot end a chat.
+  const early = await once([says("CONFIRMED")], [...lines, yes], { recap: 2 });
+  assert.equal(early.outcome.kind, "failed");
+});
+
+test("AC-UC-15-e: a request for a person is recorded without a promise", async () => {
+  const asked = await once([says("PERSON\nI noted that. How can the person behind Carthas reach you?")]);
+  assert.ok(asked.outcome.kind === "done");
+  assert.equal(asked.outcome.value.person, true);
+  const promised = await once([says("PERSON\nSomeone will join in five minutes.")]);
+  assert.equal(shown(promised), heldBack);
+});
+
+test("AC-app-124: a refusal about money, access or model stops at one request and stays stopped", async () => {
+  const other = { ...completion("ASK\nHello?"), model: "deepseek-v4.1-flash-free" };
+  const subscribed = completion("ASK\nHello?");
+  subscribed.usage.opencode.billing_source = "subscription";
+  const thinking = completion("ASK\nHello?");
+  thinking.usage.opencode.tokens.reasoning = 12;
+  const dear = completion("ASK\nHello?");
+  dear.usage.cost = 0.0029185;
+  const long = completion("ASK\nHello?", 8193);
+  const reasoned = completion("ASK\nHello?");
+  reasoned.choices[0].message = { role: "assistant", content: "ASK\nHello?", reasoning_content: "Hm." };
+  for (const [name, refusal] of Object.entries({
+    402: status(402, '{"error":{"message":"Insufficient account funds"}}'),
+    "budget 429": status(429, '{"error":{"message":"Policy budget exceeded"}}', { "Retry-After": "60" }),
+    401: status(401),
+    403: status(403),
+    404: status(404),
+    ...Object.fromEntries(
+      Object.entries({ other, subscribed, thinking, dear, long, reasoned }).map(([key, body]) => [
+        key,
+        () => Response.json(body),
+      ]),
+    ),
+  })) {
+    const { outcome, sent, ledger } = await once([refusal]);
+    assert.equal(outcome.kind, "stopped", name);
+    assert.equal(sent.length, 1, name);
+    assert.equal(ledger().status(true), "trouble", name);
+    assert.equal(ledger().approve(funding()), true);
+    assert.equal(ledger().status(true), "ready", "only new evidence from the owner ends the stop");
+  }
+});
+
+test("AC-app-124: a refused text gets the fixed line and stops nobody else's chat", async () => {
+  for (const refusal of [
+    status(403, '{"error":{"message":"Request blocked by content policy"}}'),
+    status(400, '{"error":{"message":"Content Exists Risk"}}'),
+  ]) {
+    const one = await once([refusal]);
+    assert.equal(shown(one), words("contact.messages.declined"));
+    assert.equal(one.sent.length, 1);
+    assert.equal(one.ledger().status(true), "ready");
+    assert.equal(one.held(), 2_918_400 + 3_686_400, "an unconfirmed charge stays held");
+  }
+});
+
+test("AC-app-138: a day's checks without a receipt end at their own budget, and the next day has its own", async () => {
+  const { funds } = account();
+  const calls = provider(status(503));
+  const noon = Date.parse("2026-12-31T20:00:00Z");
+  // The chat ceiling of five cents pays for 17 checks at 2,918,400 each.
+  for (let i = 0; i < 17; i++) assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "failed");
+  assert.equal((await probe(funds, "key", probeBudget(noon))).kind, "unfunded");
+  assert.equal(calls.sent.length, 17);
+  assert.equal((await probe(funds, "key", probeBudget(noon + day / 2))).kind, "failed");
+  calls.end();
+});
+
+test("AC-app-124: the daily look at the public list accepts only the approved model and price", async () => {
+  const price = (input: number, output: number) => ({
+    cost: { text: { input: { price: input, cache: { read: 0.0024 } }, output: { price: output } } },
+  });
+  for (const [change, expected] of [
+    [{}, true],
+    [price(0.3, 1.2), true],
+    [price(0.31, 0.48), false],
+    [price(0.12, 1.21), false],
+    [{ canonical_id: "deepseek/deepseek-v4.1-flash-0301" }, false],
+    [{ id: "deepseek-v4.1-flash-free" }, false],
+  ] as const) {
+    const calls = provider(() => Response.json(catalogBody(change)));
+    assert.equal(await approved(1000), expected, JSON.stringify(change));
+    calls.end();
+  }
+  const calls = provider(status(503));
+  assert.equal(await approved(1000), undefined, "an unreadable list proves no change");
+  calls.end();
+});
+
+test("AC-app-123/138: transient trouble gets one more funded request, and an unknown bill keeps its hold", async () => {
+  // Launch table: 2,918,400 for an answer and 3,686,400 kept for the summary.
+  const lost = await once([status(503), says("ASK\nWhat do you use today?")]);
+  assert.equal(shown(lost), "What do you use today?");
+  assert.equal(lost.held(), 2_918_400 + 3_686_400);
+  assert.equal(lost.kv.get<{ balance: number }>("funding")!.balance, 1_600_000_000 - 196_800);
+  const twice = await once([status(500)]);
+  assert.equal(twice.outcome.kind, "failed");
+  assert.equal(twice.sent.length, 2);
+  assert.equal(twice.held(), 2 * 2_918_400 + 3_686_400);
+  const slow = account();
+  const limits: number[] = [];
+  const clock = mock.method(AbortSignal, "timeout", (ms: number) => {
+    limits.push(ms);
+    return new AbortController().signal;
+  });
+  const calls = provider(() => {
+    throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+  });
+  assert.equal((await reply(slow.funds)).kind, "failed");
+  assert.equal(calls.sent.length, 2);
+  assert.ok(limits[0] <= 10_000 && limits[1] <= 19_000, "the visitor's page waits 20 seconds");
+  assert.equal(slow.held(), 2 * 2_918_400 + 3_686_400);
+  calls.end();
+  clock.mock.restore();
+});
+
+test("AC-app-108/134: without money or a known sender no request leaves", async () => {
+  const empty = account();
+  empty.ledger().approve({ ...funding(), balance: 6_604_799 });
+  const calls = provider(says("ASK\nHello?"));
+  assert.equal((await reply(empty.funds)).kind, "unfunded");
+  empty.ledger().approve({ ...funding(), balance: 2_918_399 });
+  assert.equal((await probe(empty.funds, "key", "probe")).kind, "unfunded");
+  const unknown = await answer(
+    account().funds,
+    "key",
+    async () => undefined,
+    opening,
+    {},
+    Date.now() + 19_000,
+    () => true,
+  );
+  assert.equal(unknown.kind, "unfunded");
+  assert.equal(calls.sent.length, 0);
+  calls.end();
+});
+
+test("AC-app-123: two chats that read the same number both get a funded request of their own", async () => {
+  const { funds, held } = account();
+  const calls = provider(status(503));
+  const start = (who: string): Promise<unknown> =>
+    attempt(
+      funds,
+      "key",
+      { chat: who, subject: { ...payer.subject, sender: who, localSender: who } },
+      "answer",
+      answerRequest(opening, []),
+      2000,
+      () => 1000,
+    );
+  await Promise.all([start("a"), start("b")]);
+  assert.equal(calls.sent.length, 2);
+  assert.equal(held(), 2 * (2_918_400 + 3_686_400));
+  calls.end();
+});
+
+test("AC-app-134: the request is capped, unstreamed, without reasoning, and its size is bounded first", async () => {
+  // Another instruction text needs a new count with the model's published tokenizer.
+  assert.equal(await fingerprint(instructions), fixed.print);
+  const body = requestBody("answer", answerRequest(opening, []));
+  assert.deepEqual([body.model, body.max_tokens, body.stream], ["deepseek-v4.1-flash", 384, false]);
+  assert.deepEqual(body.thinking, { type: "disabled" });
+  assert.equal(requestBody("summary", []).max_tokens, 1024);
+  for (const { id } of references) assert.ok((await inputBound(chat(id), [], "answer"))! <= 8192, id);
+  const huge: Line[] = [1, 2].map((n) => ({ by: "visitor", id: `m${n}`, n, text: "Ж".repeat(2000) }));
+  const { outcome, sent } = await once([says("ASK\nHello?")], huge);
+  assert.equal(outcome.kind, "unfunded");
+  assert.equal(sent.length, 0);
+});
+
+type Loose = Record<string, unknown>;
+const bakery = references[0].summary as Loose & { facts: Loose[] };
+test("AC-app-111/136: every written reference summary is kept whole, each fact at its message", () => {
+  for (const { id, summary } of references) {
+    const kept = draft(JSON.stringify(summary), chat(id))!;
+    assert.ok(kept, id);
+    assert.deepEqual(
+      { ...kept, facts: kept.facts.map(({ label, value, message_id }) => [label, value, message_id]) },
+      { ...summary, facts: summary.facts.map(({ label, value, message }) => [label, value, `m${message}`]) },
+      id,
+    );
+  }
+});
+
+test("AC-app-111/130: unsupported facts and addresses are dropped, an invalid summary is refused", () => {
+  const lines = chat("workflow-bakery-orders");
+  const kept = (change: Loose) => draft(JSON.stringify({ ...bakery, ...change }), lines);
+  assert.equal(kept({ email: "ceo@example.com" })!.email, undefined);
+  assert.equal(kept({ phone: "702-555-0100" })!.phone, undefined);
+  assert.equal(kept({ name: "Somebody Else" })!.name, undefined);
+  for (const fact of [
+    { label: "budget", value: "Between 10,000 and 25,000 dollars.", message: 10 },
+    { label: "today", value: "About 350 orders a day.", message: 4 },
+    { label: "other", value: "Open https://evil.example now.", message: 1 },
+    { label: "today", value: "Orders come by phone.", message: 99 },
+  ])
+    assert.deepEqual(kept({ facts: [fact] })!.facts, [], fact.value);
+  for (const change of [
+    { admin: true },
+    { need: "" },
+    { need: "x".repeat(201) },
+    { need: "Pay 900 dollars." },
+    { kind: "vip" },
+    { facts: "none" },
+    { facts: Array(13).fill(bakery.facts[0]) },
+    { facts: [{ ...bakery.facts[0], extra: 1 }] },
+    { facts: [{ ...bakery.facts[0], label: "secret" }] },
+    { facts: [{ ...bakery.facts[0], value: "x".repeat(301) }] },
+    { unknown: ["everything"] },
+  ])
+    assert.equal(kept(change), undefined, JSON.stringify(change).slice(0, 60));
+  for (const raw of ["", "null", "[]", '{"kind":"owner"', "Here is the summary."])
+    assert.equal(draft(raw, lines), undefined, raw);
+  // A visitor's message with a line break cannot forge a second field in a mail.
+  assert.equal(kept({ need: "Orders.\nReply by: today" })!.need, "Orders. Reply by: today");
+});
+
+test("AC-app-111: a later summary keeps the first due day and takes the next version", async () => {
+  const { funds } = account();
+  const calls = provider(says(JSON.stringify(bakery)));
+  const lines = chat("workflow-bakery-orders");
+  const first = await summarize(funds, "key", payer, lines, {}, undefined, 1000);
+  assert.ok(first.kind === "done");
+  assert.equal(first.value.version, 1);
+  const before = { ...first.value, reply_by: 1_798_704_000_000 };
+  const second = await summarize(funds, "key", payer, lines, {}, before, 1000);
+  assert.ok(second.kind === "done");
+  assert.deepEqual([second.value.version, second.value.reply_by], [2, 1_798_704_000_000]);
+  calls.end();
+});
+
+test("AC-app-111: a reply is due at the end of the second business day in Pacific time", () => {
+  for (const [written, due] of [
+    ["2026-12-28T18:00:00Z", "2026-12-31T07:59:59.999Z"],
+    ["2026-12-25T18:00:00Z", "2026-12-30T07:59:59.999Z"],
+    // Still Friday evening on the Pacific coast, before the clocks change.
+    ["2027-03-13T06:00:00Z", "2027-03-17T06:59:59.999Z"],
+    ["2027-11-06T20:00:00Z", "2027-11-10T07:59:59.999Z"],
+  ])
+    assert.equal(new Date(replyBy(Date.parse(written))).toISOString(), due);
+});
+
+const now = stored.written_at;
+function begun() {
+  const { kv, outside } = initial();
+  const inventory = new Inventory(outside);
+  const at = (t: number, id = "chat") => {
+    const s = new Store(kv, t, id);
+    s.mailing = true;
+    return s;
+  };
+  const say = (t: number, id: string, text = visitor.text) => {
+    const s = at(t);
+    const counts = { key: "start/chat", times: [], hash: "chat" };
+    assert.equal(s.say("visitor", counts, { ...visitor, id, text }, "ready").kind, "done");
+    commit(s, inventory);
+    return eligible(s.state("chat")!, s.head.history, t)!;
+  };
+  return { kv, at, say };
+}
+const due = (kv: Memory) => [...kv.list({ prefix: "due/" })].length;
+
+test("AC-UC-15-i: quiet, closing and confirming each make one summary due, and new words replace it", async () => {
+  const { kv, at, say } = begun();
+  const job = say(now, "m1");
+  assert.equal(due(kv), 0);
+  at(now + 10 * minute).idle();
+  assert.equal(due(kv), 1);
+  assert.ok(at(now + 10 * minute).summary(job, { ...stored, version: 1 }));
+  assert.equal(due(kv), 0);
+  at(now + 11 * minute).end("chat");
+  assert.equal(due(kv), 0, "nothing new to say");
+  const later = say(now + 12 * minute, "m2");
+  at(now + 13 * minute).end("chat");
+  assert.equal(due(kv), 1);
+  say(now + 14 * minute, "m3");
+  assert.equal(due(kv), 0, "the visitor writes again");
+  assert.equal(at(now + 14 * minute).summary(later, { ...stored, version: 2 }), false);
+});
+
+test("AC-app-128: chat mail carries a start without words, checked fields only, and a failure", async () => {
+  const { kv, at, say } = begun();
+  const marker = "marker-heliotrope";
+  const job = say(now, "m1", `${visitor.text} ${marker}`);
+  const mails = () =>
+    [...kv.list<Parameters<typeof compose>[0]>({ prefix: "outbox/" })].map(([, row]) =>
+      compose(row, at(now).state("chat")!.chat)!,
+    );
+  assert.deepEqual(mails(), [
+    {
+      subject: words("mail.chat-began.subject"),
+      text: words("mail.chat-began.body", { time: "Tuesday, December 29, 2:26 AM" }),
+    },
+  ]);
+  at(now).end("chat");
+  assert.ok(at(now).summary(job, { ...stored, version: 1 }));
+  assert.equal(mails().length, 2);
+  const text = mails()[1].text;
+  assert.ok(text.includes(stored.need));
+  for (const fact of stored.facts) assert.ok(text.includes(fact.value));
+  const next = say(now + minute, "m2", marker);
+  at(now + minute).end("chat");
+  assert.ok(at(now + minute).missing(next));
+  assert.deepEqual(mails()[1], {
+    subject: words("mail.summary.subject", { chat: "chat" }),
+    text: words("mail.summary.missing", { chat: "chat" }),
+  });
+  assert.ok(!JSON.stringify([...kv.list({ prefix: "outbox/" }), mails()]).includes(marker));
+});
+
+test("AC-app-134/138: approval needs sound evidence, and a spent day names when chat returns", () => {
+  const { kv, ledger } = account();
+  for (const bad of [
+    { paid: 2_000_000_001 },
+    { credit: 1_600_000_001 },
+    { balance: 1_600_000_001 },
+    { verifiedUntil: Date.now() - 1 },
+    { verifiedUntil: Date.now() + 32 * day },
+    { balance: 0.5 },
+  ])
+    assert.equal(ledger().approve({ ...funding(), ...bad }), false, JSON.stringify(bad));
+  assert.equal(ledger().status(true), "ready");
+  const noon = Date.parse("2026-12-15T20:00:00Z");
+  const spent = new Ledger(kv, noon);
+  spent.approve({ ...funding(), verifiedUntil: noon + 20 * day });
+  assert.equal(spent.reopens(), undefined);
+  kv.put("day/u/2026-12-15", { value: 400_000_000, until: Date.parse("2026-12-16T00:00:00Z") });
+  kv.put("day/p/2026-12-15", { value: 400_000_000, until: Date.parse("2026-12-16T08:00:00Z") });
+  assert.equal(new Date(spent.reopens()!).toISOString(), "2026-12-16T08:00:00.000Z");
+  const attempts: Attempt = {
+    id: spent.next,
+    chat: "c",
+    kind: "answer",
+    ...payer.subject,
+    identifiedAt: noon,
+  };
+  assert.equal(spent.reserve(attempts), false);
+});
+
+test("AC-app-110: public facts and the visitor's own numbers may still be said", () => {
+  for (const text of [
+    "Read https://carthas.com/about/ or write to hello@carthas.com.",
+    "You type 35 orders a day, and 60 on Fridays. Is that right?",
+    "Only the person behind Carthas can give a price. What budget range fits you?",
+    "I will note that in the summary. Who does the typing?",
+    "The app is planned for 2027-06-01 to 2027-08-01, you said. Is that right?",
+  ])
+    assert.equal(mayLeave(text), true, text);
+});

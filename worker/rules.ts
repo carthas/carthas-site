@@ -16,6 +16,8 @@ import type {
 } from "../chat/generated/message_format.ts";
 import { day, expiring, minute, serial, type KV } from "./keys.ts";
 import type { Change, Deletion, Head, Pending, Survivor } from "./inventory.ts";
+import type { Answer, Memory } from "./agent/intake.ts";
+import type { Notice } from "./mail.ts";
 
 export type RecordState = {
   chat: Conversation;
@@ -25,11 +27,18 @@ export type RecordState = {
   recent: number[];
   answers: number[];
   human: boolean;
+  // What the AI agent needs to know about its own earlier turns.
+  agent?: Memory & { person?: boolean };
+  // The visitor's turn that the last summary, or the notice of a missing one, covers.
+  covered?: number;
   summaryEvent?: number;
   openedEvent?: number;
 };
 export type Traffic = { times: number[]; key: string; hash: string };
 export type Job = { id: string; history: string; generation: number; turn: number };
+// A summary to write. Its tries and their hour survive a restart.
+export type Due = { at: number; since: number; tries: number };
+export type Posted = Notice & { stamp: string };
 export type Availability = "ready" | "trouble" | "limit";
 export type Result = DoneFrame | RefusedFrame;
 export const denied = (call: string, why: RefusedFrame["why"]): RefusedFrame => ({
@@ -45,6 +54,7 @@ export const done = (call: string, n?: number): DoneFrame => ({
 const within = (times: number[], now: number, span: number) => times.filter((t) => t > now - span);
 const live = (id: string) => `live/${id}`;
 const record = (id: string) => `chat/${id}`;
+export const dueKey = (id: string) => `due/${id}`;
 const detail = (id: string) => `detail/${id}/`;
 const events = (n: number) => `event/${serial(n)}`;
 const position = (chat: Conversation) => `list/${serial(chat.n)}`;
@@ -68,6 +78,8 @@ export class Store {
   operation: string;
   emitted: Event[] = [];
   visible: VisitorEvent[] = [];
+  // Off until somebody can send mail, so that no row waits for a sender.
+  mailing = false;
   constructor(kv: KV, now: number, operation: string) {
     this.kv = kv;
     this.now = now;
@@ -91,6 +103,30 @@ export class Store {
   }
   phone(id: string) {
     return !!this.kv.get(`phone/${id}`);
+  }
+  lines(id: string) {
+    return [...this.kv.list<Message>({ prefix: `${detail(id)}message/` })].map(([, m]) => m);
+  }
+  // One row for each thing to say, so a newer one replaces an unsent older one.
+  post(notice: Notice) {
+    if (!this.mailing) return;
+    const about = "chat" in notice ? notice.chat : notice.kind === "began" ? this.operation : "site";
+    const kind = notice.kind === "back" ? "offline" : notice.kind === "missing" ? "summary" : notice.kind;
+    this.kv.put<Posted>(`outbox/${kind}/${about}`, { ...notice, stamp: this.operation });
+  }
+  private summaryDue(state: RecordState) {
+    if (state.turn > (state.covered ?? 0))
+      this.kv.put<Due>(dueKey(state.chat.id), { at: this.now, since: this.now, tries: 0 });
+  }
+  // No summary will come for this turn. The chat stays, and the owner hears it.
+  missing(job: Job) {
+    const s = this.state(job.id);
+    if (!s?.key || s.turn !== job.turn) return false;
+    this.kv.delete(dueKey(job.id));
+    this.kv.delete(`turn/${job.id}`);
+    this.kv.put(record(job.id), { ...s, covered: s.turn });
+    this.post({ kind: "missing", chat: job.id });
+    return true;
   }
   revoke(phone: string, proof?: string) {
     const device = this.kv.get<{ name: string }>(`phone/${phone}`);
@@ -187,8 +223,10 @@ export class Store {
     const message = { n, by, text, id, at: this.now };
     c.last_message_at = this.now;
     c.waiting = by === "visitor";
-    if (by === "visitor") state.turn = n;
-    else this.kv.delete(`turn/${c.id}`);
+    if (by === "visitor") {
+      state.turn = n;
+      this.kv.delete(dueKey(c.id));
+    }
     if (by === "answerer") state.human = true;
     this.kv.put(`${root}id/${id}`, n);
     this.kv.put(`${root}message/${serial(n)}`, message);
@@ -248,6 +286,7 @@ export class Store {
       this.stage({ action: "register", id, key });
       this.kv.put(`key/${key}`, id);
       this.append(s, "began");
+      this.post({ kind: "began", at: this.now });
     }
     s.chat.status = "live";
     delete s.chat.ended_at;
@@ -262,13 +301,14 @@ export class Store {
     s.chat.status = "ended";
     s.chat.ended_at = this.now;
     this.kv.delete(live(id));
+    this.summaryDue(s);
     this.append(s, "ended");
   }
   idle() {
     for (const [key, until] of [...this.kv.list<number>({ prefix: "live/" })])
       if (until <= this.now) this.end(key.slice(5));
   }
-  answer(job: Job, id: string, text: string) {
+  answer(job: Job, id: string, text: string, turn?: Omit<Answer, "text">) {
     const s = this.state(job.id);
     const expected = s && eligible(s, this.head.history, this.now);
     if (
@@ -283,7 +323,18 @@ export class Store {
     const times = within(s.answers, this.now, day);
     if (times.length >= 40) return false;
     s.answers = [...times, this.now];
+    const agent = { ...s.agent };
+    if (turn) {
+      if (turn.person && !agent.person) this.append(s, "wants-person");
+      agent.person ||= turn.person;
+      agent.billed = turn.billed ?? agent.billed;
+      if (turn.recap) agent.recap = this.last + 1;
+      if (turn.confirmed) agent.confirmed = this.last + 1;
+      s.agent = agent;
+    }
     this.message(s, "ai-agent", id, text);
+    if (turn?.over) this.end(job.id);
+    else if (turn?.confirmed) this.summaryDue(s);
     return true;
   }
   summary(job: Job, value: Summary) {
@@ -308,7 +359,11 @@ export class Store {
     delete summary.replied_at;
     if (s.chat.summary?.replied_at !== undefined) summary.replied_at = s.chat.summary.replied_at;
     s.chat.summary = summary;
+    s.covered = s.turn;
+    this.kv.delete(dueKey(job.id));
+    if (s.chat.status === "ended") this.kv.delete(`turn/${job.id}`);
     this.append(s, "summary", { summary });
+    this.post({ kind: "summary", chat: job.id });
     return true;
   }
   act(
@@ -406,6 +461,9 @@ export class Store {
     if (s.key) this.kv.delete(`key/${s.key}`);
     this.kv.delete(live(c.id));
     this.kv.delete(`turn/${c.id}`);
+    this.kv.delete(dueKey(c.id));
+    this.kv.delete(`answering/${c.id}`);
+    if (!keep) this.kv.delete(`outbox/summary/${c.id}`);
     this.kv.delete(position(c));
     let startAfter: string | undefined;
     for (;;) {
@@ -430,6 +488,8 @@ export class Store {
     this.kv.delete(record(c.id));
     if (keep) {
       delete s.key;
+      delete s.agent;
+      delete s.covered;
       Object.assign(s, { local: 0, turn: 0, recent: [], answers: [] });
       Object.assign(c, {
         status: "ended",

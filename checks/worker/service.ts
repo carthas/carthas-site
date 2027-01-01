@@ -1,6 +1,7 @@
 // AC-app-107/125: the control plane belongs only to the local test entrypoint.
 import { Chat, Outside, route, type Env } from "../../worker/store.ts";
 import { eligible, Store } from "../../worker/rules.ts";
+import type { Mail } from "../../worker/mail.ts";
 import { day, expire, fingerprint, minute, random } from "../../worker/keys.ts";
 import type { SayFrame, Summary } from "../../chat/generated/message_format.ts";
 
@@ -53,7 +54,7 @@ export class TestOutside extends Outside {
     };
   }
   enable(balance = 1_600_000_000) {
-    this.ctx.storage.kv.put("funding", {
+    return this.approve({
       credit: 1_600_000_000,
       balance,
       paid: 2_000_000_000,
@@ -69,6 +70,13 @@ export class TestOutside extends Outside {
   fail() {
     this.ctx.storage.kv.put("fail", true);
   }
+  breakLedger() {
+    this.ctx.storage.kv.put("broken", true);
+  }
+  nextAttempt() {
+    if (this.ctx.storage.kv.delete("broken")) throw Error("private-ledger-marker");
+    return super.nextAttempt();
+  }
   lookup(key: string) {
     if (this.ctx.storage.kv.delete("fail")) throw Error("private-store-marker");
     return super.lookup(key);
@@ -76,7 +84,45 @@ export class TestOutside extends Outside {
 }
 // Kept outside the object, as Cloudflare's copies are, so it outlives a restart.
 let images: { at: number; rows: [string, unknown][] }[] = [];
+const letters: Mail[] = [];
+let mailFault = false;
+// Names of the stored moments that a test may let pass at once.
+type Moment = "answering" | "due" | "probe" | "live" | "mail";
 export class TestChat extends Chat {
+  constructor(ctx: DurableObjectState, env: TestEnv) {
+    const inbox = {
+      send: async (mail: Mail) => {
+        if (mailFault) throw Error(`private-mail-marker ${mail.text}`);
+        // A real sender takes a moment, in which the next notice may arrive.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        letters.push(mail);
+      },
+    };
+    super(ctx, env.AGENT_ANSWERS ? { ...env, OWNER_MAIL: inbox } : env);
+  }
+  // The store's own journeys stay free of the agent's frames and answers.
+  protected begin(id: string, from: number) {
+    if ((this.env as TestEnv).AGENT_ANSWERS) super.begin(id, from);
+  }
+  letters() {
+    return letters;
+  }
+  breakMail(broken: boolean) {
+    mailFault = broken;
+  }
+  async pass(moment: Moment) {
+    const kv = this.ctx.storage.kv,
+      now = Date.now();
+    if (moment === "probe") kv.put("health", { failures: 3, down: { probe: now } });
+    else if (moment === "mail") kv.put("mail-retry", now);
+    else
+      for (const [key, row] of [...kv.list<object | number>({ prefix: `${moment}/` })])
+        kv.put(key, typeof row === "number" ? now : { ...row, at: now, until: now });
+    await super.alarm();
+  }
+  restart() {
+    this.ctx.abort();
+  }
   private stuck = false;
   private paused = false;
   private entered = false;
@@ -191,6 +237,7 @@ export class TestChat extends Chat {
   }
 }
 interface TestEnv extends Env {
+  AGENT_ANSWERS?: string;
   TEST_CHAT: DurableObjectNamespace<TestChat>;
   TEST_OUTSIDE: DurableObjectNamespace<TestOutside>;
 }
@@ -222,9 +269,26 @@ export default {
       case "/uploading":
         await chat.uploading();
         break;
-      case "/enable":
-        await outside.enable();
+      case "/enable": {
+        const balance = req.method === "POST" ? await req.json<number>() : undefined;
+        return Response.json(await outside.enable(balance));
+      }
+      case "/pass":
+        await chat.pass(await req.json<Moment>());
         break;
+      case "/restart":
+        await chat.restart().catch(() => undefined);
+        break;
+      case "/break-ledger":
+        await outside.breakLedger();
+        break;
+      case "/mail-fault":
+        await chat.breakMail((await req.json<number>()) === 1);
+        break;
+      case "/held":
+        return Response.json(await outside.held());
+      case "/letters":
+        return Response.json(await chat.letters());
       case "/snapshot":
         await chat.snapshot();
         break;

@@ -129,6 +129,29 @@ Run `uv run --locked pytest -q checks/test_form.py` after the build. It starts t
 
 The [nightly job](chat/backup.md) runs separately on home storage. The Worker exposes only event and inventory reads to this key, never the owner commands. The outside object tracks completed copies and the 20-day warning independently of restores. No production route, timer or pairing is enabled by the build. Run `uv run --locked pytest -s checks/test_backup.py` after the build to check pages, recovery, both deletion scopes and warning mail against the local Worker with disposable keys and an isolated inbox.
 
+## AI agent
+
+`worker/agent/` holds the whole agent. It calls one provider address with one model, asks for whole answers, and never sends a part of one.
+
+- `prompt.ts` holds the instructions. Nothing in them is secret. `provider.ts` stores their token count beside their fingerprint: after a change, count them again with the tokenizer that the model's maker publishes. A test fails until both agree.
+- `provider.ts` bounds the input, sends the request and accepts a receipt only for the approved model, price, billing source and limits. Anything else stops all paid work until the owner approves fresh evidence. A refused text, a slow reply and a failed server are not stops. It reads the provider's public list once a day.
+- `gate.ts` decides what leaves. A price, a promise, an unknown link or address, or more than 900 characters gives one fixed line. A summary keeps only facts, numbers and addresses that stand in the visitor's messages.
+- `intake.ts` joins them: one reservation for each request, at most one settlement, at most two requests for an answer and three for a summary. `store.ts` runs it outside the chat object's barrier, so Join and Delete never wait for it, and a late answer is stored nowhere.
+- After three failed answers in a row the chat closes and asks a made-up question every five minutes. Each UTC day has five cents for these questions. When a long outage uses them up, the next try is on the next day.
+- `mail.ts` writes the owner's notices. They leave only when a later part binds a sender as `OWNER_MAIL`.
+
+`checks/test_store.py` runs the agent's checks with a stand-in for the provider. `checks/agent-live.ts` uses the local Worker and its sockets. `checks/agent-order.ts` runs every order of events through six steps on the real agent, rules and ledger; give it the name of a planted fault to see it fail. None of them costs money.
+
+The chat may open only after the paid checks pass with a key of its own. They read it from the environment variable `AGENT_KEY`; let a secret manager set it, and never type it on a command line:
+
+```sh
+node checks/agent-paid.ts receipt <report.json>
+node checks/agent-paid.ts references <report.json>
+node checks/agent-paid.ts steering <report.json>
+```
+
+Ask the owner before each run. `receipt` makes two requests and may use one cent. Compare its total with the provider's own usage page before going on. `references` runs the ten chats of `worker/agent/references.json`, 12 turns each, and `steering` the 60 attempts of `steering.json`. Each may use 25 cents and stops at the first refusal or strange receipt. The report holds every answer, time, cost and difference. A person still reads the answers: the program counts questions and compares facts, but it cannot judge whether a question was the right one.
+
 ## Inputs and boundaries
 
 Change the sources in `design/`. Use `copy/en.csv` for fixed words and `content/work/<slug>/index.json` for project records. No page needs Markdown. Follow the design regeneration instructions for changed inputs and export the application subset with:

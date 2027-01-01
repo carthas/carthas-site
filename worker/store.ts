@@ -26,7 +26,22 @@ import {
   type PairRequest,
 } from "./pairing.ts";
 import { leave, recover } from "./recovery.ts";
-import { active, denied, done, eligible, Store, type Job, type RecordState } from "./rules.ts";
+import {
+  active,
+  denied,
+  done,
+  dueKey,
+  eligible,
+  Store,
+  type Availability,
+  type Due,
+  type Job,
+  type Posted,
+  type RecordState,
+} from "./rules.ts";
+import { answer, patience, probe, probeBudget, summarize } from "./agent/intake.ts";
+import { approved } from "./agent/provider.ts";
+import { compose, type Closed, type OwnerMail } from "./mail.ts";
 import { page, type SearchState } from "./search.ts";
 export { Outside };
 
@@ -36,7 +51,17 @@ export interface Env extends MailBindings {
   SENDER_SECRET?: string;
   // The public half from the owner's Mac. Not a secret, and not kept in the repository.
   OWNER_KEY?: string;
+  AGENT_KEY?: string;
+  OWNER_MAIL?: OwnerMail;
 }
+// Three failed answers in a row close the chat until a made-up question works.
+type Health = { failures: number; down?: { probe: number } };
+type Answering = { turn: number; until: number };
+const second = minute / 60;
+const probeEvery = 5 * minute;
+const summaryHour = 60 * minute;
+const summaryTries = 3;
+const summaryLimit = 20_000;
 
 type Guest = { kind: "guest"; ticket: Ticket; until: number };
 type Visitor = { kind: "visitor"; ticket?: Ticket; key: string; replay?: number };
@@ -54,7 +79,7 @@ function close(ws: WebSocket) {
   if (ws.readyState === WebSocket.OPEN) ws.close(1000);
 }
 
-function diagnose(operation: "store" | "search") {
+function diagnose(operation: "store" | "search" | "agent" | "mail") {
   console.error(JSON.stringify({ operation, id: random(), at: Date.now() }));
 }
 
@@ -124,7 +149,19 @@ export class Chat extends DurableObject<Env> {
     return this.ctx.getWebSockets();
   }
   private store() {
-    return new Store(this.kv, Date.now(), random());
+    const store = new Store(this.kv, Date.now(), random());
+    store.mailing = !!this.env.OWNER_MAIL;
+    return store;
+  }
+  // Work of this instance only. What must outlast it is under due/ and answering/.
+  private running = new Map<string, string>();
+  private summing = new Set<string>();
+  private busy = new Set<"probe" | "mail">();
+  private get health() {
+    return this.kv.get<Health>("health") ?? { failures: 0 };
+  }
+  private available(funds: Availability): Availability {
+    return !this.env.AGENT_KEY || this.health.down ? "trouble" : funds;
   }
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -149,6 +186,16 @@ export class Chat extends DurableObject<Env> {
   private async schedule() {
     const now = Date.now();
     let alarm = expire(this.kv, now) ?? Infinity;
+    for (const [key, { at }] of this.kv.list<Due>({ prefix: "due/" }))
+      if (!this.summing.has(key.slice(4))) alarm = Math.min(alarm, at);
+    for (const [key, { until }] of this.kv.list<Answering>({ prefix: "answering/" }))
+      if (!this.running.has(key.slice(10))) alarm = Math.min(alarm, until);
+    const { down } = this.health;
+    if (down && this.env.AGENT_KEY && !this.busy.has("probe")) alarm = Math.min(alarm, down.probe);
+    if (this.env.OWNER_MAIL) {
+      alarm = Math.min(alarm, this.kv.get<number>("mail-retry") ?? Infinity);
+      alarm = Math.min(alarm, this.kv.get<number>("admission-check") ?? Infinity);
+    }
     for (const [, at] of this.kv.list<number>({ prefix: "live/" })) alarm = Math.min(alarm, at);
     for (const ws of this.sockets) {
       const a = attachment(ws);
@@ -174,6 +221,7 @@ export class Chat extends DurableObject<Env> {
     if (pending?.change.action === "erase") this.notify(pending.change.deletion);
     await this.publishStatus();
     await this.schedule();
+    this.work();
     return result;
   }
   private broadcast(store: Store) {
@@ -206,9 +254,249 @@ export class Chat extends DurableObject<Env> {
       close(ws);
     }
   }
+  private tell(frame: Frame, to: (key: string) => boolean) {
+    for (const ws of this.sockets) {
+      const a = attachment(ws);
+      if (a.kind === "visitor" && to(a.key)) send(ws, frame);
+    }
+  }
+  private locked<T>(change: (store: Store) => Promise<T>) {
+    return this.ctx.blockConcurrencyWhile(() => change(this.store()));
+  }
+  private background(operation: "agent" | "mail", work: Promise<unknown>) {
+    this.ctx.waitUntil(work.catch(() => diagnose(operation)));
+  }
+
+  // The AI agent's part. A request runs outside the barrier, so Join, Delete
+  // and other chats never wait for it. Only a job that is still current may
+  // commit; a late result just settles its cost.
+  protected begin(id: string, from: number) {
+    const store = this.store();
+    const state = store.state(id);
+    if (!this.env.AGENT_KEY || !state || !eligible(state, store.head.history, store.now)) return;
+    const until = from + patience;
+    this.kv.put<Answering>(`answering/${id}`, { turn: state.turn, until: until + second });
+    const known = this.running.get(id);
+    const message = known ?? random();
+    this.tell({ kind: "writing", id: message }, (key) => key === state.key);
+    if (known) return;
+    this.running.set(id, message);
+    this.background("agent", this.converse(id, message));
+  }
+  private async converse(id: string, message: string) {
+    try {
+      // One request at a time for each chat: a newer turn waits for the older
+      // one to settle, then gets what is left of its own time.
+      for (;;) {
+        const store = this.store();
+        const state = store.state(id);
+        const job = state && eligible(state, store.head.history, store.now);
+        const row = this.kv.get<Answering>(`answering/${id}`);
+        if (!state || !job || !row) {
+          this.kv.delete(`answering/${id}`);
+          return;
+        }
+        const current = () => {
+          const now = this.store();
+          const s = now.state(id);
+          const expected = s && eligible(s, now.head.history, now.now);
+          return !!expected && expected.turn === job.turn && expected.generation === job.generation;
+        };
+        await this.confirmCatalog();
+        const outcome = await answer(
+          this.outside,
+          this.env.AGENT_KEY!,
+          () => this.payer(id),
+          store.lines(id),
+          state.agent ?? {},
+          row.until - second,
+          current,
+        );
+        const again = await this.locked(async (after) => {
+          if (outcome.kind === "done" || outcome.kind === "failed") this.judge(outcome.kind === "done");
+          if (outcome.kind === "done") {
+            const { text, ...turn } = outcome.value;
+            if (await this.transact(after, () => after.answer(job, message, text, turn))) {
+              this.settled(id);
+              return false;
+            }
+          }
+          if (!current()) return true;
+          this.settled(id);
+          this.tell(offline(), (key) => key === state.key);
+          await this.publishStatus();
+          await this.schedule();
+          return false;
+        });
+        if (!again) return;
+      }
+    } finally {
+      // Still there only when something broke off the work. Its row then needs
+      // an alarm, so that the page hears that no answer comes.
+      if (this.running.get(id) === message) {
+        this.running.delete(id);
+        await this.locked(() => this.schedule());
+      }
+    }
+  }
+  // Inside the barrier, so the next Send starts new work instead of joining
+  // work that has already ended.
+  private settled(id: string) {
+    this.running.delete(id);
+    this.kv.delete(`answering/${id}`);
+  }
+  private async payer(id: string) {
+    const ticket = current<Ticket>(this.kv, `turn/${id}`, Date.now());
+    const tags = ticket && (await identify(ticket, this.env.SENDER_SECRET!, Date.now()));
+    if (!tags) return;
+    const { sender, localSender, identifiedAt } = tags;
+    return { chat: id, subject: { sender, localSender, identifiedAt } };
+  }
+  // The approved price and model are read again once a day, before the first
+  // paid request. An unreadable list proves no change, so it is read again after
+  // ten minutes; the approval itself still expires.
+  private async confirmCatalog() {
+    const last = this.kv.get<number>("catalog") ?? 0;
+    if (Date.now() - last < day) return;
+    const same = await approved(2000);
+    if (same !== false) this.kv.put("catalog", Date.now() - (same ? 0 : day - 10 * minute));
+    if (same === false) await this.outside.stop("discrepancy");
+  }
+  private judge(worked: boolean) {
+    const { failures, down } = this.health;
+    if (down) return;
+    if (worked) this.kv.delete("health");
+    else if (failures < 2) this.kv.put<Health>("health", { failures: failures + 1 });
+    else {
+      this.kv.put<Health>("health", { failures: 3, down: { probe: Date.now() + probeEvery } });
+      const store = this.store();
+      this.tell(offline(), (key) => store.byKey(key)?.chat.answered_by !== "answerer");
+    }
+  }
+  private async recoverHealth() {
+    try {
+      const id = probeBudget(Date.now());
+      const outcome = await probe(this.outside, this.env.AGENT_KEY!, id);
+      if (outcome.kind !== "done") return;
+      await this.outside.endProbe(id);
+      await this.locked(async () => {
+        this.kv.delete("health");
+        await this.publishStatus();
+      });
+    } finally {
+      this.busy.delete("probe");
+      await this.locked(() => this.schedule());
+    }
+  }
+  private async summary(id: string) {
+    try {
+      const who = await this.payer(id);
+      // From here to the request nothing waits, so a deleted chat stays deleted.
+      const store = this.store();
+      const state = store.state(id);
+      const due = this.kv.get<Due>(dueKey(id));
+      if (!state?.key || !due) return;
+      const job = {
+        id,
+        history: store.head.history,
+        generation: state.chat.generation,
+        turn: state.turn,
+      };
+      const late = store.now - due.since >= summaryHour;
+      const postponed = !!this.health.down && !late;
+      const tries = postponed ? due.tries : due.tries + 1;
+      // Written before the request, so a restart cannot win a fourth try.
+      this.kv.put<Due>(dueKey(id), { ...due, tries, at: store.now + (tries < 2 ? minute : 10 * minute) });
+      if (postponed) return;
+      const outcome =
+        who && this.env.AGENT_KEY && !late
+          ? await summarize(
+              this.outside,
+              this.env.AGENT_KEY,
+              who,
+              store.lines(id),
+              state.agent ?? {},
+              state.chat.summary,
+              summaryLimit,
+            )
+          : ({ kind: "unfunded" } as const);
+      if (outcome.kind === "failed" && tries < summaryTries) return;
+      await this.locked(async (after) => {
+        if (outcome.kind === "done") {
+          await this.transact(after, () => after.summary(job, outcome.value));
+          return;
+        }
+        if (await this.transact(after, () => after.missing(job))) await this.outside.release(id);
+      });
+    } finally {
+      this.summing.delete(id);
+      await this.locked(() => this.schedule());
+    }
+  }
+  private async deliver() {
+    try {
+      this.kv.delete("mail-retry");
+      for (const [key, row] of [...this.kv.list<Posted>({ prefix: "outbox/" })]) {
+        const mail = compose(
+          row,
+          "chat" in row ? this.kv.get<RecordState>(`chat/${row.chat}`)?.chat : undefined,
+        );
+        if (mail) await this.env.OWNER_MAIL!.send(mail);
+        // A newer row that took this place during sending stays for the next round.
+        if (this.kv.get<Posted>(key)?.stamp === row.stamp) this.kv.delete(key);
+      }
+    } catch (error) {
+      this.kv.put("mail-retry", Date.now() + probeEvery);
+      throw error;
+    } finally {
+      this.busy.delete("mail");
+      await this.locked(() => this.schedule());
+      // A row posted while a mail was on its way found the sender busy.
+      this.work();
+    }
+  }
+  // Start whatever is due. Each kind of work guards itself against a second start.
+  private work() {
+    const now = Date.now();
+    for (const [key, row] of this.kv.list<Due>({ prefix: "due/" })) {
+      const id = key.slice(4);
+      if (row.at > now || this.summing.has(id)) continue;
+      this.summing.add(id);
+      this.background("agent", this.summary(id));
+    }
+    const { down } = this.health;
+    if (down && down.probe <= now && this.env.AGENT_KEY && !this.busy.has("probe")) {
+      this.busy.add("probe");
+      this.kv.put<Health>("health", { failures: 3, down: { probe: now + probeEvery } });
+      this.background("agent", this.recoverHealth());
+    }
+    if (
+      this.env.OWNER_MAIL &&
+      !this.busy.has("mail") &&
+      (this.kv.get<number>("mail-retry") ?? 0) <= now &&
+      [...this.kv.list({ prefix: "outbox/", limit: 1 })].length
+    ) {
+      this.busy.add("mail");
+      this.background("mail", this.deliver());
+    }
+  }
+  // A restart loses a request on its way. Its cost stays reserved, and the
+  // visitor gets the form instead of a second paid request.
+  private abandon(now: number) {
+    for (const [key, row] of [...this.kv.list<Answering>({ prefix: "answering/" })]) {
+      const id = key.slice(10);
+      if (row.until > now || this.running.has(id)) continue;
+      this.kv.delete(key);
+      const store = this.store();
+      const state = store.state(id);
+      if (state && eligible(state, store.head.history, now)?.turn === row.turn)
+        this.tell(offline(), (key) => key === state.key);
+    }
+  }
   async alarm() {
     return this.ctx.blockConcurrencyWhile(async () => {
       const store = this.store();
+      this.abandon(store.now);
       let continued = false;
       for (const ws of this.sockets) {
         const a = attachment(ws);
@@ -264,24 +552,51 @@ export class Chat extends DurableObject<Env> {
     });
   }
   private async siteStatus() {
-    return this.store().site(await this.outside.status(true));
+    return this.store().site(this.available(await this.outside.status(true)));
   }
   private async publishStatus(newPeer?: WebSocket) {
     const peers = this.sockets.filter((ws) => {
       const a = attachment(ws);
       return ws.readyState === WebSocket.OPEN && a.kind === "paired" && this.kv.get(`phone/${a.phone}`);
     });
-    if (!peers.length) return;
-    const { availability, edge } = await this.outside.admission();
-    const status = this.store().site(availability);
+    if (!peers.length && !this.env.OWNER_MAIL) return;
+    const { availability, edge, reopens } = await this.outside.admission();
+    const store = this.store();
+    const status = store.site(this.available(availability));
     const encoded = JSON.stringify(status);
     if (this.kv.get("site-status") !== encoded) {
       this.kv.put("site-status", encoded);
       for (const peer of peers) send(peer, status);
     } else if (newPeer) send(newPeer, status);
-    const starts = this.store().starts();
-    const next = Math.min(edge, starts.length >= 60 ? starts[0] + day : Infinity);
+    const starts = store.starts();
+    const full = starts.length >= 60;
+    this.report(
+      store,
+      this.health.down
+        ? "trouble"
+        : availability === "trouble" || !this.env.AGENT_KEY
+          ? "stopped"
+          : availability === "limit"
+            ? reopens === undefined
+              ? "stopped"
+              : "spending"
+            : full
+              ? "count"
+              : undefined,
+      reopens,
+    );
+    const next = Math.min(edge, full ? starts[0] + day : Infinity);
     if (next !== this.kv.get("admission-check")) this.kv.put("admission-check", next);
+  }
+  // One mail for each change. A chat that never opened has nothing to report.
+  private report(store: Store, cause: Closed | undefined, until?: number) {
+    const before = this.kv.get<Closed | "open">("reported");
+    const now = cause ?? "open";
+    if (!store.mailing || now === before || (!before && cause)) return;
+    this.kv.put("reported", now);
+    if (!before) return;
+    store.post(cause ? { kind: "offline", cause, until } : { kind: "back" });
+    this.work();
   }
   private async admission(store: Store, state: RecordState | undefined, ticket?: Ticket) {
     const tags = ticket && (await identify(ticket, this.env.SENDER_SECRET!, store.now));
@@ -294,7 +609,7 @@ export class Chat extends DurableObject<Env> {
       localSender: tags.localSender,
     });
     const counts = start ? await traffic(this.kv, store.now, tags, store.operation) : undefined;
-    return { counts, availability };
+    return { counts, availability: this.available(availability) };
   }
   private async lookup(store: Store, key: string) {
     const answer = await this.outside.lookup(key).catch(() => {
@@ -356,6 +671,9 @@ export class Chat extends DurableObject<Env> {
       waiting: state?.chat.waiting ?? false,
     });
     if (state) this.replay(ws, store, f.history === history && f.after <= last ? f.after : 0);
+    const writing = state && this.running.get(state.chat.id);
+    if (writing && state.chat.waiting && state.chat.answered_by === "ai-agent")
+      send(ws, { kind: "writing", id: writing });
     await this.schedule();
   }
   private async authenticate(ws: WebSocket, store: Store, a: Handshake, f: HelloPhoneFrame) {
@@ -427,6 +745,7 @@ export class Chat extends DurableObject<Env> {
           const [echo] = store.replay(result.n! - 1, store.byKey(a.key)!.chat.id);
           send(ws, { kind: "visitor-events", items: [echo as VisitorEvent], more: false });
         }
+        if (store.visible.length) this.begin(store.byKey(a.key)!.chat.id, store.now);
         return;
       }
       const device = this.kv.get<Phone>(`phone/${a.phone}`)!;
@@ -481,7 +800,7 @@ export class Chat extends DurableObject<Env> {
                 const tab = attachment(peer);
                 if (tab.kind === "visitor" && tab.key === state.key) send(peer, offline());
               }
-            }
+            } else this.begin(f.conversation, store.now);
           }
           return;
         }
@@ -558,19 +877,14 @@ export class Chat extends DurableObject<Env> {
     return this.ctx.blockConcurrencyWhile(async () => {
       await this.publishStatus();
       await this.schedule();
+      this.work();
     });
   }
   async commitSummary(job: Job, summary: Summary) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const s = this.store();
-      return this.transact(s, () => s.summary(job, summary));
-    });
+    return this.locked((s) => this.transact(s, () => s.summary(job, summary)));
   }
   async commitAnswer(job: Job, id: string, text: string) {
-    return this.ctx.blockConcurrencyWhile(async () => {
-      const s = this.store();
-      return this.transact(s, () => s.answer(job, id, text));
-    });
+    return this.locked((s) => this.transact(s, () => s.answer(job, id, text)));
   }
   async issueLink() {
     return this.ctx.blockConcurrencyWhile(async () => {

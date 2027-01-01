@@ -1,0 +1,9 @@
+{
+  "id": "deepseek-v4.1-flash",
+  "object": "model",
+  "owned_by": "opencode",
+  "name": "DeepSeek V4.1 Flash 1214",
+  "canonical_id": "deepseek/deepseek-v4.1-flash-1214",
+  "type": "chat",
+  "cost": { "text": { "input": { "price": 0.12, "cache": { "read": 0.0024 } }, "output": { "price": 0.48 } } }
+}

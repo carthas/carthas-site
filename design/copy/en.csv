@@ -224,7 +224,7 @@ mail.summary.kind.hiring,notification,hiring,,20,,hiring,
 mail.summary.kind.app-user,notification,app user,,20,,app user,
 mail.summary.kind.other,notification,other,,20,,other,
 mail.summary.need,notification,Needs: {need},,220,{need},Needs: Stop typing every order twice.,
-mail.summary.fact,notification,{label}: {fact},,260,{label} {fact},"Today: Paper order forms, typed in at night.","One line for each known fact, in the order of the nine rows below"
+mail.summary.fact,notification,{label}: {fact},,320,{label} {fact},"Today: Paper order forms, typed in at night.","One line for each known fact, in the order of the summary"
 mail.summary.label.today,notification,Today,,12,,Today,
 mail.summary.label.people,notification,People,,12,,People,
 mail.summary.label.devices,notification,Devices,,12,,Devices,
@@ -234,12 +234,14 @@ mail.summary.label.question,notification,Question,,12,,Question,
 mail.summary.label.role,notification,Role,,12,,Role,
 mail.summary.label.app,notification,App,,12,,App,
 mail.summary.label.problem,notification,Problem,,12,,Problem,
+mail.summary.label.contact,notification,Contact,,12,,Contact,Only among what is still unknown
+mail.summary.label.other,notification,Other,,12,,Other,
 mail.summary.unknown,notification,Still unknown: {list}.,,200,{list},"Still unknown: budget, timeline.",Left out when nothing is open
-mail.summary.reach,notification,Reach them: {address},,200,{address},"Reach them: dana@example.com, 555-0100",Only an address or number that the visitor wrote
+mail.summary.reach,notification,Reach them: {address},,320,{address},"Reach them: dana@example.com, 555-0100",Only an address or number that the visitor wrote
 mail.summary.reach-none,notification,They left no email address or phone number.,,100,,They left no email address or phone number.,In place of the line above
 mail.summary.reply-by,notification,Reply by: {day},,60,{day},"Reply by: Wednesday, September 30","The end of the second business day, Pacific time. Left out when there is no way to reply"
 mail.summary.read,notification,To read the chat: carthas-chat chats show {chat},,100,{chat},To read the chat: carthas-chat chats show c-4821,
-mail.summary.missing,notification,Chat {chat} ended without a summary. Read it with carthas-chat chats show {chat}.,,140,{chat},Chat c-4821 ended without a summary. Read it with carthas-chat chats show c-4821.,In place of all lines above
+mail.summary.missing,notification,Chat {chat} ended without a summary. Read it with carthas-chat chats show {chat}.,,160,{chat},Chat c-4821 ended without a summary. Read it with carthas-chat chats show c-4821.,In place of all lines above
 mail.form.subject,notification,A message from Contact,,60,,A message from Contact,A reply goes to the visitor
 mail.form.body,notification,"From: {name} <{email}>
 
@@ -250,6 +252,7 @@ mail.offline.subject,notification,The chat is offline,,60,,The chat is offline,"
 mail.offline.count,notification,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,,160,,The chat reached its limit of new chats for today. It opens again tomorrow. The form still works.,Only the owner learns a cause; the page never names one
 mail.offline.spending,notification,The chat reached its spending limit. It opens again on {day}. The form still works.,,160,{day},"The chat reached its spending limit. It opens again on Wednesday, September 30. The form still works.",As above
 mail.offline.trouble,notification,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,,160,,The AI service does not answer. The chat checks again every 5 minutes. The form still works.,As above. No promise of when it returns
+mail.offline.stopped,notification,The chat stopped its AI work. It stays offline until someone checks the AI account. The form still works.,,160,,The chat stopped its AI work. It stays offline until someone checks the AI account. The form still works.,"When the AI service refuses the account, a receipt or a price does not match, or no reset date is known. No promise of when it returns"
 mail.back.subject,notification,The chat is open again,,60,,The chat is open again,
 mail.back.body,notification,Visitors can start a chat again.,,100,,Visitors can start a chat again.,
 mail.no-copy.subject,notification,No chat copy for 20 days,,60,,No chat copy for 20 days,
