@@ -21,7 +21,9 @@ interface Props {
 }
 const { screen, names, description, chat, noindex = false } = Astro.props;
 const title = words(`${screen}.screen.title`, names);
-const summary = words(`${screen}.screen.description`, description ? { description } : names);
+const summary = chat && (screen === "contact" || screen === "privacy")
+  ? words(`${screen}.screen.description-with-chat`)
+  : words(`${screen}.screen.description`, description ? { description } : names);
 const address = siteOrigin + Astro.url.pathname;
 const data = noindex ? undefined : structured(screen, Astro.url.pathname);
 const picture = siteOrigin + icons.share;

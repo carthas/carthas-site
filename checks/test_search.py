@@ -26,10 +26,10 @@ def projects():
 class Head(HTMLParser):
     """The named values of a page's head, each as often as it stands there, and the headings of its body."""
 
-    def __init__(self, name):
+    def __init__(self, name, root=build.DIST):
         super().__init__()
         self.values, self.data, self.headings, self.tag = {}, [], 0, None
-        self.feed((build.DIST / name).read_text())
+        self.feed((root / name).read_text())
         self.close()
 
     def handle_starttag(self, tag, attrs):

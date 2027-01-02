@@ -20,6 +20,7 @@ from checks.runtime import isolated
 from checks.test_contact_parts import tab
 from checks.test_form import DECK, element
 from checks.test_information import check_privacy
+from checks.test_search import Head
 from checks.toolchain import ASTRO
 
 URL = ORIGIN + "/contact/"
@@ -51,6 +52,17 @@ def launched(launch_build):
         (launch_build / "_headers").read_text().split("/contact/\n")[1].split("Policy: ")[1].splitlines()[0]
     )
     return html, header
+
+
+@pytest.mark.parametrize("screen", ["contact", "privacy"])
+def test_AC_app_80_chat_description(launch_build, screen):
+    """AC-app-80, and the owner's choice: search results offer the chat only in the build that opens it."""
+    key = f"{screen}.screen.description"
+    shown = {build.DIST: DECK[key, ""], launch_build: DECK[key + "-with-chat", ""]}
+    assert ["chat" in text for text in shown.values()] == [False, True]
+    for root, text in shown.items():
+        values = Head(f"{screen}/index.html", root).values
+        assert values["description"] == values["og:description"] == [text]
 
 
 def test_AC_app_36_launch(launched):

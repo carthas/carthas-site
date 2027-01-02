@@ -55,6 +55,9 @@ BREAKS = {
     ),
     "5 about.screen.title: does not end with Carthas": lambda d: words(d, "about.screen.title", "About"),
     "5 work.screen.description: 9 characters": lambda d: words(d, "work.screen.description", "Our work."),
+    "5 privacy.screen.description-with-chat: 9 characters": lambda d: words(
+        d, "privacy.screen.description-with-chat", "Our chat."
+    ),
     ": the same title or description": lambda d: words(d, "apps.screen.title", "Work - Carthas"),
     "6 home.headline: an exclamation mark": lambda d: words(d, "home.headline", "Take the busywork out!"),
     "6 services.fits: a straight quotation mark": lambda d: words(
