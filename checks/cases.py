@@ -7,7 +7,7 @@ import tomllib
 
 from checks.inputs import DESIGN, table
 
-SCREENS = ("work", "project-preview", "case-study", "services", "about", "app-support")
+SCREENS = ("work", "project-preview", "case-study", "services", "about", "privacy", "app-support")
 PICTURES = "content/work/lesswrong-reader/pictures-later.toml"
 
 
@@ -106,8 +106,17 @@ def read():
                     for p in pictures
                 ]
                 case["project"] = case["project"] | {"pictures": long}
-        elif flags.get("portrait"):
-            case["portrait"] = person
+        elif screen == "about":
+            profile = tomllib.loads((DESIGN / "copy/profile.toml").read_text())
+            case["profile"] = {"email": profile["email"]} | {
+                f"{site}_url": profile[f"{site}_url"] for site in flags["profiles"]
+            }
+            case["studies"] = [p for p in projects if p["status"] == "working"]
+            if flags["portrait"]:
+                case["portrait"] = person
+        elif screen == "privacy":
+            # The hand-off's state has the chat open. The published build, without it, is in the frame's walk.
+            case["chat"] = True
         elif screen == "app-support":
             case["questions"] = [{"heading": q, "reason": a} for q, a in app["questions"]]
         cases[name] = case

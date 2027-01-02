@@ -246,6 +246,7 @@
   "privacy.statement.host": "Cloudflare, which hosts the site, also counts requests and may log network errors.",
   "privacy.statement.form-heading": "When you use the form",
   "privacy.statement.form": "Cloudflare passes messages from this form to our inbox. The form keeps no copy. If you tell us how to reach you, we use it only to reply.",
+  "privacy.statement.form-limits": "To limit abuse, the form keeps your scrambled internet address in memory for up to a day, or until the next message after that.",
   "privacy.statement.chat-heading": "When you use the chat",
   "privacy.statement.chat": "The site asks fixed questions in English. You can skip a question or correct an answer before you confirm. We get an email when the chat starts. When you confirm, close the page or stop writing for ten minutes, we get your current answers by topic, in your own words, by email. That includes any personal details you put in an answer.",
   "privacy.statement.keeping": "Cloudflare runs and stores the chat. We also copy it to our own computer each night. We keep the chat until you or we delete it.",

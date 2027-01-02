@@ -56,7 +56,9 @@ class Blocks(HTMLParser):
             self.kind = None
 
 
-SHEETS = {"home": "home", "work": "work", "case-study": "work", "project-preview": "work"}
+SHEETS = {"home": "home"} | dict.fromkeys(
+    ("work", "case-study", "project-preview", "services", "about"), "work"
+)
 
 
 def sheet(name):

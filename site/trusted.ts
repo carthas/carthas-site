@@ -35,6 +35,8 @@ const extra: Partial<Record<Screen, string>> = {
   work,
   "case-study": work,
   "project-preview": work,
+  services: work,
+  about: work,
 };
 
 export function styles(screen: Screen) {

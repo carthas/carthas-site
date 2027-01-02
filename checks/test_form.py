@@ -285,7 +285,9 @@ def test_AC_contact_offline_not_sent_03(engine, service):
         lambda route: None,
     ]
     with opened(engine, service) as page:
-        page.clock.install()
+        # Unless it is paused, the clock also adds real time, and a slow step here passes the limit of 8 seconds.
+        page.clock.install(time="2027-01-01T12:00:00Z")
+        page.clock.pause_at("2027-01-01T13:00:00Z")
         fill(page, GOOD)
         send, line = element(page, "contact.send"), element(page, "contact.send-problem")
         for count, answer in enumerate(answers):

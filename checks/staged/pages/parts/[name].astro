@@ -1,27 +1,22 @@
 ---
-import Drawing from "../../../../site/components/Drawing.astro";
 import PairList from "../../../../site/components/PairList.astro";
-import PictureBox from "../../../../site/components/PictureBox.astro";
 import Steps from "../../../../site/components/Steps.astro";
+import site from "../../../../site/data/generated/profile.json" with { type: "json" };
+import About from "../../../../site/layouts/About.astro";
+import Privacy from "../../../../site/layouts/Privacy.astro";
 import Project from "../../../../site/layouts/Project.astro";
 import Work from "../../../../site/layouts/Work.astro";
-import { words } from "../../../../site/words.ts";
 import { input } from "../../input.ts";
 
 export const partial = true;
 export function getStaticPaths() {
   return Object.entries(input.cases).map(([name, props]) => ({ params: { name }, props }));
 }
-const { screen, projects = [], project, next, portrait, questions = [] } = Astro.props;
+const { screen, projects = [], project, next, profile, studies = [], portrait, chat, questions = [] } = Astro.props;
 ---
 {screen === "work" && <Work projects={projects} />}
 {project && <Project project={project} next={next} pictureRoot="/example/" />}
 {screen === "services" && <Steps />}
-{screen === "about" && (portrait
-  ? <PictureBox
-    id="about.photo"
-    words={words("about.photo.portrait", { person: portrait })}
-    picture={{ day: "/example/portrait.webp" }}
-  />
-  : <PictureBox id="about.photo" words={words("about.photo")}><Drawing name="silk" /></PictureBox>)}
+{profile && <About profile={profile} studies={studies} portrait={portrait && "/example/portrait.webp"} />}
+{chat && <Privacy chat profile={site} />}
 {screen === "app-support" && <PairList variant="questions" pairs={questions} />}

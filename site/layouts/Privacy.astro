@@ -1,0 +1,42 @@
+---
+import EmailLink from "../components/EmailLink.astro";
+import PageHeading from "../components/PageHeading.astro";
+import TextBlock from "../components/TextBlock.astro";
+import { longDate } from "../dates.ts";
+import { words } from "../words.ts";
+
+interface Props {
+  /** The policy tells only what the published service does, so the chat's part waits for the chat build. */
+  chat: boolean;
+  profile: { email: string; privacy_date: string };
+}
+const { chat, profile } = Astro.props;
+const visits = {
+  heading: "privacy.statement.visits-heading",
+  text: ["privacy.statement.theme", "privacy.statement.counting", "privacy.statement.signals", "privacy.statement.host"],
+} as const;
+const form = {
+  heading: "privacy.statement.form-heading",
+  text: ["privacy.statement.form", "privacy.statement.form-limits"],
+} as const;
+// privacy.statement.phone-app stays out until the phone app keeps chats.
+const conversation = {
+  heading: "privacy.statement.chat-heading",
+  text: [
+    "privacy.statement.chat", "privacy.statement.keeping", "privacy.statement.deleting",
+    "privacy.statement.summary", "privacy.statement.browser", "privacy.statement.careful",
+  ],
+} as const;
+const sections = chat ? [visits, form, conversation] : [visits, form];
+---
+<div class="page-top">
+  <PageHeading screen="privacy">{words("privacy.title")}</PageHeading>
+</div>
+<div class="reading-text">
+  <div data-element="privacy.statement" class="reading-text">{sections.map(({ heading, text }) => <>
+    <h2 class="section-heading reading">{words(heading)}</h2>
+    {text.map(key => <p>{words(key)}</p>)}
+  </>)}</div>
+  <p><EmailLink id="privacy.email-address" variant="sentence" email={profile.email} /></p>
+  <TextBlock id="privacy.effective-date" variant="note">{words("common.effective-date", { date: longDate(profile.privacy_date) })}</TextBlock>
+</div>

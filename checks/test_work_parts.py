@@ -1,4 +1,4 @@
-"""The Work layouts and the service, About and support parts in every state of their pages."""
+"""The Work, About and Privacy layouts and the service and support parts in every state of their pages."""
 
 import base64
 from datetime import date
@@ -131,13 +131,40 @@ def expected(name):
                 yield "case-study.stack", None, project["stack"]
             else:
                 yield f"case-study.{key}", project[key], []
-    elif case["screen"] == "services":
+    elif screen == "services":
         for key in ("services.how-plan", "services.how-build", "services.how-run"):
             yield key, spoken(key + ".name") + spoken(key), []
-    elif case["screen"] == "about":
+    elif screen == "about":
         portrait = case.get("portrait")
         words = spoken("about.photo.portrait", person=portrait) if portrait else spoken("about.photo")
+        yield "about.title", spoken("about.title"), []
         yield "about.photo", words, []
+        yield "about.name", spoken("about.name"), []
+        yield "about.story", "".join(spoken(f"about.story.{k}") for k in ("who", "why", "where")), []
+        yield "about.skills-heading", spoken("about.skills-heading"), []
+        yield "about.skills", None, [
+            spoken(f"about.skills.{k}") for k in ("languages", "systems", "platforms")
+        ]
+        for study in case["studies"]:
+            yield "about.case-study-links", study["name"], []
+        for site in ("github", "linkedin"):
+            if f"{site}_url" in case["profile"]:
+                yield f"about.{site}", spoken(f"about.{site}"), []
+        yield "about.get-started", spoken("about.get-started"), []
+        yield "about.closing-email", case["profile"]["email"], []
+    elif screen == "privacy":
+        yield "privacy.title", spoken("privacy.title"), []
+        statement = [
+            text
+            for (key, _), text in DECK.items()
+            if key.startswith("privacy.statement.") and not key.endswith("phone-app")
+        ]
+        yield "privacy.statement", "".join(statement), []
+        profile = tomllib.loads((inputs.DESIGN / "copy/profile.toml").read_text())
+        yield "privacy.email-address", profile["email"], []
+        day = date.fromisoformat(profile["privacy_date"])
+        since = spoken("common.effective-date", date=f"{day:%B} {day.day}, {day.year}")
+        yield "privacy.effective-date", since, []
     else:
         yield "app-support.questions", None, [q["heading"] + q["reason"] for q in case["questions"]]
 
@@ -175,8 +202,14 @@ def test_AC_parts_layout(name, parts, chrome_options):
         return found
 
     options = chrome_options if name == "chromium" else {}
-    # The shared frame walk already covers the four opening pages, including their real header and footer.
-    opening = {"work.full", "case-study.full", "project-preview.full", "project-preview.full-carthas"}
+    # The shared frame walk already covers these opening pages, including their real header and footer.
+    opening = {
+        "work.full",
+        "case-study.full",
+        "project-preview.full",
+        "project-preview.full-carthas",
+        "about.full",
+    }
     pages = [(f"{ORIGIN}/{case}", case) for case in CASES if case not in opening]
     assert not walk(name, options, pages, lambda theme: serve(parts), forms)
 
@@ -199,9 +232,10 @@ def test_AC_parts_words_order_and_roles(show):
     """AC-UC-13-b-01, AC-app-14, 17, 18 and 20, AC-work-full-10 to 15, AC-case-study-full-10 to 32,
     AC-case-study-full-pictures-02, AC-project-preview-full-10 to 18, AC-services-full-17 to 19,
     AC-work-missing-data-01, AC-case-study-missing-data-01, AC-project-preview-missing-data-01,
-    AC-about-full-10 and AC-app-support-full-11: what each part says, in order, and nothing for a missing value.
+    AC-about-full-10, AC-about-missing-data-01, AC-about-full-photo-01, AC-privacy-full-10 to 12 and
+    AC-app-support-full-11: what each part says, in order, and nothing for a missing value.
     """
-    assert len(CASES) == 23
+    assert len(CASES) == 25
     for name in CASES:
         page = show(name)
         wanted = list(expected(name))
