@@ -2,7 +2,7 @@ const messages = document.querySelector<HTMLElement>('[data-element="contact.mes
 messages.addEventListener(
   "scrollend",
   () => {
-    messages.dataset.arrowEnd = String(messages.scrollTop);
+    messages.dataset.scrollEnd = String(messages.scrollTop);
   },
   { once: true },
 );

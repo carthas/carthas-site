@@ -709,7 +709,7 @@ def test_AC_contact_offline_12(chat):
     )
 
 
-def test_AC_contact_long_data_04(chat):
+def test_AC_contact_long_data_04(chat, history_probe):
     """AC-contact-full-22/23: preserve the scroll anchor while reading a two-page history."""
     page = chat.page
     page.set_viewport_size({"width": 320, "height": 844})
@@ -728,9 +728,13 @@ def test_AC_contact_long_data_04(chat):
     page.set_viewport_size({"width": 320, "height": 844})
     history.focus()
     history.scroll_into_view_if_needed()
+    # The page's policy refuses an added script tag.
+    page.evaluate(history_probe.read_text())
     page.keyboard.down("Home")
     expect(chat.rows.first).to_be_in_viewport()
     page.keyboard.up("Home")
+    # The row shows before the scroll ends. Its last steps would count as a jump.
+    expect(history).to_have_attribute("data-scroll-end")
     before = chat.rows.first.bounding_box()
     chat.answer(events(message(200, QUESTION)))
     expect(chat.rows).to_have_count(201)

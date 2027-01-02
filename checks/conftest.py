@@ -22,6 +22,15 @@ def staged(pinned_compiler):
     return components.stage()
 
 
+@pytest.fixture(scope="session")
+def history_probe(pinned_compiler, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("history")
+    subprocess.run(
+        ["tsc", "--strict", "--target", "es2022", "--outDir", folder, "checks/browser/history.ts"], check=True
+    )
+    return folder / "history.js"
+
+
 @pytest.fixture(scope="module", params=["chromium", "firefox", "webkit"])
 def engine(request, chrome_options):
     with sync_playwright() as play:
