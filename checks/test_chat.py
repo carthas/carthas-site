@@ -910,9 +910,9 @@ def test_AC_UC_15_i_pagehide(site, lifecycle):
 
 
 def test_AC_app_83_hidden_page(launch_build, launched, chrome_options, tmp_path):
-    """AC-app-83: a Contact page drawn behind the scenes opens no chat until the visitor sees it, and loads just once.
+    """AC-app-83: a Contact page drawn behind the scenes asks no service for anything until it is seen, and loads once.
 
-    Chrome draws no page ahead while a debugger watches, so this one runs alone and the server keeps the record.
+    Chrome holds back a hidden page's socket itself, so the script's own wait is the loading test's to check. Chrome draws no page ahead while a debugger watches, so this one runs alone and the server keeps the record.
     """
     _, header = launched
     seen, drawn, show, connected = [], Event(), Event(), Event()
