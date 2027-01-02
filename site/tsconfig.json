@@ -11,6 +11,6 @@
   },
   "include": [
     "*.ts", "pages/**/*", "layouts/**/*.astro", "components/**/*.astro",
-    "../astro.config.ts", "../checks/*.ts", "../checks/staged/**/*"
+    "../astro.config.ts", "../checks/*.ts", "../checks/staged/**/*", "../checks/stages/*.ts"
   ]
 }

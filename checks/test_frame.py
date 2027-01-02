@@ -1,14 +1,14 @@
 """The frame that every page shares. The rows come from the design tables, never from the site's code."""
 
 import json
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from playwright.sync_api import expect
 import pytest
 
-from checks import inputs
+from checks import build, inputs, stages
 from checks.layout import ENGINES, walk
-from checks.local import ORIGIN, address, serve
+from checks.local import ORIGINS, address, serve
 
 DECK = json.loads((inputs.SITE / "data/generated/en.json").read_text())
 FORM = ("trap", "name", "email", "message")
@@ -105,29 +105,46 @@ CONTENT = {
     ),
     "privacy": ("statement", "email-address", "effective-date"),
     "not-found": ("home-link", "work-link", "contact-link"),
+    "app-privacy": ("collects", "goes-to", "delete", "email-address", "effective-date"),
+    "app-support": ("purpose", "questions", "devices", "email-address"),
 }
 PARTS = ("skip-link", "brand", "menu-", "theme-switch", "title", "headline", "copyright", "footer-")
 ELEMENTS = {row["element"]: row for row in inputs.table("elements.csv")}
 SPOKEN = {row["element"]: row for row in inputs.table("accessibility.csv")}
 
 
-def frame(screen):
-    """The elements of one page, in reading order. No app is listed at opening."""
+def records(path):
+    """The app records that the site of this page was built from."""
+    return stages.read()["listed"] if address(path).startswith(ORIGINS["listed"]) else build.apps()
+
+
+def shelf(apps):
+    """Each listed app with the links it has, in the order of the records."""
+    for app in apps:
+        if app["listed"]:
+            stores = [key for key, (field, _) in stages.STORES.items() if field in app]
+            yield from ("app-name", "app-purpose", *stores, "support-link", "privacy-link")
+
+
+def frame(path, screen):
+    """The elements of one page, in reading order. Only a site with a listed app has the footer's Apps."""
     rows = [row for name, row in ELEMENTS.items() if name.split(".")[0] == screen]
     rows.sort(key=lambda row: int(row["order"]))
     names = [row["element"] for row in rows if row["element"].split(".")[1].startswith(PARTS)]
     footer = names.index(f"{screen}.copyright")
-    names[footer:footer] = [f"{screen}.{suffix}" for suffix in CONTENT.get(screen, ())]
-    return [name for name in names if not name.endswith(".footer-apps")]
+    content = tuple(shelf(records(path))) if screen == "apps" else CONTENT.get(screen, ())
+    names[footer:footer] = [f"{screen}.{suffix}" for suffix in content]
+    listed = any(app["listed"] for app in records(path))
+    return [name for name in names if listed or not name.endswith(".footer-apps")]
 
 
 def values(path, screen):
-    """What fills the open part of a title: the project's title, or the sample app's name."""
+    """What fills the open part of a title: the project's title, or the app's own name."""
     if screen in ("case-study", "project-preview"):
         project = inputs.DESIGN / "content/work" / path.parent.name / "index.json"
         return {"title": json.loads(project.read_text())["title"]}
-    app = json.loads((inputs.DESIGN / "mockups/fixtures/app.json").read_text())
-    return {"app": app["name"]} if screen.startswith("app-") else {}
+    names = {app["slug"]: app["name"] for app in records(path)}
+    return {"app": names[path.parts[-3]]} if screen.startswith("app-") else {}
 
 
 @pytest.fixture
@@ -154,8 +171,8 @@ def test_AC_app_46_48_62_words_and_order(page, slots):
         for role in ("banner", "navigation", "main", "contentinfo"):
             expect(page.get_by_role(role)).to_have_count(1)
         items = page.locator("[data-element]")
-        assert items.evaluate_all("all => all.map(e => e.dataset.element)") == frame(screen), path
-        for name, item in zip(frame(screen), items.all(), strict=True):
+        assert items.evaluate_all("all => all.map(e => e.dataset.element)") == frame(path, screen), path
+        for name, item in zip(frame(path, screen), items.all(), strict=True):
             row = SPOKEN[name]
             if row["role"] not in ("heading", "link", "button", "text field", "log"):
                 continue
@@ -164,7 +181,11 @@ def test_AC_app_46_48_62_words_and_order(page, slots):
                 expect(item).to_have_js_property("tagName", "H" + row["heading_level"])
             # Page checks resolve labels specific to a repeated item rather than to the whole page.
             label = DECK[row["label_key"]] if row["label_key"] else ""
-            if label and label not in ("{email}", "{project}"):
+            if (
+                label
+                and label not in ("{email}", "{project}")
+                and not (screen == "apps" and "{app}" in label)
+            ):
                 expect(item).to_have_accessible_name(label.format(**names))
         expect(page.get_by_role("heading", level=1)).to_have_count(1)
 
@@ -175,7 +196,7 @@ def test_AC_app_57_62_63_keyboard(page, slots):
     option = "Alt+" if page.context.browser.browser_type.name == "webkit" else ""
     for path, screen in slots.items():
         page.goto(address(path))
-        elements = zip(frame(screen), page.locator("[data-element]").all(), strict=True)
+        elements = zip(frame(path, screen), page.locator("[data-element]").all(), strict=True)
         stops = [
             (name, item)
             for name, item in elements
@@ -196,7 +217,7 @@ def test_AC_app_57_62_63_keyboard(page, slots):
         page.keyboard.press("Enter")
         expect(page.get_by_role("heading", level=1)).to_be_focused()
         page.keyboard.press(option + "Tab")
-        title = next(name for name in frame(screen) if ELEMENTS[name]["kind"] == "heading")
+        title = next(name for name in frame(path, screen) if ELEMENTS[name]["kind"] == "heading")
         after = next(
             item for name, item in stops if int(ELEMENTS[name]["order"]) > int(ELEMENTS[title]["order"])
         )
@@ -215,20 +236,20 @@ def test_AC_app_26_28_history(page, slots):
         for row in inputs.table("navigation.csv")
         if row["how"] == "push" and row["element"].split(".")[-1].startswith(("brand", "menu-", "footer-"))
     ]
-    walked = 0
+    walked = {}
     for path, screen in slots.items():
         start = address(path)
         # Browsers cap the length of a tab's history, so every page starts with its own tab.
         tab = page.context.new_page()
         for row in links:
-            if row["from"] != screen or row["to"] == "apps":
+            if row["from"] != screen or row["element"] not in frame(path, screen):
                 continue
-            goal = ORIGIN + routes[row["to"]]
+            goal = urljoin(start, routes[row["to"]])
             tab.goto(start)
             entries = tab.evaluate("history.length")
             tab.locator(f'[data-element="{row["element"]}"]').click()
             tab.wait_for_url(goal)
-            walked += 1
+            walked[path] = walked.get(path, 0) + 1
             if goal == start:
                 # The browser replaces an entry with itself, so Back still leaves the page.
                 assert tab.evaluate("history.length") == entries, row["id"]
@@ -240,7 +261,8 @@ def test_AC_app_26_28_history(page, slots):
             tab.go_forward()
             assert tab.url == goal, row["id"]
         tab.close()
-    assert walked == 6 * len(slots)
+    # The mark, the four of the menu and Privacy, and Apps once an app is listed.
+    assert walked == {path: 6 + any(app["listed"] for app in records(path)) for path in slots}
 
 
 def test_AC_app_51_forced_colors(slots, engine):

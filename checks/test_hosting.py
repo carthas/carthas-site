@@ -127,7 +127,8 @@ def test_AC_app_82_84_96_98(server):
     for source in build.artwork():
         status, h, body = edge.get(server, "/" + build.asset_file(source))
         assert (status, h["content-type"], body) == (200, types[source.suffix], source.read_bytes())
-    for path in ("/apps/", "/design/screens.csv"):
+    hidden = () if any(app["listed"] for app in build.apps()) else ("/apps/",)
+    for path in (*hidden, "/apps/none/privacy/", "/apps/lesswrong-reader/", "/design/screens.csv"):
         assert edge.get(server, path)[0] == 404
     for headers in ({}, {"Sec-Fetch-Mode": "navigate"}):
         status, h, _ = edge.get(server, "/api/contact", headers)

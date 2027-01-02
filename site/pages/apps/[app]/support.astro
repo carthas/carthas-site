@@ -1,0 +1,25 @@
+---
+import type { GetStaticPaths } from "astro";
+import EmailLink from "../../../components/EmailLink.astro";
+import PageHeading from "../../../components/PageHeading.astro";
+import PairList from "../../../components/PairList.astro";
+import TextBlock from "../../../components/TextBlock.astro";
+import { apps } from "../../../apps.ts";
+import profile from "../../../data/generated/profile.json" with { type: "json" };
+import Page from "../../../layouts/Page.astro";
+import { words } from "../../../words.ts";
+
+export const getStaticPaths = (() => apps.map(app => ({ params: { app: app.slug }, props: { app } }))) satisfies GetStaticPaths;
+const { app } = Astro.props;
+---
+<Page screen="app-support" names={{ app: app.name }}>
+  <div class="page-top">
+    <PageHeading screen="app-support">{words("app-support.title", { app: app.name })}</PageHeading>
+    <TextBlock id="app-support.purpose" variant="intro">{app.purpose}</TextBlock>
+  </div>
+  <PairList variant="questions" pairs={app.questions.map(({ question, answer }) => ({ heading: question, reason: answer }))} />
+  <div class="reading-text">
+    <TextBlock id="app-support.devices" variant="body">{app.devices}</TextBlock>
+    <p><EmailLink id="app-support.email-address" variant="sentence" email={profile.support_email} /></p>
+  </div>
+</Page>

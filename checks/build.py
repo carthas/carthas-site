@@ -19,18 +19,26 @@ FONT = DESIGN / "assets/fonts/space-grotesk-latin-wght.woff2"
 NOTICE = DESIGN / "assets/fonts/OFL-Space-Grotesk.txt"
 
 
+def apps():
+    return [json.loads(p.read_text()) for p in sorted((DESIGN / "content/apps").glob("*/index.json"))]
+
+
 def routes():
-    """Opening addresses only. A refused POST has no URL; store pages are staged."""
+    """Every public address. A refused POST has no URL."""
     for row in table("navigation.csv"):
         if row["from"] != "deep-link" or row["how"] != "push":
             continue
         screen = row["to"]
-        if screen in {"apps", "app-support", "app-privacy"}:
-            continue
         if screen == "not-found":
             yield "404.html", screen
             continue
         route = urlsplit(row["deep_link"].split()[0]).path.lstrip("/")
+        if screen == "apps" and not any(app["listed"] for app in apps()):
+            continue
+        if "<app>" in route:
+            for app in apps():
+                yield route.replace("<app>", app["slug"]) + "index.html", screen
+            continue
         if "<slug>" not in route:
             yield route + "index.html", screen
             continue

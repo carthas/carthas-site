@@ -1,0 +1,33 @@
+{
+  "name": "LessWrong Reader",
+  "slug": "lesswrong-reader",
+  "purpose": "Read LessWrong on your phone, even without a signal.",
+  "listed": false,
+  "collects": "The app sends us nothing, and it has no ads or tracking. It keeps your reading history, your place in each post, your bookmarks and your downloads on your phone. If you sign in to LessWrong, it keeps that sign-in there too, in the phone’s protected storage.",
+  "goes_to": "The app reads LessWrong, a website that we do not run. LessWrong receives your searches and your requests for posts and comments. While you are signed in, it also receives your votes, reactions, bookmarks and read marks. Pictures in a post can come from other websites. A video or page inside a post loads only when you tap it. Those websites see your phone’s internet address.",
+  "delete": "Sign out in the app first, which deletes the sign-in. Then delete the app, and everything it kept on your phone goes with it. What LessWrong received stays in your account there, and only LessWrong can delete that account. If you have written to us and want your email deleted, ask us at this address:",
+  "questions": [
+    {
+      "question": "How do I read without a signal?",
+      "answer": "Open a post or a sequence while you have a signal, and tap Download. It is then in Saved, under Downloads."
+    },
+    {
+      "question": "Do I need a LessWrong account?",
+      "answer": "No. Reading, search and downloads work without one. Sign in to vote, react, and keep your bookmarks and read marks on LessWrong."
+    },
+    {
+      "question": "Why can’t I sign in with Google?",
+      "answer": "Google sign-in does not work inside the app. Use your LessWrong password or GitHub."
+    },
+    {
+      "question": "How do I clear my reading history?",
+      "answer": "Open Saved, then History, and tap Clear history. The list empties. Your place in each post stays until you delete the app."
+    },
+    {
+      "question": "Did LessWrong make this app?",
+      "answer": "No. We made it, and LessWrong runs the website that it reads. We can help with the app, but not with your LessWrong account."
+    }
+  ],
+  "devices": "LessWrong Reader runs on iPhones with iOS 26 or newer and on Android phones with Android 12 or newer.",
+  "privacy_date": "2027-01-01"
+}
