@@ -59,9 +59,10 @@ class Head(HTMLParser):
 def texts(name, screen):
     """The approved title and description of a page."""
     record = next((p for p in projects() if f"work/{p['slug']}/" in name), {})
+    app = next((app["name"] for app in build.apps() if f"apps/{app['slug']}/" in name), None)
     return tuple(
         DECK[f"{screen}.screen.{part}"].format(
-            title=record.get("title"), description=record.get("description")
+            title=record.get("title"), description=record.get("description"), app=app
         )
         for part in ("title", "description")
     )
@@ -172,14 +173,18 @@ def test_AC_app_81_sitemap():
     def records(*statuses):
         return [f"design/content/work/{p['slug']}/index.json" for p in projects() if p["status"] in statuses]
 
-    own = {"work": records("working", "in-planning"), "about": records("working")}
+    own = {
+        "work": records("working", "in-planning"),
+        "about": records("working"),
+        "apps": [f"design/content/apps/{app['slug']}/index.json" for app in build.apps() if app["listed"]],
+    }
     expected = {}
     for name, screen in build.routes():
         if screen in HIDDEN:
             continue
-        found = (
-            [f"design/content/{name.removesuffix('/index.html')}/index.json"] if name.count("/") == 2 else []
-        )
+        # /work/<slug>/ and /apps/<slug>/<page>/ each show one record.
+        kind, _, rest = name.partition("/")
+        found = [f"design/content/{kind}/{rest.split('/')[0]}/index.json"] if "/" in rest else []
         dates = [
             subprocess.check_output(["git", "log", "--format=%cI", "--", file], text=True).split()
             for file in (

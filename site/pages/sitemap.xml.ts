@@ -1,6 +1,5 @@
 import type { APIRoute } from "astro";
-import { appRecord } from "../app-records.ts";
-import { appPages, listed } from "../apps.ts";
+import { appPages, appRecord, listed } from "../apps.ts";
 import { changed, projectRecord } from "../changed.ts";
 import { siteOrigin } from "../link.ts";
 import { projects } from "../projects.ts";
