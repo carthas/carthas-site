@@ -8,7 +8,7 @@ const address = new Set([
   "href", "src", "srcset", "action", "formaction", "poster", "data", "ping", "cite", "background", "xlink:href",
 ]);
 const banned = new Set(["base", "embed", "iframe", "object"]);
-const pictures = new Set(["og:image", "twitter:image"]);
+const linked = new Set(["og:url", "og:image", "twitter:image"]);
 
 function isNode(value: unknown): value is Node {
   return typeof value === "object" && value !== null && "type" in value;
@@ -78,14 +78,14 @@ export async function review(path: string, source: string) {
     if (tag === "img" && (!attributes.has("alt") || /^\s*$/.test(String(literal(attributes.get("alt")) ?? "x")))) {
       issues.add("image alternative");
     }
-    const picture = tag === "meta" && ["property", "name"].some(key => pictures.has(String(literal(attributes.get(key)))));
+    const named = tag === "meta" && ["property", "name"].some(key => linked.has(String(literal(attributes.get(key)))));
     for (const [name, value] of attributes) {
       if (/^(client|server|define|transition):/.test(name)) issues.add(`directive ${name}`);
       if (/^(set:html|is:inline|is:raw)$/.test(name) && !raw.has(path)) issues.add(`directive ${name}`);
       if (/^on/i.test(name) || name === "style" || name === "srcdoc") issues.add(`attribute ${name}`);
       const expression = isNode(value) && value.type === "JSXExpressionContainer" ? value.expression : value;
       if (spoken.has(name) && prints(expression)) issues.add("words");
-      if (native && (address.has(name) || (picture && name === "content"))) {
+      if (native && (address.has(name) || (named && name === "content"))) {
         const checked = isNode(expression) && expression.type === "CallExpression" && nameOf(expression.callee) === "link";
         if (checked) links = true;
         else issues.add(`unchecked ${name}`);

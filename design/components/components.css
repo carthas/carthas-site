@@ -203,7 +203,8 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .skills { margin-block-start: var(--space-11); }
 .proof { margin-block-start: var(--space-3); }
 .profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); }
-.numbers + .text-note { margin-top: var(--space-4); }
+/* The side space keeps the line that gives the day in two lines at 768 px while the font loads and after. */
+.numbers + .text-note { margin-top: var(--space-4); padding-inline: var(--space-5); text-wrap: balance; }
 .diagram + .pair-list, .pictures + .pair-list { margin-top: var(--space-8); }
 .diagram + .pictures { margin-block: var(--space-8); }
 .tools li { display: inline; }

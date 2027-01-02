@@ -9,6 +9,6 @@ export const getStaticPaths = (() => projects.map(entry => ({
 }))) satisfies GetStaticPaths;
 const { entry } = Astro.props;
 ---
-<Page screen={entry.screen} names={{ title: entry.project.title }}>
+<Page screen={entry.screen} names={{ title: entry.project.title }} description={entry.project.description}>
   <Project project={entry.project} next={entry.next} />
 </Page>

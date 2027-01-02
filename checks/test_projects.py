@@ -10,11 +10,8 @@ from checks.layout import LARGEST
 from checks.local import ORIGIN, serve
 
 
-def test_AC_app_43_work_font(chrome_options, tmp_path):
+def test_AC_app_43_work_font(chrome_options, swap_probe):
     """AC-app-43, AC-work-long-data-01: the introduction holds its space until the local font arrives."""
-    subprocess.run(
-        ["tsc", "--strict", "--target", "es2022", "--outDir", tmp_path, "checks/browser/swap.ts"], check=True
-    )
     device = next(row for row in inputs.table("mockups/devices.csv") if row["device"] == "web-320")
     with sync_playwright() as play:
         browser = play.chromium.launch(**chrome_options)
@@ -24,7 +21,7 @@ def test_AC_app_43_work_font(chrome_options, tmp_path):
         page.route(ORIGIN + "/" + build.font_file(), held.append)
         page.goto(ORIGIN + "/work/", wait_until="domcontentloaded")
         page.add_style_tag(content=LARGEST)
-        page.add_script_tag(path=tmp_path / "swap.js")
+        page.add_script_tag(path=swap_probe)
         root = page.locator("html")
         expect(root).to_have_attribute("data-fallback", "loading")
         intro = page.locator('[data-element="work.intro"]')
@@ -33,7 +30,8 @@ def test_AC_app_43_work_font(chrome_options, tmp_path):
         serve(request)
         page.locator("[data-shifts]").wait_for()
         expect(root).to_have_attribute("data-loaded", "true")
-        expect(root).to_have_attribute("data-lines", "8")
+        lines = """e => { const text = document.createRange(); text.selectNodeContents(e); return text.getClientRects().length; }"""
+        assert intro.evaluate(lines) == 8
         shifts = json.loads(root.get_attribute("data-shifts"))
         after = intro.bounding_box()
         browser.close()

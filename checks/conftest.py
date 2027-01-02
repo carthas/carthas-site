@@ -35,6 +35,15 @@ def history_probe(pinned_compiler, tmp_path_factory):
     return folder / "history.js"
 
 
+@pytest.fixture(scope="session")
+def swap_probe(pinned_compiler, tmp_path_factory):
+    folder = tmp_path_factory.mktemp("swap")
+    subprocess.run(
+        ["tsc", "--strict", "--target", "es2022", "--outDir", folder, "checks/browser/swap.ts"], check=True
+    )
+    return folder / "swap.js"
+
+
 @pytest.fixture(scope="module", params=["chromium", "firefox", "webkit"])
 def engine(request, chrome_options):
     with sync_playwright() as play:

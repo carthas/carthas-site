@@ -33,9 +33,11 @@ export function headers(pages: ReadonlyMap<string, string>, approved: readonly s
   return [
     "/*", `  Content-Security-Policy: ${common}`,
     "  X-Content-Type-Options: nosniff", "  Referrer-Policy: no-referrer",
+    '  Speculation-Rules: "/speculation-rules.json"',
     // Every rule that matches applies, and a browser enforces two policies together. So take the common one off first.
     ...policies.filter(([, own]) => own !== common).flatMap(([path, own]) =>
       [path, "  ! Content-Security-Policy", `  Content-Security-Policy: ${own}`]),
+    "/speculation-rules.json", "  Content-Type: application/speculationrules+json",
     "/a/*", "  Cache-Control: public, max-age=31536000, immutable",
     "https://:version.:subdomain.workers.dev/*", "  X-Robots-Tag: noindex",
     "/.well-known/apple-app-site-association", "  Content-Type: application/json",

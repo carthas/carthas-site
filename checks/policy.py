@@ -26,7 +26,11 @@ class Blocks(HTMLParser):
             raise ValueError("Inline attribute")
         values = dict(attrs)
         addresses = [value for name, value in attrs if name in ADDRESSES]
-        if tag == "meta" and values.get("property", values.get("name")) in {"og:image", "twitter:image"}:
+        if tag == "meta" and values.get("property", values.get("name")) in {
+            "og:url",
+            "og:image",
+            "twitter:image",
+        }:
             addresses.append(values.get("content"))
         if not all(ADDRESS.fullmatch(value or "") for value in addresses):
             raise ValueError("Unchecked address")

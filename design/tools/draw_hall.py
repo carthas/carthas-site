@@ -58,22 +58,24 @@ def silk_height(u, x, phase=PHASE):
 
 
 def silk_thread(u, step=48):
-    """One thread as smooth curves, each 48 units long, in whole units."""
+    """One thread as smooth curves, each 48 units long, in whole units.
+
+    Home's file has a size limit, so every curve after the first is an s: it mirrors the last control point
+    instead of writing its own, which rounding moves by a unit at most.
+    """
     points = [LEFT + step * i for i in range((604 - LEFT) // step + 1)]
     slope = {x: (silk_height(u, x + 0.5) - silk_height(u, x - 0.5)) for x in points}
     slope[points[-1]] = silk_height(u, points[-1]) - silk_height(u, points[-1] - 1)
     y = {x: round(silk_height(u, x)) for x in points}
-    path = f"M{points[0]} {y[points[0]]}c"
     third = step // 3
+    start = points[0]
+    path = f"M{start} {y[start]}c{third} {round(silk_height(u, start) + slope[start] * third) - y[start]} "
     parts = []
     for x in points[:-1]:
         after = x + step
-        one, two = (
-            round(silk_height(u, x) + slope[x] * third) - y[x],
-            round(silk_height(u, after) - slope[after] * third) - y[x],
-        )
-        parts.append(f"{third} {one} {2 * third} {two} {step} {y[after] - y[x]}")
-    return path + " ".join(parts).replace(" -", "-")
+        two = round(silk_height(u, after) - slope[after] * third) - y[x]
+        parts.append(f"{2 * third} {two} {step} {y[after] - y[x]}")
+    return (path + "s".join([parts[0], " ".join(parts[1:])])).replace(" -", "-")
 
 
 def silk():

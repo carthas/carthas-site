@@ -8,6 +8,7 @@ interface Summary {
   order: number;
   status: string;
   title: string;
+  description: string;
   problem: string;
   problem_text: string;
   source_url?: string;

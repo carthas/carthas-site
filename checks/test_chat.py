@@ -2,12 +2,14 @@
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from itertools import combinations
 import json
 import os
 from time import monotonic
 import re
 import subprocess
+from threading import Event, Thread
 
 from playwright.sync_api import expect
 import pytest
@@ -905,3 +907,64 @@ def test_AC_UC_15_i_pagehide(site, lifecycle):
     chat.page.goto(URL + "#hide")
     expect(chat.page.locator("html")).to_have_attribute("data-lifecycle", "#hide")
     assert codes == [None, 1000]
+
+
+def test_AC_app_83_hidden_page(launch_build, launched, chrome_options, tmp_path):
+    """AC-app-83: a Contact page drawn behind the scenes opens no chat until the visitor sees it, and loads just once.
+
+    Chrome draws no page ahead while a debugger watches, so this one runs alone and the server keeps the record.
+    """
+    _, header = launched
+    seen, drawn, show, connected = [], Event(), Event(), Event()
+    rules = '{"prerender":[{"urls":["/contact/"],"eagerness":"immediate"}]}'
+    start = f"""<!doctype html><script type="speculationrules">{rules}</script>
+<script>fetch("/wait").then(() => location.href = "/contact/")</script>""".encode()
+
+    class Site(SimpleHTTPRequestHandler):
+        def __init__(self, *args):
+            super().__init__(*args, directory=launch_build)
+
+        def do_GET(self):
+            seen.append((self.path, self.headers.get("Sec-Purpose"), show.is_set()))
+            if self.path == "/" + build.font_file():
+                drawn.set()
+            if self.path == "/api/chat":
+                connected.set()
+            if self.path not in ("/start", "/wait"):
+                return super().do_GET()
+            if self.path == "/wait":
+                show.wait(60)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.end_headers()
+            self.wfile.write(start)
+
+        def end_headers(self):
+            if self.path == "/contact/":
+                self.send_header("Content-Security-Policy", header)
+            super().end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Site) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        flags = ["--headless=new", "--no-first-run", "--disable-gpu", f"--user-data-dir={tmp_path}"]
+        command = [chrome_options["executable_path"], *flags, f"http://localhost:{server.server_port}/start"]
+        with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as browser:
+            try:
+                assert drawn.wait(30)
+                # The chat would connect as soon as its page is read, which the font's request follows.
+                opened = connected.wait(2)
+                show.set()
+                assert connected.wait(30)
+            finally:
+                show.set()
+                browser.terminate()
+                browser.wait(20)
+        server.shutdown()
+    assert not opened
+    assert [entry for entry in seen if entry[0] == "/contact/"] == [
+        ("/contact/", "prefetch;prerender", False)
+    ]
+    assert [entry[2] for entry in seen if entry[0].startswith("/api/")] == [True]
