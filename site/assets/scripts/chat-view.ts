@@ -193,16 +193,16 @@ export class ChatView {
     if (reason !== "start") this.say(this.speech[reason]!);
   }
 
-  clear(showOffline = false) {
+  clear(offlineText?: string) {
     const move = !!this.chat.querySelector(".delete-question")?.contains(document.activeElement);
     for (const said of this.log.querySelectorAll("[data-chat-line]")) said.remove();
     this.queued = [];
     clearTimeout(this.afterFocus);
     this.afterFocus = undefined;
-    if (showOffline) {
-      if (this.starting || !this.offline) this.fallback(this.draft);
+    if (offlineText !== undefined) {
+      if (this.starting || !this.offline) this.fallback(offlineText);
       // Retire the automatic copy without replaying the offline focus or announcement.
-      else if (!this.entered) this.message.value = this.draft;
+      else if (!this.entered) this.message.value = offlineText;
     }
     this.chat.querySelector(".delete-question")?.remove();
     element("chat-send").removeAttribute("aria-disabled");

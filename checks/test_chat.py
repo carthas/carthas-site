@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from itertools import combinations
 import json
 import os
 from time import monotonic
@@ -21,6 +22,7 @@ from checks.toolchain import ASTRO
 URL = ORIGIN + "/contact/"
 LOG = components.fixture("conversation")
 START, QUESTION, DRAFT = (LOG[i][1] for i in (1, 2, 3))
+DELIVERY = {"echoed": START, "written": LOG[5][1], "never": LOG[7][1]}
 FORM = components.fixture("contact.offline-not-sent")["form"]
 NOW = datetime(2026, 12, 29, 14, 4, tzinfo=timezone.utc)
 
@@ -679,6 +681,61 @@ def test_AC_UC_15_n_lost_echo(site, chat, owner):
     held.form.press("Backspace")
     expect(held.form).to_have_value("")
     expect(chat.form).to_have_value(DRAFT)
+
+
+@pytest.mark.parametrize("look", ["chat", "form"])
+@pytest.mark.parametrize(
+    "delivery",
+    [states for size in range(4) for states in combinations(DELIVERY, size)],
+    ids=lambda states: "+".join(states) or "draft",
+)
+def test_AC_UC_15_n_never_sent(chat, delivery, look):
+    """UC-15.n: owner erasure keeps only messages the page never wrote to a connection."""
+    written = [state for state in delivery if state != "never"]
+    if written:
+        chat.answer(welcome())
+        for n, state in enumerate(written, 1):
+            chat.send(DELIVERY[state])
+            chat.wait_requests(n + 1)
+            if state == "echoed":
+                chat.answer(events(message(n, DELIVERY[state], "visitor", chat.requests[-1]["id"])))
+        chat.socket.close()
+        chat.tick(1000)
+        chat.wait_requests(len(written) + 2)
+    if "never" in delivery:
+        chat.send(DELIVERY["never"])
+    chat.box.fill(DRAFT)
+    if look == "form":
+        for delay in [1000, 2000, 3000] if written else []:
+            count = len(chat.requests)
+            chat.tick(delay)
+            chat.wait_requests(count + 1)
+        chat.tick(3000 if written else 5000)
+        unsent = [DELIVERY[state] for state in delivery if state != "echoed"]
+        expect(chat.form).to_have_value("\n".join([*unsent, DRAFT]))
+        count = len(chat.requests)
+        chat.tick(15_000)
+        chat.wait_requests(count + 1)
+    chat.answer(dict(kind="offline", forget=True))
+    expect(chat.el("clear-chat")).to_have_count(0)
+    expect(chat.form).to_have_value("\n".join([DELIVERY["never"]] * ("never" in delivery) + [DRAFT]))
+    expect(chat.form).to_be_focused()
+    expect(chat.lines).to_have_count(0)
+    said = [request["text"] for request in chat.requests if request["kind"] == "say"]
+    assert said == [DELIVERY[state] for state in written]
+
+
+def test_AC_UC_15_n_never_sent_deleted(chat):
+    """message-format.md, A visitor's deletion, 4: the visitor's own request covers a queued message."""
+    chat.send()
+    chat.box.fill(DRAFT)
+    chat.ask()
+    chat.el("clear-confirm").click()
+    chat.wait_requests(3)
+    assert [request["kind"] for request in chat.requests] == ["hello", "hello", "delete"]
+    chat.answer(dict(kind="offline", forget=True))
+    expect(chat.form).to_have_value(DRAFT)
+    expect(chat.el("offline")).to_be_focused()
 
 
 def test_AC_UC_15_n_owner(site, chat):
