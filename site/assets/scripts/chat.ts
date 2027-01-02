@@ -49,6 +49,7 @@ class Chat {
   private missed: VisitorEvent[] = [];
   private queue = new Map<string, Message>();
   private transferred = new Map<string, Message>();
+  private written = new Set<string>();
   private answerTimers: number[] = [];
   private answerDeadline?: number;
   private deadline?: number;
@@ -171,7 +172,10 @@ class Chat {
   }
 
   private write(frame: VisitorFrame) {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(frame));
+    if (this.socket?.readyState !== WebSocket.OPEN) return;
+    // Without an echo, a written message may still have been accepted.
+    if (frame.kind === "say") this.written.add(frame.id);
+    this.socket.send(JSON.stringify(frame));
   }
 
   private visible() {
@@ -249,6 +253,12 @@ class Chat {
 
   private settle(result: Outcome) {
     this.stop();
+    // A visitor's deletion request covers their queued messages. The owner's covers only what could have arrived.
+    for (const [id, item] of this.queue) this.transferred.set(id, item);
+    for (const id of this.transferred.keys()) {
+      if (this.deleting || this.written.has(id)) this.transferred.delete(id);
+    }
+    const kept = this.unsent();
     this.record = undefined;
     this.connected = this.joined = this.waiting = this.silent = this.deleting = false;
     this.history = undefined;
@@ -256,10 +266,11 @@ class Chat {
     this.queue.clear();
     this.retried.clear();
     this.transferred.clear();
+    this.written.clear();
     this.missed = [];
     const fresh = this.view.starting;
     const offline = result === "owner" || (result === "absent" && !fresh);
-    const move = this.view.clear(offline);
+    const move = this.view.clear(offline ? kept : undefined);
     if (this.view.entered || offline) return;
     void this.start(result === "visitor" ? "deleted" : "start", move);
   }
