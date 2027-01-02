@@ -8,7 +8,8 @@ from design.tools.tokens import load
 
 
 def test_AC_app_26_home_links(engine):
-    """AC-home-full-11, 14–16 and 18: follow each link without scripts, including both Services fragments."""
+    """AC-UC-01-a-01 and b-01, AC-home-full-11, 14–16 and 18: each link without scripts, with both
+    Services fragments."""
     with engine.new_context(java_script_enabled=False) as context:
         context.route("**/*", serve)
         page = context.new_page()
@@ -29,7 +30,8 @@ def test_AC_app_26_home_links(engine):
 
 
 def test_AC_home_full_still_01(engine):
-    """AC-home-full-10 and 12–15: the still keeps the words, picture focus target and both emphases."""
+    """AC-UC-01-h-01, AC-home-full-10 and 12–15: the still keeps the words, picture focus
+    target and both emphases."""
     with engine.new_context(reduced_motion="reduce", color_scheme="light") as context:
         context.route("**/*", serve)
         page = context.new_page()

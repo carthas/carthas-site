@@ -263,6 +263,23 @@ def test_AC_UC_16_c_dropped(site, service):
     assert chat.requests[-1]["key"] != old
 
 
+def test_AC_UC_01_main_01_chat(site):
+    """AC-UC-01-main-01 with chat available: three clicks from Home open it. Back returns to the case."""
+    page = site.new_page()
+    page.route_web_socket(
+        ORIGIN.replace("https:", "wss:") + "/api/chat",
+        lambda socket: socket.on_message(lambda _: socket.send(json.dumps(welcome()))),
+    )
+    page.goto(ORIGIN)
+    for name in ("home.see-our-work", "work.project-case-study", "case-study.get-started"):
+        element(page, name).click()
+    expect(page).to_have_url(URL)
+    expect(element(page, "contact.chat-message")).to_be_visible()
+    expect(element(page, "contact.send")).not_to_be_visible()
+    page.go_back()
+    expect(element(page, "case-study.get-started")).to_be_visible()
+
+
 def test_AC_contact_loading_03_04(chat):
     """AC-contact-empty-02, full-26/27, UC-15.g/k: queue without a claim of receipt, transfer unsent words."""
     for elapsed in [0, 300, 2700]:

@@ -259,8 +259,9 @@ DIFFER = """async sources => {
 
 @pytest.mark.parametrize("name", ["about.full-photo", "case-study.full-pictures"])
 def test_AC_parts_late_and_missing_pictures(show, name):
-    """components.csv, picture-box loading and error: the frame keeps its place, the words show after the
-    wait, nothing moves when the picture arrives, and a failed picture leaves the words alone."""
+    """AC-UC-01-i-01 and components.csv, picture-box loading and error: the frame keeps its place, the
+    words show after the wait, nothing moves when the picture arrives, and a failed picture leaves the words
+    alone."""
     boxes = (
         "all => all.map(e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })"
     )
