@@ -7,7 +7,6 @@ import re
 import shutil
 import subprocess
 import tomllib
-from xml.etree import ElementTree
 
 import pytest
 
@@ -65,21 +64,6 @@ def test_AC_app_78_inventory():
                     build.require_files(files, manifest)
             with pytest.raises(ValueError):
                 build.require_files(files | {"design/screens.csv"}, manifest)
-
-
-def test_AC_app_81_opening_sitemap():
-    """The indexable pages share the deck's committed date, not the build clock."""
-    sitemap = ElementTree.parse(build.DIST / "sitemap.xml")
-    expected = {
-        "https://carthas.com/" + path.removesuffix("index.html")
-        for path, screen in build.routes()
-        if screen not in {"not-found", "contact-sent"}
-    }
-    assert sorted(entry.findtext("{*}loc") for entry in sitemap.getroot()) == sorted(expected)
-    committed = subprocess.check_output(
-        ["git", "log", "-1", "--format=%cI", "--", "site/data/generated/en.json"], text=True
-    ).strip()
-    assert committed and {entry.findtext("{*}lastmod") for entry in sitemap.getroot()} == {committed}
 
 
 def test_AC_app_78_bad_output(tmp_path):

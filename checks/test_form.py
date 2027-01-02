@@ -116,7 +116,14 @@ def opened(engine, service, scripts=True):
     ) as context:
         page = context.new_page()
         refused = []
-        page.on("console", lambda line: refused.append(line.text) if "Security Policy" in line.text else None)
+        # The policy names the rules at the published address, which test_hosting covers. This origin is another.
+        rules = f"Refused to load {service.origin}/speculation-rules.json because"
+
+        def note(line):
+            if "Security Policy" in line.text and not line.text.startswith(rules):
+                refused.append(line.text)
+
+        page.on("console", note)
         page.goto("/contact/")
         yield page
         assert not refused

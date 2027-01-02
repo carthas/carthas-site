@@ -70,6 +70,7 @@ def inventory():
         "sitemap.xml",
         "_headers",
         "robots.txt",
+        "speculation-rules.json",
         font_file(),
         *(asset_file(source) for source in artwork()),
         f"a/fonts/{NOTICE.name}",

@@ -42,6 +42,6 @@ Build checks. Extend the Python checks for build and search. Compare both TypeSc
 
 Security. Add only the two hashes of the compiled TypeScript outputs to Home’s existing content policy. Do not enable arbitrary same-origin code, inline scripts or dynamic evaluation. Match the exact theme switch bytes compiled separately from TypeScript, at 1 KB or less. Only Cloudflare adds the approved beacon, never the Astro build. Test that Work and Contact cannot use the Home exception. Contact’s chat remains separate.
 
-Size. Keep 13.5 KB built HTML, 14 KB served, one request before paint and 100 KB including all assets by default. With the Home exception, require both Home minus that exact file ≤100 KB and Home including it ≤116 KB. Count the loader in both. Other pages keep 100 KB. Check both preview and served totals including any counter.
+Size. Keep 13.5 KB built HTML, 14 KB served, no early request but the font and the prerender rules, and 100 KB including all assets by default. With the Home exception, require both Home minus that exact file ≤100 KB and Home including it ≤116 KB. Count the loader in both. Other pages keep 100 KB. Check both preview and served totals including any counter.
 
 Release. Keep three mobile Lighthouse runs, median main content ≤1 s, blocking ≤50 ms, performance ≥98 and search 100. Use worst layout shift ≤0.01. Run with the piece active, not just the still. Retain the monthly visitor targets. A miss blocks the change; first optimize the piece, never hide the words or relax a check. If still over, bring the tradeoff back to you.

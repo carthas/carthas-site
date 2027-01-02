@@ -10,12 +10,13 @@ import shutil
 import subprocess
 import tomllib
 from types import SimpleNamespace
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 
+from playwright.sync_api import expect, sync_playwright
 import pytest
 
-from checks import build, edge, policy
+from checks import budget, build, edge, policy
 from hosting import baseline, package, release
 
 
@@ -114,13 +115,32 @@ def test_AC_app_82_84_96_98(server):
             assert h.get("x-robots-tag") == ("noindex" if preview else None)
             assert "strict-transport-security" not in h and "set-cookie" not in h
             assert h["cache-control"] == "public, max-age=0, must-revalidate"
-            policy.validate(body, h["content-security-policy"], expected)
+            assert h["speculation-rules"] == '"/speculation-rules.json"'
+            budget.require("served", budget.weight(body))
+            # Wrangler's local proxy turns the https address of the host it is asked for into http.
+            policy.validate(
+                body,
+                h["content-security-policy"].replace("http://carthas.com/", "https://carthas.com/"),
+                expected,
+            )
             if status == 200:
                 assert edge.get(server, path, {"Host": host, "If-None-Match": h["etag"]})[0] == 304
     assert edge.get(server, "/_headers")[0] == 404
     assert (
         edge.get(server, "/" + build.font_file())[1]["cache-control"] == "public, max-age=31536000, immutable"
     )
+    status, h, body = edge.get(server, "/speculation-rules.json")
+    assert (status, h["content-type"]) == (200, "application/speculationrules+json")
+    (rule,) = json.loads(body).pop("prerender")
+    assert rule == {"where": {"href_matches": "/*"}, "eagerness": "moderate"}
+    status, h, body = edge.get(server, "/robots.txt")
+    assert status == 200 and body.decode().splitlines() == [
+        "User-agent: *",
+        "Content-Signal: search=yes, ai-input=yes, ai-train=yes",
+        "Allow: /",
+        "",
+        "Sitemap: https://carthas.com/sitemap.xml",
+    ]
     status, h, _ = edge.get(server, "/work")
     assert status == 307 and h["location"] == "/work/"
     types = {".ico": "image/vnd.microsoft.icon", ".svg": "image/svg+xml", ".png": "image/png"}
@@ -153,6 +173,7 @@ def test_AC_app_38(server):
         b'<a href="javascript:void(0)"></a>',
         b'<a href="//carthas.com/"></a>',
         b'<meta property="og:image" content="/work/ x">',
+        b'<meta property="og:url" content="/work/ x">',
         b'<img src="/a/exports/share.png" alt=" ">',
     ):
         with pytest.raises(ValueError):
@@ -554,3 +575,109 @@ def test_AC_app_93_replay_after_recovery(remote):
     with pytest.raises(ValueError, match="do not replay"):
         remote.start("push", "active")
     assert [args[:2] for args in remote.writes] == [("rollback", remote.old), ("rollback", first)]
+
+
+def paint(browser, address, *, change=None):
+    """Hold every request but the document until the words are on the screen. Return what was asked for before that."""
+    with browser.new_context(viewport={"width": 390, "height": 844}) as context:
+        page = context.new_page()
+        held, free = [], []
+
+        def hold(route):
+            if free:
+                return route.continue_()
+            if route.request.resource_type != "document":
+                return held.append(route)
+            answer = route.fetch()
+            body = answer.text()
+            return route.fulfill(response=answer, body=change(body) if change else body)
+
+        page.route("**/*", hold)
+        page.goto(address, wait_until="commit")
+        painted = page.evaluate(
+            """() => new Promise((done, late) => {
+              setTimeout(() => late(new Error("No words while the other files wait")), 5_000);
+              new PerformanceObserver(list => {
+                for (const { name, startTime } of list.getEntries()) if (name === "first-contentful-paint") done(startTime);
+              }).observe({ type: "paint", buffered: true });
+            })"""
+        )
+        expect(page.get_by_role("heading", level=1)).to_be_visible()
+        assert page.get_by_role("main").get_by_role("link").count()
+        free.append(True)
+        for route in held:
+            route.continue_()
+        page.wait_for_load_state("load")
+        page.evaluate("document.fonts.ready")
+        entries = page.evaluate(
+            """() => performance.getEntriesByType("resource").map(e => [e.startTime, e.name])"""
+        )
+    return [urlsplit(name).path.lstrip("/") for start, name in entries if start < painted]
+
+
+def test_AC_app_33_39_first_paint(server, chrome_options):
+    """AC-app-33, 37 and 39: with every other file held back, each page shows its words, and nothing else was asked for."""
+    with sync_playwright() as play:
+        browser = play.chromium.launch(**chrome_options)
+        address = f"http://127.0.0.1:{server}/"
+        for name, _ in build.routes():
+            path = "not-published/" if name == "404.html" else name.removesuffix("index.html")
+            assert set(early := paint(browser, address + path)) == budget.EARLY, path
+            budget.require_early(early)
+        picture = "/" + build.asset_file(next(s for s in build.artwork() if s.name == "share.png"))
+        for extra in (
+            f'<link rel="preload" as="image" href="{picture}">',
+            f'<link rel="preload" as="font" type="font/woff2" href="/{build.font_file()}">',
+        ):
+            early = paint(browser, address, change=lambda body: body.replace("<title>", extra + "<title>"))
+            with pytest.raises(ValueError, match="before the first paint"):
+                budget.require_early(early)
+        browser.close()
+
+
+def test_AC_app_37_82_webkit_rules(server):
+    """AC-app-37 and 82: at the site's own address WebKit loads the rules on every page, with no policy error."""
+    with sync_playwright() as play:
+        browser = play.webkit.launch()
+        page = browser.new_page()
+        refused = []
+        page.on("console", lambda line: refused.append(line.text) if "Security Policy" in line.text else None)
+
+        def answer(route):
+            path = urlsplit(route.request.url).path
+            status, headers, body = edge.get(server, path)
+            route.fulfill(status=status, headers=headers, body=body)
+
+        page.route("**/*", answer)
+        for name, _ in build.routes():
+            path = "not-published/" if name == "404.html" else name.removesuffix("index.html")
+            with page.expect_request(policy.RULES, timeout=5_000):
+                page.goto("https://carthas.com/" + path)
+            assert not refused, path
+        browser.close()
+
+
+def test_AC_app_82_83_hover(server, chrome_options):
+    """AC-app-82 and 83: the rules pass the page's own policy, and only the link under the pointer is fetched ahead."""
+    with sync_playwright() as play:
+        browser = play.chromium.launch(**chrome_options)
+        page = browser.new_page()
+        session = page.context.new_cdp_session(page)
+        rules, ahead = [], []
+        session.on("Preload.ruleSetUpdated", lambda event: rules.append(event["ruleSet"]))
+        session.on("Preload.prefetchStatusUpdated", lambda event: ahead.append(event))
+        session.send("Preload.enable")
+        page.goto(f"http://127.0.0.1:{server}/")
+        page.evaluate("document.fonts.ready")
+        link = page.locator('[data-element="home.menu-work"]')
+        before = list(ahead)
+        link.hover()
+        for _ in range(50):
+            if any(event["status"] == "Ready" for event in ahead):
+                break
+            page.wait_for_timeout(100)
+        browser.close()
+    (rule,) = rules
+    assert "errorType" not in rule and rule["url"].endswith("/speculation-rules.json")
+    assert not before and {urlsplit(event["prefetchUrl"]).path for event in ahead} == {"/work/"}
+    assert ahead[-1]["status"] == "Ready"

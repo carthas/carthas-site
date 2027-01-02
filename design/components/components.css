@@ -124,6 +124,9 @@ body > :is(header, main, footer) { width: 100%; }
 body > main { flex: 1; }
 .page-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); justify-items: center; margin-bottom: var(--space-11); padding-top: var(--space-10); text-align: center; }
 .page-top h1 { max-width: var(--size-column-work); }
+/* An app's name makes a long title. These two keep it, and the line under it, in as many lines while the font loads as after. */
+[data-screen="app-support"] .page-top h1 { max-width: var(--size-column-decisions); }
+[data-screen="app-support"] .text-intro { padding-inline: .3em; }
 .lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); justify-items: center; text-align: center; }
 .page-top .lines { margin-top: var(--space-7); }
 
@@ -203,7 +206,8 @@ main:is([data-screen="work"], [data-screen="case-study"], [data-screen="project-
 .skills { margin-block-start: var(--space-11); }
 .proof { margin-block-start: var(--space-3); }
 .profile-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-8); }
-.numbers + .text-note { margin-top: var(--space-4); }
+/* The side space keeps the line that gives the day in two lines at 768 px while the font loads and after. */
+.numbers + .text-note { margin-top: var(--space-4); padding-inline: var(--space-5); text-wrap: balance; }
 .diagram + .pair-list, .pictures + .pair-list { margin-top: var(--space-8); }
 .diagram + .pictures { margin-block: var(--space-8); }
 .tools li { display: inline; }

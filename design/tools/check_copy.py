@@ -21,6 +21,7 @@ KINDS = set(
 )
 SPOKEN = "none: spoken only"
 SUFFIX = " - Carthas"
+WITH_CHAT = "-with-chat"
 # From the glossary in scope.md, column "Do not say", for the words a visitor sees.
 AVOID = (
     r"solutions?|bots?|chatbots?|assistants?|clients?|leads?|tickets?|metrics|KPIs?|stats|coming soon|beta|success stor\w+|"
@@ -135,6 +136,9 @@ def check(copy, elsewhere, element_rows, access_rows, old_copy, projects):
             if not resolve(f"{s}.screen.{part}"):
                 fail(f"2 {s}: has no page {part}")
     for k in keys.keys() - used:
+        launch = k.removesuffix(WITH_CHAT)
+        if launch != k and launch.endswith(".screen.description") and resolve(launch):
+            continue
         if not k.startswith("mail.") and k != "common.share-picture":
             fail(f"2 {k}: no element uses it")
 
@@ -159,7 +163,7 @@ def check(copy, elsewhere, element_rows, access_rows, old_copy, projects):
     for s in screens:
         if s in ("case-study", "project-preview"):
             continue
-        for part in ("title", "description"):
+        for part in ("title", "description", "description" + WITH_CHAT):
             for r in keys.get(f"{s}.screen.{part}", {}).values():
                 seen.setdefault(r["text"], []).append(s)
     for p in projects.values():
@@ -176,7 +180,10 @@ def check(copy, elsewhere, element_rows, access_rows, old_copy, projects):
         r = next(iter(forms.values()))
         if k.endswith(".screen.title") and not r["text"].endswith(SUFFIX):
             fail(f"5 {k}: does not end with Carthas")
-        if k.endswith(".screen.description") and not 70 <= len(r["longest_example"]) <= 160:
+        if (
+            k.removesuffix(WITH_CHAT).endswith(".screen.description")
+            and not 70 <= len(r["longest_example"]) <= 160
+        ):
             fail(f"5 {k}: {len(r['longest_example'])} characters, not 70 to 160")
 
     def voice(name, text):

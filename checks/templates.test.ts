@@ -33,6 +33,7 @@ test("AC-app-78 and AC-app-79: each unsafe template is refused for its own reaso
     ["<img src={link(value)}>", ["image alternative"]],
     ['<img src={link(value)} alt=" ">', ["image alternative"]],
     ['<meta property="og:image" content={value}>', ["unchecked content"]],
+    ['<meta property="og:url" content={value}>', ["unchecked content"]],
     ['<meta name="twitter:image" content={value}>', ["unchecked content"]],
     ["<a {...value}></a>", ["spread attributes"]],
     ["<a onclick={value}></a>", ["attribute onclick"]],

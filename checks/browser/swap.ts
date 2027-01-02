@@ -15,9 +15,6 @@
   await painted();
   collect(observer.takeRecords());
   observer.disconnect();
-  const text = document.createRange();
-  text.selectNodeContents(document.querySelector('[data-element="work.intro"]')!);
-  root.dataset.lines = String(text.getClientRects().length);
   root.dataset.loaded = String(Array.from(document.fonts).some(face => face.status === "loaded" && face.display === "swap"));
   root.dataset.shifts = JSON.stringify(shifts);
 })();

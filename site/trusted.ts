@@ -15,10 +15,10 @@ import hall from "./assets/generated/pictures/hall-silk-still.svg?raw";
 import silk from "./assets/generated/pictures/silk-about.svg?raw";
 import reader from "./assets/generated/pictures/diagram-lesswrong-reader.svg?raw";
 import readerTall from "./assets/generated/pictures/diagram-lesswrong-reader-tall.svg?raw";
-import { font, icons } from "./files.ts";
+import { font } from "./files.ts";
 export { chatScript } from "./form-script.ts";
 import { formScript } from "./form-script.ts";
-import { link, siteOrigin } from "./link.ts";
+export { structured } from "./search.ts";
 import { themeScript } from "./theme.ts";
 
 function stylesheet(source: string) {
@@ -50,11 +50,6 @@ export const form = formScript;
 export const themeColors = [...colors.matchAll(/<meta name="theme-color" media="([^"]+)" content="([^"]+)">/g)]
   .map(([, media, content]) => ({ media, content }));
 if (themeColors.length !== 2) throw new Error("Missing theme colors");
-
-export const organization = JSON.stringify({
-  "@context": "https://schema.org", "@type": "Organization",
-  url: siteOrigin + "/", logo: link(siteOrigin + icons.logo),
-});
 
 const artwork = { mark, name, moon, sun, pause, play, hall, silk };
 const diagrams = new Map([

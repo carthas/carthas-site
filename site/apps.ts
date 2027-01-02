@@ -1,6 +1,7 @@
 import { longDate } from "./dates.ts";
 import { link } from "./link.ts";
 import { records } from "./app-records.ts";
+export { appRecord } from "./app-records.ts";
 
 /** One app, under the names of design/scope.md. */
 export interface App {

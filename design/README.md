@@ -10,7 +10,7 @@ The checks below verify a design, not a running implementation. `tools/check` ch
 | --- | --- | --- |
 | 1. Journeys | `flows/` | 17 use cases, 129 paths including cancellation, Back and failure |
 | 2. Pages and navigation | `screens.csv`, `elements.csv`, `navigation.csv`, [map](navigation-map.svg) | 14 layouts, 300 elements in reading order, 169 ways in or out |
-| 3. Words | `copy/`, `content/` | English only, 282 rows, 278 keys including both plurals; three projects |
+| 3. Words | `copy/`, `content/` | English only, 284 rows, 280 keys including both plurals; three projects |
 | 4. Tokens | `tokens/`, `tools/theme.ts` | Resolved base, light and dark roles, contrast pairs and generated outputs |
 | 5. Components | `components.csv`, `components/` | 33 components, 452 rows, 119 visible states in both themes, two components intentionally invisible |
 | 6. Drawings | `mockups/` | 57 states in the linked prototype, measured in three engines, six widths and two themes |

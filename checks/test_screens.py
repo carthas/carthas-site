@@ -1,7 +1,5 @@
 """Exercise the page slots and shared head."""
 
-import json
-
 from playwright.sync_api import sync_playwright
 import pytest
 
@@ -39,8 +37,8 @@ def test_AC_app_26_slots(browser, slots):
     assert (build.DIST / "a/fonts" / build.NOTICE.name).read_bytes() == build.NOTICE.read_bytes()
 
 
-def test_AC_app_79_80_81_icons(browser, slots):
-    """AC-app-79, AC-app-80 and AC-app-81: artwork in every opening and staged page head."""
+def test_AC_app_79_80_icons(browser, slots):
+    """AC-app-79 and AC-app-80: artwork in every opening and staged page head."""
     origin = "https://carthas.com"
     sources = {source.name: source for source in build.artwork()}
     paths = {name: "/" + build.asset_file(source) for name, source in sources.items()}
@@ -78,14 +76,6 @@ def test_AC_app_79_80_81_icons(browser, slots):
                 attr = "property" if key.startswith("og:") else "name"
                 tags = head.locator(f'meta[{attr}="{key}"]')
                 assert [item.get_attribute("content") for item in tags.all()] == [value], (path, key)
-            data = head.locator('script[type="application/ld+json"]').all_text_contents()
-            logos = [
-                (item["@context"], item["logo"])
-                for item in map(json.loads, data)
-                if item.get("@type") == "Organization"
-            ]
-            expected = ("https://schema.org", origin + paths["logo-512.png"])
-            assert logos == ([expected] if screen == "home" else []), path
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

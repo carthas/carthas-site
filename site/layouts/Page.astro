@@ -7,17 +7,25 @@ import profile from "../data/generated/profile.json" with { type: "json" };
 import type { Screen } from "../elements.ts";
 import { icons } from "../files.ts";
 import { link, siteOrigin } from "../link.ts";
-import { chatScript, form, organization, styles, theme, themeColors } from "../trusted.ts";
+import { chatScript, form, structured, styles, theme, themeColors } from "../trusted.ts";
 import { words } from "../words.ts";
 
 interface Props {
   screen: Screen;
   /** What the title in the English deck leaves open, such as the project's own title. */
   names?: Record<string, string>;
+  /** The record's own line for search results, where the deck leaves it to the record. */
+  description?: string;
   noindex?: boolean;
   chat?: boolean;
 }
-const { screen, names, chat, noindex = false } = Astro.props;
+const { screen, names, description, chat, noindex = false } = Astro.props;
+const title = words(`${screen}.screen.title`, names);
+const summary = chat && (screen === "contact" || screen === "privacy")
+  ? words(`${screen}.screen.description-with-chat`)
+  : words(`${screen}.screen.description`, description ? { description } : names);
+const address = siteOrigin + Astro.url.pathname;
+const data = noindex ? undefined : structured(screen, Astro.url.pathname);
 const picture = siteOrigin + icons.share;
 const alt = words("common.share-picture");
 ---
@@ -26,14 +34,20 @@ const alt = words("common.share-picture");
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{words(`${screen}.screen.title`, names)}</title>
-    {noindex && <meta name="robots" content="noindex">}
+    <title>{title}</title>
+    <meta name="description" content={summary}>
+    {noindex ? <meta name="robots" content="noindex"> : <link rel="canonical" href={link(address)}>}
     <script is:inline set:html={theme} />
     {themeColors.map(({ media, content }) => <meta name="theme-color" media={media} content={content}>)}
     {/* Chrome picks the fixed ICO over the adaptive SVG if we advertise its 16 or 32 px frames. */}
     <link rel="icon" href={link(icons.fallback)} type="image/x-icon" sizes="48x48">
     <link rel="icon" href={link(icons.tab)} type="image/svg+xml" sizes="any">
     <link rel="apple-touch-icon" href={link(icons.touch)} type="image/png" sizes="180x180">
+    <meta property="og:site_name" content={profile.name}>
+    <meta property="og:type" content={screen === "case-study" ? "article" : "website"}>
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={summary}>
+    {!noindex && <meta property="og:url" content={link(address)}>}
     <meta property="og:image" content={link(picture)}>
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
@@ -42,7 +56,7 @@ const alt = words("common.share-picture");
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content={link(picture)}>
     <meta name="twitter:image:alt" content={alt}>
-    {screen === "home" && <script is:inline type="application/ld+json" set:html={organization} />}
+    {data && <script is:inline type="application/ld+json" set:html={data} />}
     {styles(screen).map(css => <style is:inline set:html={css} />)}
     {screen === "contact" && chat && <script is:inline set:html={chatScript} />}
     {screen === "contact" && <script is:inline set:html={form} />}

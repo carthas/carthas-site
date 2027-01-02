@@ -2,7 +2,8 @@
 import profile from "../data/generated/profile.json" with { type: "json" };
 import Page from "../layouts/Page.astro";
 import Privacy from "../layouts/Privacy.astro";
+const chat = process.env.CARTHAS_CHAT === "enabled";
 ---
-<Page screen="privacy">
-  <Privacy chat={process.env.CARTHAS_CHAT === "enabled"} profile={profile} />
+<Page screen="privacy" chat={chat}>
+  <Privacy chat={chat} profile={profile} />
 </Page>
