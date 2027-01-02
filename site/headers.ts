@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { siteOrigin } from "./link.ts";
+
+const rules = "/speculation-rules.json";
 
 function hash(bytes: string) {
   return `'sha256-${createHash("sha256").update(bytes).digest("base64")}'`;
@@ -8,6 +11,8 @@ function styles(html: string) {
   return Array.from(html.matchAll(/<style>([^]*?)<\/style>/g), match => hash(match[1]!));
 }
 
+// WebKit holds the prerender rules to script-src. Name that one file: 'self' would let any file of the site run.
+// The address is the published one, so WebKit refuses the rules on a preview or local host.
 // Hash only what the site means to run. Never grant a new permission just because
 // a template added a script: the gate checks independent build bytes.
 export function policy(html: string, approved: readonly string[], sheets = styles(html)) {
@@ -17,7 +22,7 @@ export function policy(html: string, approved: readonly string[], sheets = style
   return [
     "default-src 'none'", "base-uri 'none'", "object-src 'none'", "frame-ancestors 'none'",
     "form-action 'self'", "img-src 'self'", "font-src 'self'", "connect-src 'self'", "worker-src 'none'",
-    `style-src ${sheets.join(" ")}`, `script-src ${scripts.map(hash).join(" ")}`,
+    `style-src ${sheets.join(" ")}`, `script-src ${scripts.map(hash).join(" ")} ${siteOrigin}${rules}`,
   ].join("; ");
 }
 
@@ -33,11 +38,11 @@ export function headers(pages: ReadonlyMap<string, string>, approved: readonly s
   return [
     "/*", `  Content-Security-Policy: ${common}`,
     "  X-Content-Type-Options: nosniff", "  Referrer-Policy: no-referrer",
-    '  Speculation-Rules: "/speculation-rules.json"',
+    '  Speculation-Rules: "' + rules + '"',
     // Every rule that matches applies, and a browser enforces two policies together. So take the common one off first.
     ...policies.filter(([, own]) => own !== common).flatMap(([path, own]) =>
       [path, "  ! Content-Security-Policy", `  Content-Security-Policy: ${own}`]),
-    "/speculation-rules.json", "  Content-Type: application/speculationrules+json",
+    rules, "  Content-Type: application/speculationrules+json",
     "/a/*", "  Cache-Control: public, max-age=31536000, immutable",
     "https://:version.:subdomain.workers.dev/*", "  X-Robots-Tag: noindex",
     "/.well-known/apple-app-site-association", "  Content-Type: application/json",

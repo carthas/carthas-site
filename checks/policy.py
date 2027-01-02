@@ -11,6 +11,7 @@ from checks.build import font_file
 from checks.inputs import DESIGN
 
 ADDRESSES = {"href", "src", "srcset", "action", "formaction", "poster", "data", "ping", "cite", "xlink:href"}
+RULES = "https://carthas.com/speculation-rules.json"
 ADDRESS = re.compile(r"(?:/(?!/)|#|https://|mailto:)[^\s\\\x00-\x1f\x7f-\x9f]*")
 
 
@@ -103,7 +104,8 @@ def validate(html, policy, expected):
         if shared:
             values = [values[0], *(sheet(name) for name in set(SHEETS.values()))]
         hashes = ["'sha256-" + b64encode(sha256(value.encode()).digest()).decode() + "'" for value in values]
-        directives[kind + "-src"] = " ".join(sorted(hashes) if shared else hashes) or "'none'"
+        sources = (sorted(hashes) if shared else hashes) + [RULES] * (kind == "script")
+        directives[kind + "-src"] = " ".join(sources) or "'none'"
     actual = [entry.strip().split(" ", 1) for entry in policy.split(";")]
     if len(actual) != len(directives) or dict(actual) != directives:
         raise ValueError("Unexpected response policy")

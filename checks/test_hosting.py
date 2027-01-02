@@ -117,7 +117,12 @@ def test_AC_app_82_84_96_98(server):
             assert h["cache-control"] == "public, max-age=0, must-revalidate"
             assert h["speculation-rules"] == '"/speculation-rules.json"'
             budget.require("served", budget.weight(body))
-            policy.validate(body, h["content-security-policy"], expected)
+            # Wrangler's local proxy turns the https address of the host it is asked for into http.
+            policy.validate(
+                body,
+                h["content-security-policy"].replace("http://carthas.com/", "https://carthas.com/"),
+                expected,
+            )
             if status == 200:
                 assert edge.get(server, path, {"Host": host, "If-None-Match": h["etag"]})[0] == 304
     assert edge.get(server, "/_headers")[0] == 404
@@ -627,6 +632,28 @@ def test_AC_app_33_39_first_paint(server, chrome_options):
             early = paint(browser, address, change=lambda body: body.replace("<title>", extra + "<title>"))
             with pytest.raises(ValueError, match="before the first paint"):
                 budget.require_early(early)
+        browser.close()
+
+
+def test_AC_app_37_82_webkit_rules(server):
+    """AC-app-37 and 82: at the site's own address WebKit loads the rules on every page, with no policy error."""
+    with sync_playwright() as play:
+        browser = play.webkit.launch()
+        page = browser.new_page()
+        refused = []
+        page.on("console", lambda line: refused.append(line.text) if "Security Policy" in line.text else None)
+
+        def answer(route):
+            path = urlsplit(route.request.url).path
+            status, headers, body = edge.get(server, path)
+            route.fulfill(status=status, headers=headers, body=body)
+
+        page.route("**/*", answer)
+        for name, _ in build.routes():
+            path = "not-published/" if name == "404.html" else name.removesuffix("index.html")
+            with page.expect_request(policy.RULES, timeout=5_000):
+                page.goto("https://carthas.com/" + path)
+            assert not refused, path
         browser.close()
 
 
