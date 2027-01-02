@@ -68,7 +68,7 @@ def test_AC_app_78_inventory():
 
 
 def test_AC_app_81_opening_sitemap():
-    """The nine indexable opening slots share the deck's committed date, not the build clock."""
+    """The indexable pages share the deck's committed date, not the build clock."""
     sitemap = ElementTree.parse(build.DIST / "sitemap.xml")
     expected = {
         "https://carthas.com/" + path.removesuffix("index.html")

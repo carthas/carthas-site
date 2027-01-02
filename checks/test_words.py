@@ -64,6 +64,12 @@ def test_AC_app_08_voice():
     for path in (inputs.DESIGN / "content/work").glob("*/index.json"):
         for value in wording.strings(json.loads(path.read_text())):
             wording.check_voice(path, value)
+    for path in (inputs.DESIGN / "content/apps").glob("*/index.json"):
+        app = json.loads(path.read_text())
+        # The person using the app asks the questions, so they alone may say I.
+        answers = [entry["answer"] for entry in app.pop("questions")]
+        for value in wording.strings([app, answers]):
+            wording.check_voice(path, value)
     with pytest.raises(ValueError, match="guide"):
         wording.check_voice("contact.lead", deck["contact.messages.greeting"])
     with pytest.raises(ValueError, match="action"):

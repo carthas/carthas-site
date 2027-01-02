@@ -83,7 +83,7 @@ def check_publication(*outputs):
         for field in ("text", "longest_example"):
             check_text(row["key"], row[field], forbidden)
     for root in (
-        DESIGN / "content/work",
+        DESIGN / "content",
         *(SITE / name for name in ("pages", "layouts", "components")),
         SITE / "assets/generated",
         *outputs,

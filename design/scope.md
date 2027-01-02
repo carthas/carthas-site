@@ -57,12 +57,12 @@ Three page kinds wait for the first app: its privacy policy and support pages ar
 
 ## Content the pages are built from
 
-`elements.csv` names these fields. The English deck and structured records supply every page. Keep each project in `content/work/<slug>/index.json`, including an ISO date for `measured_on` when applicable. No page needs Markdown or a markup parser.
+`elements.csv` names these fields. The English deck and structured records supply every page. Keep each project in `content/work/<slug>/index.json`, including an ISO date for `measured_on` when applicable. Keep each app in `content/apps/<slug>/index.json`, with an ISO date for `privacy_date`. No page needs Markdown or a markup parser.
 
 | Thing | Fields |
 | --- | --- |
 | project | name, slug, title, description, order, status (`working` or `in-planning`), ownership, availability, problem (one line), problem_text, measured_on, measured_note, numbers[] (value, label, how), limits, diagram, diagram_text, pictures[] (file, file_dark, alt, caption), decisions[] (heading, reason), result, meaning, stack[], planned[], planned_close, source_url |
-| app | name, slug, purpose, listed, app_store_url, google_play_url, collects, goes_to, delete, questions[], devices, privacy_date |
+| app | name, slug, purpose, listed, app_store_url, google_play_url, collects, goes_to, delete, questions[] (question, answer), devices, privacy_date |
 | person | name, silk mark at opening; optional later photo |
 | site | email, support_email, github_url, linkedin_url, privacy_date |
 | message | name, email, text, website (always empty for a person), failure. Never stored by the site and never logged |

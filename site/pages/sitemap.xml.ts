@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type { APIRoute } from "astro";
+import { appPages } from "../apps.ts";
 import { siteOrigin } from "../link.ts";
 import { projects } from "../projects.ts";
 
@@ -7,6 +8,7 @@ import { projects } from "../projects.ts";
 const pages = [
   "/", "/about/", "/contact/", "/privacy/", "/services/", "/work/",
   ...projects.map(({ slug }) => `/work/${slug}/`),
+  ...appPages,
 ].sort();
 
 export const GET: APIRoute = () => {

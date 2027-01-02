@@ -1,0 +1,30 @@
+---
+import type { GetStaticPaths } from "astro";
+import PageHeading from "../../components/PageHeading.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
+import TextBlock from "../../components/TextBlock.astro";
+import TextLink from "../../components/TextLink.astro";
+import { listed } from "../../apps.ts";
+import Page from "../../layouts/Page.astro";
+import { words } from "../../words.ts";
+
+// A plain index.astro would always be built. This one has no address until a store lists an app.
+export const getStaticPaths = (() => listed.length ? [{ params: { index: undefined } }] : []) satisfies GetStaticPaths;
+---
+<Page screen="apps">
+  <div class="page-top">
+    <PageHeading screen="apps">{words("apps.title")}</PageHeading>
+  </div>
+  {listed.map(({ name, slug, purpose, app_store_url, google_play_url }) => (
+    <section class="reading-text store">
+      <SectionHeading id="apps.app-name" variant="statement">{words("apps.app-name", { app: name })}</SectionHeading>
+      <TextBlock id="apps.app-purpose" variant="quiet">{purpose}</TextBlock>
+      {app_store_url &&
+        <TextLink id="apps.app-store" variant="action" href={app_store_url} spoken={words("apps.app-store", { app: name })}>{words("apps.app-store.label")}</TextLink>}
+      {google_play_url &&
+        <TextLink id="apps.google-play" variant="action" href={google_play_url} spoken={words("apps.google-play", { app: name })}>{words("apps.google-play.label")}</TextLink>}
+      <TextLink id="apps.support-link" variant="action" href={`/apps/${slug}/support/`} spoken={words("apps.support-link", { app: name })}>{words("apps.support-link.label")}</TextLink>
+      <TextLink id="apps.privacy-link" variant="action" href={`/apps/${slug}/privacy/`} spoken={words("apps.privacy-link", { app: name })}>{words("apps.privacy-link.label")}</TextLink>
+    </section>
+  ))}
+</Page>

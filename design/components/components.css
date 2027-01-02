@@ -71,6 +71,9 @@ p { text-wrap: pretty; }
 .reading-text { display: grid; gap: var(--space-6); max-width: var(--size-column-text); margin-inline: auto; }
 .reading-text .section-heading:not(:first-child) { margin-top: var(--space-9); }
 .reading-text > .text-note { margin-top: var(--space-6); }
+.pair-list + .reading-text { margin-top: var(--space-9); }
+.reading-text.store { gap: var(--space-5); padding-block: var(--space-8); border-top: var(--border-line) solid var(--color-line-divider); }
+.store a { justify-self: start; }
 .text-small { color: var(--color-text-secondary); font: var(--type-small); }
 .status-label.page-status { color: var(--color-accent-rest); }
 

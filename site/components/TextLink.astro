@@ -5,7 +5,9 @@ interface Props {
   id: string;
   variant: "sentence" | "action" | "bar";
   href: string;
+  /** The whole name, where the words alone do not say which one of several it leads to. */
+  spoken?: string;
 }
-const { id, variant, href } = Astro.props;
+const { id, variant, href, spoken } = Astro.props;
 ---
-<a data-element={id} class={`text-link ${variant}`} href={link(href)}><slot /></a>
+<a data-element={id} class={`text-link ${variant}`} href={link(href)} aria-label={spoken}><slot /></a>

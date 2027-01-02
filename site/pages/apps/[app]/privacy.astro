@@ -1,0 +1,26 @@
+---
+import type { GetStaticPaths } from "astro";
+import EmailLink from "../../../components/EmailLink.astro";
+import PageHeading from "../../../components/PageHeading.astro";
+import TextBlock from "../../../components/TextBlock.astro";
+import { apps } from "../../../apps.ts";
+import profile from "../../../data/generated/profile.json" with { type: "json" };
+import { longDate } from "../../../dates.ts";
+import Page from "../../../layouts/Page.astro";
+import { words } from "../../../words.ts";
+
+export const getStaticPaths = (() => apps.map(app => ({ params: { app: app.slug }, props: { app } }))) satisfies GetStaticPaths;
+const { app } = Astro.props;
+---
+<Page screen="app-privacy" names={{ app: app.name }}>
+  <div class="page-top">
+    <PageHeading screen="app-privacy">{words("app-privacy.title", { app: app.name })}</PageHeading>
+  </div>
+  <div class="reading-text">
+    <TextBlock id="app-privacy.collects" variant="body">{app.collects}</TextBlock>
+    <TextBlock id="app-privacy.goes-to" variant="body">{app.goes_to}</TextBlock>
+    <TextBlock id="app-privacy.delete" variant="body">{app.delete}</TextBlock>
+    <p><EmailLink id="app-privacy.email-address" variant="sentence" email={profile.support_email} /></p>
+    <TextBlock id="app-privacy.effective-date" variant="note">{words("common.effective-date", { date: longDate(app.privacy_date) })}</TextBlock>
+  </div>
+</Page>
